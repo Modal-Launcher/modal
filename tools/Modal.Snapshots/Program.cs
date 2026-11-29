@@ -1760,6 +1760,50 @@ if (args.Contains("--mrpack"))
 }
 
 // `--sidebar`: dragging the sidebar's edge wider and narrower (clamped), remembered; double-click resets it.
+// `--update-card`: Modal updating itself, stage by stage (sampled mid-animation): the card unfolding as a download
+// starts, its ring filling, closing into a tick when ready, "Updated to" after a restart, and "Updating Modal" over all.
+if (args.Contains("--update-card"))
+{
+    var status = Modal.Services.UpdateStatus.Current;
+    services.Settings.Current.ReduceMotion = false;
+    Modal.Controls.Collapsible.Animate = true;
+    Modal.UI.Controls.Motion.IsEnabled = true;
+    vm.OpenHome();
+    Pump(2500);
+    status.Downloading("1.2.2");
+    Shot("update-01-unfolding", 90);
+    Shot("update-02-unfolded", 400);
+    status.Report(18);
+    Shot("update-03-progress-18", 600);
+    status.Report(64);
+    Shot("update-04-gliding", 150);
+    Shot("update-05-progress-64", 500);
+    status.Report(100);
+    Pump(500);
+    status.ReadyToInstall("1.2.2");
+    Shot("update-06-ready-120ms", 120);
+    Shot("update-07-ready-320ms", 200);
+    Shot("update-08-ready-520ms", 200);
+    Shot("update-09-ready", 700);
+    status.DismissCommand.Execute(null);
+    Pump(600);
+    status.JustUpdated("1.2.2");
+    Shot("update-10-updated-unfolding", 150);
+    Shot("update-11-updated-held", 400);
+    Shot("update-12-updated-ticking", 400);
+    Shot("update-13-updated", 900);
+    var fullWidth = vm.SidebarWidth;
+    vm.SidebarWidth = MainWindowViewModel.CompactSidebarWidth;
+    Shot("update-14-compact", 600);
+    vm.SidebarWidth = fullWidth;
+    Pump(400);
+    status.InstallingNow();
+    Shot("update-15-installing-100ms", 100);
+    Shot("update-16-installing", 500);
+    window.Close();
+    return 0;
+}
+
 if (args.Contains("--sidebar"))
 {
     vm.OpenHome();

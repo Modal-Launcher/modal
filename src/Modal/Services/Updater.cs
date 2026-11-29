@@ -62,6 +62,8 @@ public sealed class Updater
         }
 
         var updater = Current = new Updater(services, manager);
+        Status.Restart = updater.RestartNow;
+        NoteVersion(services, manager);
         var lookNow = RecordStart(Path.Combine(services.Paths.Root, StartsFile), DateTime.UtcNow);
         updater._lastCheck = DateTime.UtcNow;
         _ = updater.RunAsync(lookNow);
@@ -97,14 +99,18 @@ public sealed class Updater
             var target = update.TargetFullRelease;
             if (_ready is not null && _ready.Version == target.Version) return;
 
-            await _manager.DownloadUpdatesAsync(update).ConfigureAwait(false);
+            var version = target.Version.ToString();
+            Dispatcher.UIThread.Post(() => Status.Downloading(version));
+            await _manager.DownloadUpdatesAsync(update, percent => Dispatcher.UIThread.Post(() => Status.Report(percent)))
+                .ConfigureAwait(false);
             _ready = target;
             Log(_services, $"Modal {target.Version} is downloaded and goes in when Modal closes.");
-            _services.Toasts.Show(ToastKind.Info, $"Modal {target.Version} is ready", "It installs when you close Modal.",
-                "Restart now", RestartNow);
+            // The card in the sidebar says so (its ring closes into a tick), with Restart now on it.
+            Dispatcher.UIThread.Post(() => Status.ReadyToInstall(version));
         }
         catch (Exception ex)
         {
+            Dispatcher.UIThread.Post(Status.Failed);
             Log(_services, "Couldn't look for updates: " + ex.Message);
         }
         finally
@@ -118,14 +124,50 @@ public sealed class Updater
     {
         // Velopack's Update.exe ends every Modal running from the install folder before it swaps the new version in: one
         // left open wouldn't get to stop its servers.
+        if (Status.IsInstalling) return; // already on its way
         if (OtherCopiesRunning() > 0)
         {
             _services.Toasts.Info("Close the other Modal windows first", "Then choose Restart now again, or close this one too.");
             return;
         }
         _restart = true;
+        // "Updating Modal" covers the window for a beat first, so closing reads as the update starting rather than
+        // Modal vanishing (Velopack then swaps the files in and opens it again, which takes a few seconds).
+        Status.InstallingNow();
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            Dispatcher.UIThread.Post(() => desktop.Shutdown());
+            DispatcherTimer.RunOnce(() => desktop.Shutdown(), UpdateStatus.InstallingLead);
+    }
+
+    private static UpdateStatus Status => UpdateStatus.Current;
+
+    private const string VersionFile = "version.txt";
+
+    /// <summary>
+    /// The version that ran last time, swapped for this one. A different one means Velopack has just put this version in:
+    /// the sidebar celebrates it once. (Nothing on a first start, or for a copy Velopack doesn't update.)
+    /// </summary>
+    private static void NoteVersion(AppServices services, UpdateManager manager)
+    {
+        var current = manager.CurrentVersion?.ToString();
+        if (string.IsNullOrEmpty(current)) return;
+        var file = Path.Combine(services.Paths.Root, VersionFile);
+        string? last = null;
+        try
+        {
+            if (File.Exists(file)) last = File.ReadAllText(file).Trim();
+            if (last != current) File.WriteAllText(file, current);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return; // can't tell: say nothing rather than celebrate every start
+        }
+        if (!string.IsNullOrEmpty(last) && last != current
+            && SemanticVersion.TryParse(last, out var before) && manager.CurrentVersion > before)
+        {
+            Log(services, $"Updated from {last} to {current}.");
+            // Once the window's had a moment to draw, so the card unfolds where it's seen.
+            DispatcherTimer.RunOnce(() => Status.JustUpdated(current), TimeSpan.FromSeconds(1.2));
+        }
     }
 
     /// <summary>

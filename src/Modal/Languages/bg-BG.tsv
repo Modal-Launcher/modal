@@ -459,3 +459,12 @@ What your status says when you're in Modal but not playing. Off, nothing shows u
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Празен екран показва реда отгоре. {screen} е името на екрана, например Разглежда {screen}.
 Deleting	Изтрива се
 Couldn't change the sync source	Източникът за синхронизиране не можа да бъде променен
+Updating Modal	Modal се обновява
+Modal opens again in a moment	Modal ще се отвори отново след малко
+See what's new	Какво ново
+Hide	Скрий
+Downloading {0}	Изтегляне на {0}
+Update ready	Обновлението е готово
+Version {0} installs when you close Modal.	Версия {0} се инсталира, когато затвориш Modal.
+Modal updated	Modal е обновен
+You're now on version {0}.	Вече си на версия {0}.

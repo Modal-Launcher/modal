@@ -459,3 +459,12 @@ What your status says when you're in Modal but not playing. Off, nothing shows u
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Prazen zaslon prikaže vrstico zgoraj. {screen} je ime zaslona, na primer Brska po {screen}.
 Deleting	Brisanje
 Couldn't change the sync source	Vira sinhronizacije ni bilo mogoče spremeniti
+Updating Modal	Modal se posodablja
+Modal opens again in a moment	Modal se bo kmalu znova odprl
+See what's new	Kaj je novega
+Hide	Skrij
+Downloading {0}	Prenašanje {0}
+Update ready	Posodobitev je pripravljena
+Version {0} installs when you close Modal.	Različica {0} se namesti, ko zapreš Modal.
+Modal updated	Modal posodobljen
+You're now on version {0}.	Zdaj imaš različico {0}.

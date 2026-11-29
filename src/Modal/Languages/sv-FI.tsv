@@ -461,3 +461,12 @@ What your status says when you're in Modal but not playing. Off, nothing shows u
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	En skärm som lämnas tom visar raden ovanför. {screen} är skärmens namn, som Bläddrar i {screen}.
 Deleting	Tas bort
 Couldn't change the sync source	Det gick inte att ändra synkkällan
+Updating Modal	Modal uppdateras
+Modal opens again in a moment	Modal öppnas igen om ett ögonblick
+See what's new	Se vad som är nytt
+Hide	Dölj
+Downloading {0}	Laddar ned {0}
+Update ready	Uppdateringen är klar
+Version {0} installs when you close Modal.	Version {0} installeras när du stänger Modal.
+Modal updated	Modal uppdaterad
+You're now on version {0}.	Du har nu version {0}.

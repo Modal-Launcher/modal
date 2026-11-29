@@ -233,6 +233,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     /// <summary>What modules have the sidebar say.</summary>
     public ObservableCollection<ModuleSidebarLine> ModuleLines => _services.Modules.SidebarLines;
 
+    /// <summary>Modal updating itself: the card at the bottom of the sidebar, and "Updating Modal" as it restarts.</summary>
+    public UpdateStatus Update => UpdateStatus.Current;
+
     public ObservableCollection<ToastViewModel> Toasts => _services.Toasts.Items;
 
     /// <summary>The progress bar along the top of the window.</summary>

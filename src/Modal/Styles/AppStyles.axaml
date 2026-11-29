@@ -147,7 +147,7 @@
   <Style Selector="ui|SquircleBorder#Sidebar.sidebar.compact Panel.compact-only">
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="ui|SquircleBorder#Sidebar.sidebar.compact Panel.full-only, ui|SquircleBorder#Sidebar.sidebar.compact StackPanel.full-only, ui|SquircleBorder#Sidebar.sidebar.compact TextBlock.full-only, ui|SquircleBorder#Sidebar.sidebar.compact ui|LucideIcon.full-only">
+  <Style Selector="ui|SquircleBorder#Sidebar.sidebar.compact Panel.full-only, ui|SquircleBorder#Sidebar.sidebar.compact StackPanel.full-only, ui|SquircleBorder#Sidebar.sidebar.compact TextBlock.full-only, ui|SquircleBorder#Sidebar.sidebar.compact ui|LucideIcon.full-only, ui|SquircleBorder#Sidebar.sidebar.compact controls|Unfold.full-only">
     <Setter Property="IsVisible" Value="False" />
   </Style>
   <!--
@@ -1409,5 +1409,51 @@
     <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- ===================================================================== Modal updating itself -->
+  <!-- The sidebar's card: its edge takes the accent once the update is ready (or just put in), easing over -->
+  <Style Selector="ui|SquircleBorder.update-card">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.3" Easing="{StaticResource ModalEaseOut}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="ui|SquircleBorder.update-card.ready, ui|SquircleBorder.update-card.updated">
+    <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentBrush}" />
+  </Style>
+
+  <!--
+    "Updating Modal" as Modal restarts for the update: the scrim fades in and the card rises a few pixels and grows to
+    size, ease-out, so it settles rather than pops. Only ever shown (Modal closes after), so there's no way out.
+    Reduce motion keeps the fade and drops the movement.
+  -->
+  <Style Selector="Panel.updating-cover">
+    <Setter Property="IsVisible" Value="False" />
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="{StaticResource ModalEaseOut}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Panel.updating-cover.shown">
+    <Setter Property="IsVisible" Value="True" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Panel.updating-cover > ui|SquircleBorder.updating-card">
+    <Setter Property="RenderTransform" Value="translateY(8px) scale(0.96)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="{StaticResource ModalEaseOut}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Panel.updating-cover.shown > ui|SquircleBorder.updating-card">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <Style Selector=":is(Window).reduce-motion Panel.updating-cover > ui|SquircleBorder.updating-card">
+    <Setter Property="RenderTransform" Value="none" />
   </Style>
 </Styles>

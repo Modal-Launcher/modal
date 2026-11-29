@@ -459,3 +459,12 @@ What your status says when you're in Modal but not playing. Off, nothing shows u
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Prázdna obrazovka zobrazí riadok vyššie. {screen} je názov obrazovky, napríklad Prechádza {screen}.
 Deleting	Odstraňuje sa
 Couldn't change the sync source	Zdroj synchronizácie sa nepodarilo zmeniť
+Updating Modal	Modal sa aktualizuje
+Modal opens again in a moment	Modal sa o chvíľu znova otvorí
+See what's new	Čo je nové
+Hide	Skryť
+Downloading {0}	Sťahuje sa {0}
+Update ready	Aktualizácia je pripravená
+Version {0} installs when you close Modal.	Verzia {0} sa nainštaluje, keď zavrieš Modal.
+Modal updated	Modal aktualizovaný
+You're now on version {0}.	Teraz máš verziu {0}.

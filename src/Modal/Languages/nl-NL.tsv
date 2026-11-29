@@ -459,3 +459,12 @@ What your status says when you're in Modal but not playing. Off, nothing shows u
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Een leeg gelaten scherm toont de regel erboven. {screen} is de naam van het scherm, zoals Bladert door {screen}.
 Deleting	Wordt verwijderd
 Couldn't change the sync source	Kan de synchronisatiebron niet wijzigen
+Updating Modal	Modal wordt bijgewerkt
+Modal opens again in a moment	Modal opent zo meteen weer
+See what's new	Bekijk wat er nieuw is
+Hide	Verbergen
+Downloading {0}	{0} wordt gedownload
+Update ready	Update klaar
+Version {0} installs when you close Modal.	Versie {0} wordt geïnstalleerd als je Modal sluit.
+Modal updated	Modal bijgewerkt
+You're now on version {0}.	Je hebt nu versie {0}.

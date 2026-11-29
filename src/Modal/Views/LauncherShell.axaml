@@ -42,6 +42,65 @@
           <!-- Footer: activity, account, settings -->
           <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16" Spacing="8">
 
+            <!-- Compact: Modal's update as its ring (filling, then ticked); Restart now when it's ready -->
+            <Panel Classes="compact-only">
+              <Button Classes="nav navtip" IsVisible="{Binding Update.HasCard}" Command="{Binding Update.RestartNowCommand}"
+                      IsHitTestVisible="{Binding Update.IsReady}">
+                <ToolTip.Tip>
+                  <TextBlock>
+                    <Run Text="{Binding Update.Title}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{Binding Update.Detail}" />
+                  </TextBlock>
+                </ToolTip.Tip>
+                <ui:UpdateGlyph Width="32" Height="32" Margin="-6" State="{Binding Update.Glyph}" Progress="{Binding Update.GlyphProgress}"
+                                AccentBrush="{DynamicResource ModalAccentBrush}" MarkBrush="{DynamicResource ModalOnAccentBrush}" />
+              </Button>
+            </Panel>
+
+            <!--
+              Modal updating itself: unfolds while a new version downloads (its ring fills), says when it's ready (the
+              ring closes into a tick) with Restart now, and after the update says so once. The -8 under it takes back
+              the panel's spacing while it's folded away; the card's own 8 gives it back when it's open.
+            -->
+            <controls:Unfold Classes="full-only" IsOpen="{Binding Update.HasCard}" Margin="0,0,0,-8">
+              <ui:SquircleBorder Classes="card update-card" Classes.ready="{Binding Update.IsReady}" Classes.updated="{Binding Update.IsUpdated}"
+                                 Padding="16" CornerRadius="12" Margin="0,0,0,8">
+                <StackPanel Spacing="8" DataContext="{Binding Update}" x:DataType="svc:UpdateStatus">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ui:UpdateGlyph Width="36" Height="36" Margin="-6" VerticalAlignment="Center"
+                                    State="{Binding Glyph}" Progress="{Binding GlyphProgress}"
+                                    AccentBrush="{DynamicResource ModalAccentBrush}" MarkBrush="{DynamicResource ModalOnAccentBrush}" />
+                    <!-- The percentage sits beside the title, so the line under it keeps its width (no reflow as it counts) -->
+                    <StackPanel Grid.Column="1" Margin="8,0,8,0" Spacing="0" VerticalAlignment="Center">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding PercentText}" Classes="muted caption" IsVisible="{Binding IsDownloading}"
+                                   VerticalAlignment="Center" FontFeatures="+tnum" />
+                      </Grid>
+                      <TextBlock Text="{Binding Detail}" Classes="muted caption" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="ghost icon dismiss" Width="28" Height="28" VerticalAlignment="Center"
+                            IsVisible="{Binding CanDismiss}" Command="{Binding DismissCommand}" ToolTip.Tip="Hide">
+                      <ui:LucideIcon Kind="X" Size="14" />
+                    </Button>
+                  </Grid>
+                  <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Command="{Binding RestartNowCommand}" IsVisible="{Binding IsReady}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ui:LucideIcon Kind="RotateCw" Size="14" VerticalAlignment="Center" />
+                      <TextBlock Text="Restart now" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Command="{Binding OpenNotesCommand}" IsVisible="{Binding IsUpdated}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="See what's new" VerticalAlignment="Center" />
+                      <ui:LucideIcon Kind="ArrowUpRight" Size="14" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </ui:SquircleBorder>
+            </controls:Unfold>
+
             <!-- Compact: the activity as one icon (a spinner while it gets ready, a green dot while it runs) -->
             <Panel Classes="compact-only">
               <Button Classes="nav navtip" IsVisible="{Binding ActiveInstance, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -384,6 +443,26 @@
         </StackPanel>
       </Grid>
     </Panel>
+    <!--
+      ============================================================ Updating
+      "Restart now" chosen: the window dims and "Updating Modal" settles in for a beat before Modal closes to put
+      the new version in (it opens again by itself). Fades and rises in; nothing to click.
+    -->
+    <Panel Classes="updating-cover" Classes.shown="{Binding Update.IsInstalling}" ZIndex="60">
+      <Border Background="{DynamicResource ModalScrimBrush}" />
+      <ui:SquircleBorder Classes="card updating-card" Padding="32,24" CornerRadius="16"
+                         HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="16" HorizontalAlignment="Center">
+          <ui:UpdateGlyph Width="60" Height="60" Margin="-6" HorizontalAlignment="Center" State="Working"
+                          AccentBrush="{DynamicResource ModalAccentBrush}" />
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <TextBlock Text="Updating Modal" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Text="Modal opens again in a moment" Classes="muted" HorizontalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </ui:SquircleBorder>
+    </Panel>
+
     <!-- ============================================================ Loading bar -->
     <ui:TopLoader Height="3" VerticalAlignment="Top" ZIndex="50" IsActive="{Binding Loading.IsActive}"
                   Foreground="{DynamicResource ModalAccentBrush}" />

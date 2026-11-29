@@ -459,3 +459,12 @@ What your status says when you're in Modal but not playing. Off, nothing shows u
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Az üresen hagyott képernyő a fenti sort mutatja. A {screen} a képernyő neve, például Böngészi: {screen}.
 Deleting	Törlés folyamatban
 Couldn't change the sync source	Nem sikerült módosítani a szinkronizálás forrását
+Updating Modal	A Modal frissül
+Modal opens again in a moment	A Modal mindjárt újra megnyílik
+See what's new	Újdonságok
+Hide	Elrejtés
+Downloading {0}	{0} letöltése
+Update ready	A frissítés kész
+Version {0} installs when you close Modal.	A(z) {0} verzió a Modal bezárásakor települ.
+Modal updated	A Modal frissült
+You're now on version {0}.	Most már a(z) {0} verziót használod.

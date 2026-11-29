@@ -1067,3 +1067,12 @@ What your status says when you're in Modal but not playing. Off, nothing shows u
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Um ecrã deixado vazio mostra a linha acima. {screen} é o nome do ecrã, como A explorar {screen}.
 Deleting	A eliminar
 Couldn't change the sync source	Não foi possível alterar a origem da sincronização
+Updating Modal	A atualizar o Modal
+Modal opens again in a moment	O Modal abre novamente dentro de instantes
+See what's new	Ver novidades
+Hide	Ocultar
+Downloading {0}	A transferir {0}
+Update ready	Atualização pronta
+Version {0} installs when you close Modal.	A versão {0} é instalada quando fechares o Modal.
+Modal updated	Modal atualizado
+You're now on version {0}.	Agora tens a versão {0}.
