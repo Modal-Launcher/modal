@@ -457,3 +457,5 @@ Anywhere	Kdekoli
 On each screen	Na každé obrazovce
 What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Co říká tvůj stav, když jsi v Modalu, ale nehraješ. Vypnuto: nic se nezobrazí, dokud nezačne hra.
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Prázdná obrazovka zobrazí řádek nahoře. {screen} je název obrazovky, třeba Prochází {screen}.
+Deleting	Odstraňuje se
+Couldn't change the sync source	Zdroj synchronizace se nepodařilo změnit

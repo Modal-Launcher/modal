@@ -1,8 +1,8 @@
 # Maintainer: Modal <https://github.com/Modal-Launcher/modal>
 # pkgver, _tag and sha256sums are filled in by .github/workflows/release.yml for each release.
 pkgname=modal-bin
-pkgver=1.2.0
-_tag=v1.2.0
+pkgver=1.2.1
+_tag=v1.2.1
 pkgrel=1
 pkgdesc="Minecraft: Java Edition launcher with mods, modpacks and skins"
 arch=('x86_64')

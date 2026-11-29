@@ -457,3 +457,5 @@ Anywhere	Povsod
 On each screen	Na vsakem zaslonu
 What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Kaj pravi tvoje stanje, ko si v Modalu, a ne igraš. Izklopljeno: nič se ne prikaže, dokler se igra ne začne.
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Prazen zaslon prikaže vrstico zgoraj. {screen} je ime zaslona, na primer Brska po {screen}.
+Deleting	Brisanje
+Couldn't change the sync source	Vira sinhronizacije ni bilo mogoče spremeniti

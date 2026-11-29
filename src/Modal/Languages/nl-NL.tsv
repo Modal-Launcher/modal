@@ -457,3 +457,5 @@ Anywhere	Overal
 On each screen	Op elk scherm
 What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Wat je status zegt als je in Modal bent maar niet speelt. Uit: er staat niets tot een spel start.
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Een leeg gelaten scherm toont de regel erboven. {screen} is de naam van het scherm, zoals Bladert door {screen}.
+Deleting	Wordt verwijderd
+Couldn't change the sync source	Kan de synchronisatiebron niet wijzigen

@@ -1066,3 +1066,5 @@ Anywhere	En cualquier parte
 On each screen	En cada pantalla
 What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Lo que dice tu estado cuando estás en Modal sin jugar. Desactivado, no se muestra nada hasta que empieza una partida.
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Una pantalla vacía dice la línea de arriba. {screen} es el nombre de la pantalla, como Explorando {screen}.
+Deleting	Eliminando
+Couldn't change the sync source	No se ha podido cambiar el origen de la sincronización

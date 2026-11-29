@@ -457,3 +457,5 @@ Anywhere	Bárhol
 On each screen	Minden képernyőn
 What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Mit mond az állapotod, amikor a Modalban vagy, de nem játszol. Kikapcsolva semmi sem látszik, amíg el nem indul egy játék.
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Az üresen hagyott képernyő a fenti sort mutatja. A {screen} a képernyő neve, például Böngészi: {screen}.
+Deleting	Törlés folyamatban
+Couldn't change the sync source	Nem sikerült módosítani a szinkronizálás forrását

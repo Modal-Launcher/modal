@@ -459,3 +459,5 @@ Anywhere	Överallt
 On each screen	På varje skärm
 What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Vad din status säger när du är i Modal men inte spelar. Av: inget visas förrän ett spel startar.
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	En skärm som lämnas tom visar raden ovanför. {screen} är skärmens namn, som Bläddrar i {screen}.
+Deleting	Tas bort
+Couldn't change the sync source	Det gick inte att ändra synkkällan

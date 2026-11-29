@@ -1067,3 +1067,5 @@ Anywhere	Überall
 On each screen	Auf jedem Bildschirm
 What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Was dein Status sagt, wenn du in Modal bist, aber nicht spielst. Aus: Nichts wird angezeigt, bis ein Spiel startet.
 A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Ein leer gelassener Bildschirm zeigt die Zeile darüber. {screen} ist der Name des Bildschirms, etwa Stöbert in {screen}.
+Deleting	Wird gelöscht
+Couldn't change the sync source	Die Sync-Quelle konnte nicht geändert werden
