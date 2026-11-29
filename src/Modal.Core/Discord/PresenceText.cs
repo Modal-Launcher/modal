@@ -14,6 +14,9 @@ public static partial class PresenceText
     /// <summary>The words that can be used, in the order they're offered.</summary>
     public static readonly IReadOnlyList<string> Words = new[] { "instance", "version", "loader", "modpack", "server", "world" };
 
+    /// <summary>The word for the lines shown while you're in Modal and not playing: the screen you're on ("Discover").</summary>
+    public const string ScreenWord = "screen";
+
     /// <summary>Discord's limits for a line.</summary>
     public const int MinLength = 2, MaxLength = 128;
 
@@ -46,5 +49,5 @@ public static partial class PresenceText
         return cut.ToString();
     }
 
-    private static bool IsKnown(string word) => Words.Contains(word.ToLowerInvariant());
+    private static bool IsKnown(string word) => Words.Contains(word.ToLowerInvariant()) || word.Equals(ScreenWord, StringComparison.OrdinalIgnoreCase);
 }

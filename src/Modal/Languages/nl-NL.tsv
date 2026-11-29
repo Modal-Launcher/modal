@@ -452,3 +452,8 @@ It installs when you close Modal.	Het wordt geïnstalleerd als je Modal sluit.
 Restart now	Nu herstarten
 Close the other Modal windows first	Sluit eerst de andere Modal-vensters
 Then choose Restart now again, or close this one too.	Kies daarna opnieuw Nu herstarten, of sluit ook dit venster.
+Playing Modal Launcher	Speelt Modal Launcher
+Anywhere	Overal
+On each screen	Op elk scherm
+What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Wat je status zegt als je in Modal bent maar niet speelt. Uit: er staat niets tot een spel start.
+A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Een leeg gelaten scherm toont de regel erboven. {screen} is de naam van het scherm, zoals Bladert door {screen}.

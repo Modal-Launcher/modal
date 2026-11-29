@@ -576,6 +576,69 @@ if (Array.IndexOf(args, "--html") is var htmlAt and >= 0)
 }
 
 // `--panel`: a project in Discover's side panel, through its tabs, a version, sizes, and the full-page setting.
+// `--library-hover`: an instance row hovered on the Instances page and on Home (Lines), with what draws it.
+if (args.Contains("--library-hover"))
+{
+    foreach (var (open, name) in new (Action, string)[] { (vm.OpenLibrary, "library"), (vm.OpenHome, "home") })
+    {
+        open();
+        Pump(2500);
+        var row = window.GetVisualDescendants().OfType<Modal.Views.Components.InstanceRow>().First(r => r.IsEffectivelyVisible);
+        var host = row.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("row-host"));
+        window.MouseMove(host.TranslatePoint(new Point(host.Bounds.Width / 3, host.Bounds.Height / 2), window) ?? default);
+        Shot(name + "-row-hover", 700);
+        var at = host.TranslatePoint(default, window) ?? default;
+        var item = row.FindAncestorOfType<ListBoxItem>();
+        Console.WriteLine($"  {name}: host at {at.X:0},{at.Y:0} {host.Bounds.Width:0}x{host.Bounds.Height:0} margin {host.Margin} padding {host.Padding} radius {host.CornerRadius} bg {host.Background} hover {host.IsPointerOver}; item padding {item?.Padding}; list classes {string.Join(".", row.FindAncestorOfType<ListBox>()?.Classes ?? new Classes())}");
+        window.MouseMove(new Point(2, 2));
+        Pump(300);
+    }
+    window.Close();
+    return 0;
+}
+
+// `--result-hover`: a Discover result hovered (no project open), in Lines and in Cards, to see the hover's one shape.
+if (args.Contains("--result-hover"))
+{
+    var d = vm.Discover;
+    vm.OpenDiscover();
+    Pump(3000);
+    d.Query = "entity culling";
+    Pump(3500);
+    foreach (var lines in new[] { true, false })
+    {
+        vm.IsLinesLayout = lines;
+        Pump(600);
+        var host = window.GetVisualDescendants().OfType<ListBox>().First(l => l.Name == "ResultsList")
+            .GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("row-host") && b.IsEffectivelyVisible);
+        window.MouseMove(new Point(2, 2));
+        Shot(lines ? "result-rest-lines" : "result-rest-cards", 500);
+        window.MouseMove(host.TranslatePoint(new Point(host.Bounds.Width / 2, host.Bounds.Height / 2), window) ?? default);
+        var at = host.TranslatePoint(default, window) ?? default;
+        Shot(lines ? "result-hover-lines" : "result-hover-cards", 700);
+        var pressAt = host.TranslatePoint(new Point(host.Bounds.Width / 2, host.Bounds.Height / 2), window) ?? default;
+        window.MouseDown(pressAt, Avalonia.Input.MouseButton.Left);
+        Shot(lines ? "result-pressed-lines" : "result-pressed-cards", 300);
+        foreach (var b in host.GetVisualDescendants().OfType<Modal.UI.Controls.SquircleBorder>().Where(b => b.IsEffectivelyVisible).Take(1))
+        {
+            var p = b.TranslatePoint(default, window) ?? default;
+            Console.WriteLine($"  pressed: card at {p.X:0},{p.Y:0} {b.Bounds.Width:0}x{b.Bounds.Height:0} bg {b.Background} border {b.BorderBrush}/{b.BorderThickness} ring {b.RingBrush} radius {b.CornerRadius} transform {b.RenderTransform}; host transform {host.RenderTransform}");
+        }
+        // Let go away from it (no click: nothing opens)
+        window.MouseMove(new Point(2, 2));
+        window.MouseUp(new Point(2, 2), Avalonia.Input.MouseButton.Left);
+        Pump(300);
+        Console.WriteLine($"  row host at {at.X:0},{at.Y:0} {host.Bounds.Width:0}x{host.Bounds.Height:0}, margin {host.Margin}, padding {host.Padding}, bg {host.Background}");
+        foreach (var b in host.GetVisualDescendants().OfType<Modal.UI.Controls.SquircleBorder>().Where(b => b.IsEffectivelyVisible).Take(4))
+        {
+            var p = b.TranslatePoint(default, window) ?? default;
+            Console.WriteLine($"    border {string.Join(".", b.Classes)} at {p.X:0},{p.Y:0} {b.Bounds.Width:0}x{b.Bounds.Height:0} bg {b.Background} border {b.BorderBrush}/{b.BorderThickness} ring {b.RingBrush} radius {b.CornerRadius}");
+        }
+    }
+    window.Close();
+    return 0;
+}
+
 if (args.Contains("--panel"))
 {
     services.Settings.Current.ReduceMotion = false;
@@ -595,6 +658,18 @@ if (args.Contains("--panel"))
     Shot("panel-1-skeleton", 50);
     Pump(3500);
     Shot("panel-2-description", 300);
+    // A result hovered and the one open: the same shape (in Lines, one pill), only the fill differs.
+    {
+        var hosts = window.GetVisualDescendants().OfType<ListBox>().First(l => l.Name == "ResultsList")
+            .GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("row-host") && b.IsEffectivelyVisible).ToList();
+        foreach (var (host, name) in new[] { (hosts[1], "panel-2b-result-hover"), (hosts[0], "panel-2c-open-hover") })
+        {
+            window.MouseMove(host.TranslatePoint(new Point(host.Bounds.Width / 3, host.Bounds.Height / 2), window) ?? default);
+            Shot(name, 500);
+        }
+        window.MouseMove(new Point(2, 2));
+        Pump(300);
+    }
     var scroller = window.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Name == "PanelScroller");
     scroller.Offset = new Vector(0, Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height));
     Shot("panel-3-about", 400);
@@ -1715,9 +1790,12 @@ if (args.Contains("--sidebar"))
     {
         double CenterX(Control c) => (c.TranslatePoint(new Point(c.Bounds.Width / 2, 0), window) ?? default).X;
         var logo = window.GetVisualDescendants().OfType<Modal.UI.Controls.ModalLogo>().First(l => l.IsEffectivelyVisible);
-        var icons = window.GetVisualDescendants().OfType<ListBoxItem>().Select(i => i.GetVisualDescendants().OfType<Modal.UI.Controls.LucideIcon>().First()).ToList();
-        var settingsIcon = window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("nav") && b.Classes.Contains("navtip"));
-        Console.WriteLine($"centres: logo {CenterX(logo):0.#}, nav icons {string.Join("/", icons.Select(i => CenterX(i).ToString("0.#")))}, settings {CenterX(settingsIcon.GetVisualDescendants().OfType<Modal.UI.Controls.LucideIcon>().First()):0.#}, sidebar middle {vm.SidebarWidth / 2:0.#}");
+        var navList = window.GetVisualDescendants().OfType<ListBox>().First(l => l.Name == "NavList");
+        var icons = navList.GetVisualDescendants().OfType<ListBoxItem>().Select(i => i.GetVisualDescendants().OfType<Modal.UI.Controls.LucideIcon>().First()).ToList();
+        var pill = navList.GetVisualDescendants().OfType<ListBoxItem>().First(i => i.IsSelected).GetVisualDescendants().OfType<Modal.UI.Controls.SquircleBorder>().First(b => b.Name is null or "");
+        var head = window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "AccountButton").GetVisualDescendants().OfType<Panel>().First(p => p.Width == 32);
+        var settingsIcon = window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("nav") && b.Classes.Contains("navtip") && b.IsEffectivelyVisible);
+        Console.WriteLine($"centres: logo {CenterX(logo):0.#}, nav icons {string.Join("/", icons.Select(i => CenterX(i).ToString("0.#")))}, settings {CenterX(settingsIcon.GetVisualDescendants().OfType<Modal.UI.Controls.LucideIcon>().First()):0.#}, pill {CenterX(pill):0.#}, account head {CenterX(head):0.#}, sidebar middle {vm.SidebarWidth / 2:0.#}");
     }
     Shot("sidebar-7-compact", 400);
     var navIcon = window.GetVisualDescendants().OfType<ListBoxItem>().ElementAt(2);
@@ -2879,6 +2957,25 @@ if (args.Contains("--skins-page"))
     syncing.SetValue(page, false);
     page.Selected = page.Items.Skip(1).FirstOrDefault();
     page.ActiveCapeTexture = page.Capes[2].Texture;
+    if (args.Contains("--cape-busy"))
+    {
+        // While a cape is being put on, the capes wait (no clicks): they should look just as they do otherwise.
+        Pump(1500);
+        var capeList = window.GetVisualDescendants().OfType<ListBox>().First(l => l.Name == "CapeList");
+        var at = capeList.TranslatePoint(default, window) ?? default;
+        void CapeShot(string name)
+        {
+            Shot(name, 600);
+            Console.WriteLine($"  capes at {at.X:0},{at.Y:0} {capeList.Bounds.Width:0}x{capeList.Bounds.Height:0}");
+        }
+        CapeShot("cape-idle");
+        page.IsBusy = true;
+        CapeShot("cape-busy");
+        Console.WriteLine($"busy: list enabled {capeList.IsEnabled}, hit-testable {capeList.IsHitTestVisible}, opacity {capeList.ContainerFromIndex(1)?.Opacity}");
+        page.IsBusy = false;
+        window.Close();
+        return 0;
+    }
     if (args.Contains("--wear-if"))
     {
         Pump(1500);
@@ -4505,7 +4602,7 @@ if (args.Contains("--logo-png"))
 }
 
 // `--discord`: Discord's status against a stand-in Discord on a pipe of its own (a real one is left alone): connecting,
-// what a game, the idle line and a button send, a refused application, Discord going away; then Settings › Discord.
+// what a game and the idle line send, each screen's own line, Discord going away; then Settings › Discord.
 if (args.Contains("--discord"))
 {
     Modal.Core.Discord.DiscordIpc.PipeName = $"modal-test-discord-{Environment.ProcessId}-";
@@ -4573,7 +4670,6 @@ if (args.Contains("--discord"))
     }
 
     d.Enabled = true;
-    d.ApplicationId = "1234567890";
     presence.Refresh();
     Step("turned on, nothing running");
     var game = services.InstanceStore.All.First();
@@ -4585,16 +4681,28 @@ if (args.Contains("--discord"))
     presence.Refresh();
     Step("a line with nothing known");
     d.Details = DiscordPresenceSettings.DefaultDetails;
-    d.ButtonLabel = "Join us";
-    d.ButtonUrl = "https://example.net";
     d.ShowElapsed = false;
     presence.Refresh();
-    Step("a button, no time");
+    Step("no time");
     presence.GameEnded(game);
     Step("game closed");
     d.ShowWhileIdle = true;
     presence.Refresh();
     Step("idle line on");
+    // Each screen says its own line (or the one for anywhere); quick clicks through pages change it once.
+    d.ScreenTexts["discover"] = "Browsing {screen}";
+    vm.OpenDiscover();
+    Step("on Discover", 2200);
+    vm.OpenLibrary();
+    Step("on Instances (no line of its own)", 2200);
+    vm.OpenSkins();
+    vm.OpenDiscover();
+    Step("quickly through Skins back to Discover", 2200);
+    vm.OpenSettings("Discord");
+    Step("in Settings", 2200);
+    services.Dialogs.Current?.Dismiss();
+    Pump(600);
+    d.ScreenTexts["discover"] = "Browsing {screen}";
 
     d.ShowElapsed = true;
     presence.GameStarted(game, DateTimeOffset.Now.AddMinutes(-12), null, null);
@@ -4613,12 +4721,6 @@ if (args.Contains("--discord"))
     Shot("discord-settings-cards", 1500);
     services.Dialogs.Current?.Dismiss();
 
-    refuse = true;
-    d.ApplicationId = "999";
-    presence.Refresh();
-    Step("another app, refused", 1500);
-    refuse = false;
-    d.ApplicationId = "1234567890";
     stopFake.Cancel();
     presence.Refresh();
     Step("Discord closed", 7000); // a pipe that's going away is given 5 s to answer

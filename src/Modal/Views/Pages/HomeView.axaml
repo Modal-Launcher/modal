@@ -319,7 +319,7 @@
         <controls:Shown When="{Binding Source={x:Static svc:LayoutState.Current}, Path=IsLines}">
           <DataTemplate x:DataType="pages:HomeViewModel">
         <Panel>
-          <ListBox Classes="lines dense bleed recent-list in-page" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Recent}"
+          <ListBox Classes="lines dense bleed recent-list in-page card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Recent}"
                    IsVisible="{Binding !IsWarmingUp}" ScrollViewer.VerticalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:InstanceViewModel">
@@ -327,7 +327,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <ListBox Classes="lines dense bleed recent-list" ItemContainerTheme="{StaticResource LinesRowTheme}" controls:ShownItems.Source="{Binding RecentSkeletons}"
+          <ListBox Classes="lines dense bleed recent-list card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" controls:ShownItems.Source="{Binding RecentSkeletons}"
                    IsVisible="{Binding IsWarmingUp}" IsHitTestVisible="False" ScrollViewer.VerticalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="x:Int32">

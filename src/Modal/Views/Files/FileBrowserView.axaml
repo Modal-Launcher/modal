@@ -97,7 +97,7 @@
       <!-- Cards: a box of rows. Lines: the list's rows, edge to edge -->
       <ui:SquircleBorder Classes="section snug files-box" IsVisible="{Binding IsBrowsing}">
         <Panel>
-          <ListBox Classes="lines dense files-list bleed" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}">
+          <ListBox Classes="lines dense files-list bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="files:FileItemViewModel">
                   <Button Classes="menu-row file-row row-host" Command="{Binding OpenCommand}">

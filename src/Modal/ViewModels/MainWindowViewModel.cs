@@ -310,6 +310,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
         };
         SelectedNav = NavItems.FirstOrDefault(n => n.Page == section);
         _syncingNav = false;
+        TellPresenceScreen();
+    }
+
+    /// <summary>Discord's status (while nothing runs) says what's written for the screen in view: Settings over a page, else the page.</summary>
+    private void TellPresenceScreen()
+    {
+        var (key, name) = IsSettingsActive ? ("settings", "Settings") : (SelectedNav?.Key ?? "home", SelectedNav?.Title ?? "Home");
+        _services.Presence.ScreenChanged(key, Services.Translation.Text(name));
     }
 
     /// <summary>
@@ -414,6 +422,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     private void OnCurrentDialogChanged(DialogViewModel? dialog)
     {
         IsSettingsActive = dialog is SettingsViewModel;
+        TellPresenceScreen();
         if (dialog is not null)
         {
             if (!ReferenceEquals(Dialog, dialog) || !IsDialogOpen)

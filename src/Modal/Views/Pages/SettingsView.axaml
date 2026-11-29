@@ -1290,7 +1290,7 @@
           </StackPanel>
           </Panel>
 
-          <!-- Discord: the switch, then (on) where it stands, a preview, what it says, a button, the app it shows as -->
+          <!-- Discord: the switch, then (on) where it stands, a preview, what it says while playing and on each of Modal's screens -->
           <StackPanel Spacing="16" IsVisible="{Binding IsDiscordSection}">
             <StackPanel Spacing="8">
               <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -1321,15 +1321,12 @@
                         <ui:ModalLogo />
                       </Panel>
                       <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding PreviewTitle}" FontWeight="SemiBold" />
+                        <TextBlock Text="Playing Modal Launcher" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding PreviewDetails}" Classes="caption" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasPreviewDetails}" />
                         <TextBlock Text="{Binding PreviewState}" Classes="caption" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasPreviewState}" />
                         <TextBlock Text="12:34 elapsed" Classes="secondary caption" IsVisible="{Binding DiscordShowElapsed}" />
                       </StackPanel>
                     </Grid>
-                    <ui:SquircleBorder Classes="presence-button" IsVisible="{Binding HasPreviewButton}">
-                      <TextBlock Text="{Binding PreviewButton}" FontWeight="SemiBold" FontSize="12.5" HorizontalAlignment="Center" />
-                    </ui:SquircleBorder>
                   </StackPanel>
                 </ui:SquircleBorder>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -1372,49 +1369,45 @@
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding DiscordShowElapsed}" />
               </Grid>
 
-              <StackPanel Spacing="8">
+              <Border Classes="divider" />
+
+              <!-- While nothing runs: a line for anywhere in Modal, and (if wanted) one of its own for each screen -->
+              <StackPanel Spacing="16">
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="While Modal is open" FontWeight="SemiBold" />
-                    <TextBlock Text="A line of its own when you're in Modal but not playing. Off, nothing shows until a game starts." Classes="secondary caption wrap" />
+                    <TextBlock Text="What your status says when you're in Modal but not playing. Off, nothing shows until a game starts." Classes="secondary caption wrap" />
                   </StackPanel>
                   <ToggleSwitch Grid.Column="1" IsChecked="{Binding DiscordShowWhileIdle}" />
                 </Grid>
-                <TextBox Text="{Binding DiscordIdleText}" MaxLength="128" PlaceholderText="Picking what to play" IsVisible="{Binding DiscordShowWhileIdle}" />
-              </StackPanel>
-
-              <Border Classes="divider" />
-
-              <!-- A button for others -->
-              <StackPanel Spacing="8">
-                <StackPanel Spacing="4">
-                  <TextBlock Text="A button" FontWeight="SemiBold" />
-                  <TextBlock Text="Others can click it: your server's website, a modpack's page. Discord doesn't show your own buttons to you."
-                             Classes="secondary caption wrap" />
-                </StackPanel>
-                <Grid ColumnDefinitions="*,2*" ColumnSpacing="8">
-                  <TextBox Text="{Binding DiscordButtonLabel}" MaxLength="40" PlaceholderText="Label, like Join us" />
-                  <TextBox Grid.Column="1" Text="{Binding DiscordButtonUrl}" PlaceholderText="https://" />
-                </Grid>
-                <TextBlock Text="{Binding DiscordButtonProblem}" Classes="danger caption wrap" IsVisible="{Binding HasDiscordButtonProblem}" />
-              </StackPanel>
-
-              <!-- Another application: its name is the "Playing …" title -->
-              <StackPanel Spacing="8">
-                <StackPanel Spacing="4">
-                  <TextBlock Text="Show as another app" FontWeight="SemiBold" />
-                  <TextBlock Text="The title says Playing Modal. For another, make an application on Discord's developer site, name it (Minecraft, say) and paste its Application ID here."
-                             Classes="secondary caption wrap" />
-                </StackPanel>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <TextBox Text="{Binding DiscordApplicationId}" PlaceholderText="Modal's own" Classes="mono" />
-                  <Button Grid.Column="1" Classes="ghost" Command="{Binding OpenDiscordDeveloperPortalCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="Developer site" VerticalAlignment="Center" />
-                      <ui:LucideIcon Kind="ExternalLink" Size="14" />
+                <StackPanel Spacing="16" IsVisible="{Binding DiscordShowWhileIdle}">
+                  <Grid ColumnDefinitions="96,*" ColumnSpacing="16">
+                    <TextBlock Text="Anywhere" Classes="secondary" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding DiscordIdleText}" MaxLength="128" PlaceholderText="Picking what to play" />
+                  </Grid>
+                  <StackPanel Spacing="8">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="On each screen" FontWeight="SemiBold" />
+                      <TextBlock Text="A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}."
+                                 Classes="secondary caption wrap" />
                     </StackPanel>
-                  </Button>
-                </Grid>
+                    <ItemsControl ItemsSource="{Binding DiscordScreens}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pages:DiscordScreenText">
+                          <Grid ColumnDefinitions="96,*" ColumnSpacing="16">
+                            <TextBlock Text="{Binding Title}" Classes="secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBox Grid.Column="1" Text="{Binding Text}" MaxLength="128" PlaceholderText="{Binding Fallback}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </StackPanel>
               </StackPanel>
             </StackPanel>
           </StackPanel>

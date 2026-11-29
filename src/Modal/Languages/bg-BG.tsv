@@ -452,3 +452,8 @@ It installs when you close Modal.	Инсталира се при затваря�
 Restart now	Рестартирай сега
 Close the other Modal windows first	Първо затвори другите прозорци на Modal
 Then choose Restart now again, or close this one too.	След това избери отново „Рестартирай сега“ или затвори и този.
+Playing Modal Launcher	Играе Modal Launcher
+Anywhere	Навсякъде
+On each screen	На всеки екран
+What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Какво казва статусът ти, когато си в Modal, но не играеш. Изключено: нищо не се показва, докато не започне игра.
+A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Празен екран показва реда отгоре. {screen} е името на екрана, например Разглежда {screen}.

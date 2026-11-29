@@ -452,3 +452,8 @@ It installs when you close Modal.	Nainštaluje sa po zatvorení Modalu.
 Restart now	Reštartovať teraz
 Close the other Modal windows first	Najprv zavri ostatné okná Modalu
 Then choose Restart now again, or close this one too.	Potom znova zvoľ Reštartovať teraz, alebo zavri aj toto.
+Playing Modal Launcher	Hrá Modal Launcher
+Anywhere	Kdekoľvek
+On each screen	Na každej obrazovke
+What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Čo hovorí tvoj stav, keď si v Modale, ale nehráš. Vypnuté: nič sa nezobrazí, kým sa nezačne hra.
+A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Prázdna obrazovka zobrazí riadok vyššie. {screen} je názov obrazovky, napríklad Prechádza {screen}.

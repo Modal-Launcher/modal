@@ -171,6 +171,14 @@
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
   <!--
+    Compact rows are only about as wide as an icon and its breathing room: the full sidebar's 16 on each side would leave
+    the icon no room, so it would spill out to the right instead of sitting in the middle. No side padding: the icon is
+    centred in its row, and so on the same line as the logo, the divider and the account's head.
+  -->
+  <Style Selector="ui|SquircleBorder#Sidebar.sidebar.compact ListBoxItem, ui|SquircleBorder#Sidebar.sidebar.compact Button.nav">
+    <Setter Property="Padding" Value="0,8" />
+  </Style>
+  <!--
     The narrow sidebar names its rows with one tip of its own that slides from row to row (SidebarTip, in the shell):
     their own tooltips stay off, wide or narrow.
   -->
@@ -189,6 +197,11 @@
   <Style Selector="ui|SquircleBorder#Sidebar Button.account:pointerover, ui|SquircleBorder#Sidebar Button.account.active">
     <Setter Property="Background" Value="{DynamicResource ModalSubtleFillBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
+  </Style>
+  <!-- Compact: the head alone, in the middle (after the style above, so it wins) -->
+  <Style Selector="ui|SquircleBorder#Sidebar.sidebar.compact Button.account">
+    <Setter Property="Padding" Value="0,4" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
 
   <!-- Large card-like action buttons on the home page -->

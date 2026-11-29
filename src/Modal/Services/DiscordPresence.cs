@@ -11,8 +11,6 @@ namespace Modal.Services;
 public enum PresenceStatus
 {
     Off,
-    /// <summary>On, but this build has no Discord application to show as (and none of the player's own is set).</summary>
-    NoApplication,
     /// <summary>On, and Discord isn't open (or isn't answering): Modal keeps looking.</summary>
     Waiting,
     Connected,
@@ -21,17 +19,24 @@ public enum PresenceStatus
 }
 
 /// <summary>
-/// Discord's activity status for Modal (Settings › Discord): while a game runs, "Playing Modal" with the instance, its
-/// version and loader, the server it joined and the time played, as the player has written it; optionally a line while
-/// Modal is open with nothing running. Off unless turned on. Only the Discord app on this PC is talked to.
+/// Discord's activity status for Modal (Settings › Discord): while a game runs, "Playing Modal Launcher" with the instance,
+/// its version and loader, the server it joined and the time played, as the player has written it; optionally, while Modal
+/// is open with nothing running, a line for the screen they're on. Off unless turned on. Only the Discord app on this PC
+/// is talked to.
 /// </summary>
 public sealed class DiscordPresence
 {
     /// <summary>
-    /// Modal's own Discord application: its name ("Modal") is the "Playing …" title and its icon is the picture (Discord
-    /// shows both itself; Modal sends no picture). Empty in a build without one; players can still use their own (the setting).
+    /// Modal's Discord application: its name ("Modal Launcher") is the "Playing …" title and its icon is the picture
+    /// (Discord shows both itself; Modal sends no picture).
     /// </summary>
-    public const string ModalApplicationId = "";
+    public const string ApplicationId = "1564945386815361104";
+
+    /// <summary>
+    /// A new screen waits this long before Discord hears of it: clicking through a few pages changes the status once
+    /// (Discord takes about one change every few seconds), and the screen you stop on is the one shown.
+    /// </summary>
+    private static readonly TimeSpan ScreenDelay = TimeSpan.FromSeconds(1.5);
 
     /// <summary>How often to look for Discord again while it isn't open.</summary>
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(15);
@@ -40,7 +45,6 @@ public sealed class DiscordPresence
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly DispatcherTimer _retry;
     private DiscordIpc? _ipc;
-    private string? _connectedApp;
     private Game? _game;
 
     /// <summary>Modpacks' names (for {modpack}), looked up once each (null: looked up, nothing found).</summary>
@@ -69,10 +73,32 @@ public sealed class DiscordPresence
     /// <summary>The status changed (raised on the UI thread).</summary>
     public event Action? Changed;
 
-    /// <summary>The application id in use: the player's own, else Modal's (empty when this build has none).</summary>
-    public string ApplicationId => string.IsNullOrWhiteSpace(S.ApplicationId) ? ModalApplicationId : S.ApplicationId.Trim();
+    /// <summary>The screen Modal is on (its key, "discover"…) and its name, for the lines shown while nothing runs.</summary>
+    private string? _screen;
+    private string? _screenName;
+    private DispatcherTimer? _screenTimer;
 
-    public bool UsesOwnApplication => !string.IsNullOrWhiteSpace(S.ApplicationId);
+    /// <summary>
+    /// Modal moved to another screen. Only matters while nothing is running and the status shows in Modal: then it
+    /// changes to that screen's line, once the player has stayed there a moment.
+    /// </summary>
+    public void ScreenChanged(string? key, string? name)
+    {
+        if (_screen == key && _screenName == name) return;
+        var before = S.IdleTextFor(_screen);
+        _screen = key;
+        _screenName = name;
+        if (_game is not null || !S.Enabled || !S.ShowWhileIdle) return;
+        // The same words on both screens (no line of its own, no {screen}): nothing to tell Discord
+        if (before == S.IdleTextFor(key) && !before.Contains("{" + PresenceText.ScreenWord + "}", StringComparison.OrdinalIgnoreCase)) return;
+        _screenTimer ??= new DispatcherTimer(ScreenDelay, DispatcherPriority.Background, (_, _) =>
+        {
+            _screenTimer!.Stop();
+            Refresh();
+        });
+        _screenTimer.Stop();
+        _screenTimer.Start();
+    }
 
     // ------------------------------------------------------------ what's happening
 
@@ -111,10 +137,14 @@ public sealed class DiscordPresence
         ["world"] = world,
     };
 
+    /// <summary>The line while nothing runs, for a screen: its own, else the one for anywhere, with {screen} filled in.</summary>
+    public string? IdleLine(string? screen, string? screenName) =>
+        PresenceText.Fill(S.IdleTextFor(screen), new Dictionary<string, string?> { [PresenceText.ScreenWord] = screenName });
+
     /// <summary>What Discord would show, for the settings' preview: the two lines (the picture is always the app's icon).</summary>
     public (string? Details, string? State) Preview(InstanceViewModel? instance, string? server)
     {
-        if (instance is null) return (PresenceText.Fill(S.IdleText, new Dictionary<string, string?>()), null);
+        if (instance is null) return (IdleLine(_screen, _screenName), null);
         var values = Values(instance, server, null);
         return (PresenceText.Fill(S.Details, values), PresenceText.Fill(S.State, values));
     }
@@ -127,13 +157,9 @@ public sealed class DiscordPresence
             var values = Values(game.Instance, game.Server, game.World);
             var activity = Lines(PresenceText.Fill(S.Details, values), PresenceText.Fill(S.State, values));
             if (S.ShowElapsed) activity["timestamps"] = new JsonObject { ["start"] = game.Started.ToUnixTimeSeconds() };
-            AddButton(activity);
             return activity;
         }
-        if (!S.ShowWhileIdle) return null;
-        var idle = Lines(PresenceText.Fill(S.IdleText, new Dictionary<string, string?>()), null);
-        AddButton(idle);
-        return idle;
+        return S.ShowWhileIdle ? Lines(IdleLine(_screen, _screenName), null) : null;
     }
 
     private static JsonObject Lines(string? details, string? state)
@@ -142,26 +168,6 @@ public sealed class DiscordPresence
         if (details is not null) activity["details"] = details;
         if (state is not null) activity["state"] = state;
         return activity;
-    }
-
-    private void AddButton(JsonObject activity)
-    {
-        if (ButtonProblem(S.ButtonLabel, S.ButtonUrl) is not null || string.IsNullOrWhiteSpace(S.ButtonLabel)) return;
-        activity["buttons"] = new JsonArray(new JsonObject { ["label"] = S.ButtonLabel!.Trim(), ["url"] = S.ButtonUrl!.Trim() });
-    }
-
-    /// <summary>What's wrong with a button as written (null: fine, or no button at all).</summary>
-    public static string? ButtonProblem(string? label, string? url)
-    {
-        var hasLabel = !string.IsNullOrWhiteSpace(label);
-        var hasUrl = !string.IsNullOrWhiteSpace(url);
-        if (!hasLabel && !hasUrl) return null;
-        if (!hasLabel) return "Give the button a label.";
-        if (label!.Trim().Length > 32) return "Discord allows 32 characters on a button.";
-        if (!hasUrl) return "Add the address the button opens.";
-        if (!Uri.TryCreate(url!.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
-            return "The address needs to start with https://";
-        return null;
     }
 
     /// <summary>The modpack an instance came from, looked up in the background the first time.</summary>
@@ -208,13 +214,6 @@ public sealed class DiscordPresence
                 SetStatus(PresenceStatus.Off, null);
                 return;
             }
-            if (string.IsNullOrEmpty(ApplicationId))
-            {
-                await DisconnectAsync(clear: true);
-                SetStatus(PresenceStatus.NoApplication, null);
-                return;
-            }
-            if (_ipc is not null && _connectedApp != ApplicationId) await DisconnectAsync(clear: true);
             if (_ipc is null)
             {
                 try
@@ -236,7 +235,6 @@ public sealed class DiscordPresence
                     _retry.Start();
                     return;
                 }
-                _connectedApp = ApplicationId;
             }
 
             try
@@ -266,7 +264,6 @@ public sealed class DiscordPresence
     {
         if (_ipc is not { } ipc) return;
         _ipc = null;
-        _connectedApp = null;
         if (clear)
         {
             try { await ipc.SetActivityAsync(null); }

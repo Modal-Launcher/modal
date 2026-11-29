@@ -6,7 +6,8 @@
              xmlns:conv="using:Modal.Converters"
              xmlns:comp="using:Modal.Views.Components"
              x:Class="Modal.Views.Components.InstanceRow"
-             x:DataType="vm:InstanceViewModel">
+             x:DataType="vm:InstanceViewModel"
+             ClipToBounds="False">
 
   <!--
     An instance as a row of a Lines list (the Instances page, Home's recent ones): the same things its card shows, on

@@ -1061,3 +1061,8 @@ It installs when you close Modal.	La mise à jour s'installe quand vous fermez M
 Restart now	Redémarrer maintenant
 Close the other Modal windows first	Fermez d'abord les autres fenêtres de Modal
 Then choose Restart now again, or close this one too.	Choisissez ensuite de nouveau Redémarrer maintenant, ou fermez aussi celle-ci.
+Playing Modal Launcher	Joue à Modal Launcher
+Anywhere	Partout
+On each screen	Sur chaque écran
+What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Ce que dit ton statut quand tu es dans Modal sans jouer. Désactivé, rien ne s'affiche avant le lancement d'une partie.
+A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Un écran laissé vide affiche la ligne du dessus. {screen} est le nom de l'écran, comme Parcourt {screen}.

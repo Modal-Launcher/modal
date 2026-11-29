@@ -152,6 +152,7 @@ public partial class MainWindow : Window
     {
         base.OnOpened(e);
         _opened = true;
+        CaptionStyle.Keep(this); // maximized isn't taken for full screen (the auto-hiding taskbar still comes up)
         FitToScreen();
     }
 

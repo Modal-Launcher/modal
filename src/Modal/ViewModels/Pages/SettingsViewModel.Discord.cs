@@ -3,12 +3,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modal.Core.Discord;
 using Modal.Core.Settings;
-using Modal.Core.Util;
 using Modal.Services;
 
 namespace Modal.ViewModels.Pages;
 
-/// <summary>Settings › Discord: the activity status, what it says, and a preview of it.</summary>
+/// <summary>Settings › Discord: the activity status, what it says (while playing, and on each of Modal's screens), and a preview.</summary>
 public sealed partial class SettingsViewModel
 {
     /// <summary>The server the preview pretends to be on, to show what the [ … {server}] parts do.</summary>
@@ -25,15 +24,21 @@ public sealed partial class SettingsViewModel
     [ObservableProperty] private bool _discordShowElapsed;
     [ObservableProperty] private bool _discordShowWhileIdle;
     [ObservableProperty] private string _discordIdleText = "";
-    [ObservableProperty] private string? _discordButtonLabel;
-    [ObservableProperty] private string? _discordButtonUrl;
-    [ObservableProperty] private string? _discordApplicationId;
 
     /// <summary>The preview shows the lines as if on a server.</summary>
     [ObservableProperty] private bool _previewOnServer;
 
     /// <summary>The words that can go in the lines, for the hint under them.</summary>
     public string DiscordWords => string.Join("  ", PresenceText.Words.Select(w => "{" + w + "}"));
+
+    /// <summary>Modal's screens, each with a line of its own (empty: the one for anywhere).</summary>
+    public IReadOnlyList<DiscordScreenText> DiscordScreens { get; private set; } = Array.Empty<DiscordScreenText>();
+
+    private static readonly (string Key, string Title)[] Screens =
+    {
+        ("home", "Home"), ("instances", "Instances"), ("discover", "Discover"), ("skins", "Skins"),
+        ("screenshots", "Screenshots"), ("servers", "My servers"), ("settings", "Settings"),
+    };
 
     private void LoadDiscord()
     {
@@ -43,9 +48,11 @@ public sealed partial class SettingsViewModel
         DiscordShowElapsed = D.ShowElapsed;
         DiscordShowWhileIdle = D.ShowWhileIdle;
         DiscordIdleText = D.IdleText;
-        DiscordButtonLabel = D.ButtonLabel;
-        DiscordButtonUrl = D.ButtonUrl;
-        DiscordApplicationId = D.ApplicationId;
+        DiscordScreens = Screens
+            .Select(s => new DiscordScreenText(s.Key, s.Title, D.ScreenTexts.GetValueOrDefault(s.Key) ?? "", OnScreenTextChanged))
+            .ToList();
+        foreach (var screen in DiscordScreens) screen.Refresh(D.IdleText);
+        OnPropertyChanged(nameof(DiscordScreens));
     }
 
     // ------------------------------------------------------------ changes
@@ -56,18 +63,23 @@ public sealed partial class SettingsViewModel
     partial void OnDiscordDetailsChanged(string value) => Change(() => D.Details = value);
     partial void OnDiscordStateChanged(string value) => Change(() => D.State = value);
     partial void OnDiscordIdleTextChanged(string value) => Change(() => D.IdleText = value);
-    partial void OnDiscordButtonLabelChanged(string? value) => Change(() => D.ButtonLabel = Blank(value));
-    partial void OnDiscordButtonUrlChanged(string? value) => Change(() => D.ButtonUrl = Blank(value));
-    partial void OnDiscordApplicationIdChanged(string? value) => Change(() => D.ApplicationId = Blank(value)?.Trim());
     partial void OnPreviewOnServerChanged(bool value) => NotifyDiscord();
 
-    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+    private void OnScreenTextChanged(DiscordScreenText screen) => Change(() =>
+    {
+        if (string.IsNullOrWhiteSpace(screen.Text)) D.ScreenTexts.Remove(screen.Key);
+        else D.ScreenTexts[screen.Key] = screen.Text;
+    });
 
     private void Change(Action apply, bool now = false)
     {
-        NotifyDiscord();
-        if (_loading) return;
+        if (_loading)
+        {
+            NotifyDiscord();
+            return;
+        }
         apply();
+        NotifyDiscord();
         Save();
         if (now)
         {
@@ -94,10 +106,8 @@ public sealed partial class SettingsViewModel
         DiscordDetails = DiscordPresenceSettings.DefaultDetails;
         DiscordState = DiscordPresenceSettings.DefaultState;
         DiscordIdleText = DiscordPresenceSettings.DefaultIdle;
+        foreach (var screen in DiscordScreens) screen.Text = "";
     }
-
-    [RelayCommand]
-    private void OpenDiscordDeveloperPortal() => Platform.OpenUrl("https://discord.com/developers/applications");
 
     private void OnPresenceChanged() => NotifyDiscord();
 
@@ -105,11 +115,11 @@ public sealed partial class SettingsViewModel
     {
         foreach (var name in new[]
                  {
-                     nameof(DiscordStatusText), nameof(DiscordStatusIsGood), nameof(DiscordStatusIsProblem), nameof(DiscordButtonProblem),
-                     nameof(HasDiscordButtonProblem), nameof(PreviewTitle), nameof(PreviewDetails), nameof(PreviewState),
-                     nameof(HasPreviewDetails), nameof(HasPreviewState), nameof(PreviewButton), nameof(HasPreviewButton), nameof(PreviewIdleText), nameof(PreviewInstanceNote),
+                     nameof(DiscordStatusText), nameof(DiscordStatusIsGood), nameof(DiscordStatusIsProblem), nameof(PreviewDetails),
+                     nameof(PreviewState), nameof(HasPreviewDetails), nameof(HasPreviewState), nameof(PreviewIdleText), nameof(PreviewInstanceNote),
                  })
             OnPropertyChanged(name);
+        foreach (var screen in DiscordScreens) screen.Refresh(D.IdleText);
     }
 
     // ------------------------------------------------------------ status
@@ -118,17 +128,12 @@ public sealed partial class SettingsViewModel
     {
         PresenceStatus.Connected => _services.Presence.StatusDetail is { } name ? $"Connected to Discord as {name}" : "Connected to Discord",
         PresenceStatus.Waiting => "Discord isn't open. Your status shows once it is.",
-        PresenceStatus.Refused => "Discord didn't accept it: " + (_services.Presence.StatusDetail ?? "no reason given") +
-                                  (_services.Presence.UsesOwnApplication ? " Check the application ID below." : ""),
-        PresenceStatus.NoApplication => "This copy of Modal has no Discord app to show as yet. Add one of your own under \"Show as another app\".",
+        PresenceStatus.Refused => "Discord didn't accept it: " + (_services.Presence.StatusDetail ?? "no reason given"),
         _ => "",
     };
 
     public bool DiscordStatusIsGood => DiscordEnabled && _services.Presence.Status == PresenceStatus.Connected;
     public bool DiscordStatusIsProblem => DiscordEnabled && _services.Presence.Status is not (PresenceStatus.Connected or PresenceStatus.Off);
-
-    public string? DiscordButtonProblem => DiscordPresence.ButtonProblem(DiscordButtonLabel, DiscordButtonUrl);
-    public bool HasDiscordButtonProblem => DiscordButtonProblem is not null;
 
     // ------------------------------------------------------------ preview
 
@@ -140,16 +145,42 @@ public sealed partial class SettingsViewModel
     private (string? Details, string? State) PreviewLines =>
         PreviewInstance is { } instance ? _services.Presence.Preview(instance, PreviewOnServer ? SampleServer : null) : default;
 
-    public string PreviewTitle => _services.Presence.UsesOwnApplication ? "Playing (your app's name)" : "Playing Modal";
     public string? PreviewDetails => PreviewLines.Details;
     public string? PreviewState => PreviewLines.State;
     public bool HasPreviewDetails => PreviewDetails is not null;
     public bool HasPreviewState => PreviewState is not null;
-    public string? PreviewButton => DiscordButtonProblem is null && !string.IsNullOrWhiteSpace(DiscordButtonLabel) ? DiscordButtonLabel.Trim() : null;
-    public bool HasPreviewButton => PreviewButton is not null;
-    public string? PreviewIdleText => _services.Presence.Preview(null, null).Details;
+
+    /// <summary>What it says here (Settings is open, so its line or the one for anywhere).</summary>
+    public string? PreviewIdleText => _services.Presence.IdleLine("settings", Translation.Text("Settings"));
 
     public string PreviewInstanceNote => PreviewInstance is { } instance
         ? $"Shown with {instance.Name}{(instance.IsRunning ? ", running now" : ", your last played")}."
         : "Make an instance to see it with a game.";
+}
+
+/// <summary>One of Modal's screens in Settings › Discord, with what the status says while you're on it.</summary>
+public sealed partial class DiscordScreenText : ObservableObject
+{
+    private readonly Action<DiscordScreenText> _changed;
+
+    public DiscordScreenText(string key, string title, string text, Action<DiscordScreenText> changed)
+    {
+        Key = key;
+        Title = title;
+        _text = text;
+        _changed = changed;
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+
+    /// <summary>Its own line; empty says what's written for anywhere.</summary>
+    [ObservableProperty] private string _text;
+
+    /// <summary>The line for anywhere, shown faintly in an empty box: what this screen says as it is.</summary>
+    [ObservableProperty] private string _fallback = "";
+
+    partial void OnTextChanged(string value) => _changed(this);
+
+    public void Refresh(string anywhere) => Fallback = anywhere;
 }

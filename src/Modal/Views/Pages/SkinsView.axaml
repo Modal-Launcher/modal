@@ -162,7 +162,7 @@
             </StackPanel>
             <ListBox x:Name="CapeList" Classes="skin-tiles" ItemsSource="{Binding Capes}" SelectedItem="{Binding SelectedCape}"
                      ItemContainerTheme="{StaticResource ModalChoiceCard}" Background="Transparent" BorderThickness="0" Padding="0"
-                     IsEnabled="{Binding !IsBusy}">
+                     IsHitTestVisible="{Binding !IsBusy}" Focusable="{Binding !IsBusy}">
               <ListBox.Styles>
                 <!-- Snugger than other choice cards: a cape is small -->
                 <Style Selector="ListBoxItem">

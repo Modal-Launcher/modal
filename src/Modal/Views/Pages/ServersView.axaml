@@ -43,7 +43,7 @@
     <Panel>
       <!-- Lines: one row per server -->
       <Panel Classes="lines-only">
-        <ListBox Classes="lines bleed" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}"
+        <ListBox Classes="lines bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}"
                  controls:Reveal.Stagger="True" IsVisible="{Binding !IsWarmingUp}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:ServerViewModel">

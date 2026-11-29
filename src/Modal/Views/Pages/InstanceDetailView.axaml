@@ -276,7 +276,7 @@
 
         <Panel>
           <!-- Every row opens its project page; the switches and buttons inside handle their own clicks -->
-          <ListBox Classes="lines dense content-list bleed" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}"
+          <ListBox Classes="lines dense content-list bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}"
                    controls:Reveal.Stagger="True" IsVisible="{Binding ShowList}">
             <ListBox.DataTemplates>
               <DataTemplate x:DataType="pages:InstalledModViewModel">

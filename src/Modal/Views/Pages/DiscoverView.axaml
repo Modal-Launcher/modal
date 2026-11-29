@@ -754,7 +754,7 @@
             Lines: the row theme draws the rows: the content inset 32 from the column's edges (the scroll bar in that
             gutter), a separator under each but the last, and the list's end said in a quiet line ("That's all…").
           -->
-          <ListBox x:Name="ResultsList" Classes="lines boxed beside-line" controls:Reveal.Stagger="True" ItemsSource="{Binding Results}"
+          <ListBox x:Name="ResultsList" Classes="lines boxed beside-line card-rows" controls:Reveal.Stagger="True" ItemsSource="{Binding Results}"
                    ItemContainerTheme="{StaticResource LinesRowTheme}" IsVisible="{Binding ShowList}">
             <ListBox.ItemsPanel>
               <ItemsPanelTemplate>
@@ -893,7 +893,7 @@
 
           <!-- ============================================================ Servers -->
           <!-- The same rows as everything else: picture, name and what it is, its numbers, and Play on the right -->
-          <ListBox x:Name="ServersList" Classes="lines boxed beside-line" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding VisibleServers}"
+          <ListBox x:Name="ServersList" Classes="lines boxed beside-line card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding VisibleServers}"
                    controls:Reveal.Stagger="True" IsVisible="{Binding ShowServerList}">
             <ListBox.ItemsPanel>
               <ItemsPanelTemplate>
@@ -1017,7 +1017,7 @@
             The modules that come with Modal, in the same rows as everything else: picture, name and what it does, who made
             it and what it may do, then Add (the review of its permissions, in Settings › Modules). Last, how to make one.
           -->
-          <ListBox x:Name="ModulesList" Classes="lines boxed beside-line" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding VisibleModules}"
+          <ListBox x:Name="ModulesList" Classes="lines boxed beside-line card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding VisibleModules}"
                    controls:Reveal.Stagger="True" IsVisible="{Binding ShowModuleList}">
             <ListBox.ItemsPanel>
               <ItemsPanelTemplate>
@@ -1150,7 +1150,7 @@
           </ScrollViewer>
 
           <Panel IsVisible="{Binding ShowModuleResults}">
-            <ListBox x:Name="ModuleResultsList" Classes="lines boxed beside-line" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding ModuleResults}"
+            <ListBox x:Name="ModuleResultsList" Classes="lines boxed beside-line card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding ModuleResults}"
                      controls:Reveal.Stagger="True">
               <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>

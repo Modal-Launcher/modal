@@ -1,8 +1,8 @@
 namespace Modal.Core.Settings;
 
 /// <summary>
-/// Discord's activity status ("rich presence") for Modal: whether it's on, and what it says. The two lines are written
-/// with words in braces that are filled in while you play (see <see cref="Modal.Core.Discord.PresenceText"/>).
+/// Discord's activity status ("rich presence") for Modal: whether it's on, and what it says under "Modal Launcher". The
+/// lines are written with words in braces that are filled in (see <see cref="Modal.Core.Discord.PresenceText"/>).
 /// </summary>
 public sealed class DiscordPresenceSettings
 {
@@ -21,19 +21,19 @@ public sealed class DiscordPresenceSettings
     /// <summary>The time since the game started ("12:34 elapsed").</summary>
     public bool ShowElapsed { get; set; } = true;
 
-    /// <summary>While Modal is open and nothing is running: show <see cref="IdleText"/> rather than nothing.</summary>
+    /// <summary>While Modal is open and nothing is running: show what's written for the screen you're on, rather than nothing.</summary>
     public bool ShowWhileIdle { get; set; }
 
+    /// <summary>What it says anywhere in Modal (and on a screen with nothing of its own in <see cref="ScreenTexts"/>).</summary>
     public string IdleText { get; set; } = DefaultIdle;
 
-    /// <summary>An optional button under it for others (a server's site, a modpack's page). Both or neither.</summary>
-    public string? ButtonLabel { get; set; }
-
-    public string? ButtonUrl { get; set; }
-
     /// <summary>
-    /// Another Discord application to show as instead of Modal's (its name is the "Playing …" title, e.g. one called
-    /// "Minecraft"). Null: Modal's own.
+    /// What it says on one screen instead, by the screen's key ("home", "instances", "discover", "skins", "screenshots",
+    /// "servers", "settings"). A screen missing here, or left empty, says <see cref="IdleText"/>.
     /// </summary>
-    public string? ApplicationId { get; set; }
+    public Dictionary<string, string> ScreenTexts { get; set; } = new();
+
+    /// <summary>What it says on <paramref name="screen"/>: its own line, else the one for anywhere.</summary>
+    public string IdleTextFor(string? screen) =>
+        screen is not null && ScreenTexts.TryGetValue(screen, out var own) && !string.IsNullOrWhiteSpace(own) ? own : IdleText;
 }

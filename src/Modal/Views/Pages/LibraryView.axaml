@@ -44,7 +44,7 @@
     <Panel>
       <!-- Lines: one row per instance -->
       <Panel Classes="lines-only">
-        <ListBox Classes="lines bleed" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}"
+        <ListBox Classes="lines bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}"
                  controls:Reveal.Stagger="True" IsVisible="{Binding !IsWarmingUp}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:InstanceViewModel">
@@ -52,7 +52,7 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <ListBox Classes="lines bleed" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding SkeletonCards}"
+        <ListBox Classes="lines bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding SkeletonCards}"
                  IsVisible="{Binding IsWarmingUp}" IsHitTestVisible="False" ScrollViewer.VerticalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="x:Int32">

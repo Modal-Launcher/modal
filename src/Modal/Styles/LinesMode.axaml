@@ -336,6 +336,20 @@
     <Setter Property="Margin" Value="-16,-8" />
     <Setter Property="Padding" Value="16,8" />
   </Style>
+  <!--
+    Rows that are a card with a button (.card-rows: results, instances, mods, versions, files, servers) have one shape
+    for every state. In Lines it's the button's pill, hovered or open; in Cards it's the card itself (it lifts when
+    hovered and is ringed when open). The row's own pill would be a second shape, 8 narrower, so it stays off for them.
+  -->
+  <Style Selector="ListBox.card-rows > ListBoxItem:pointerover /template/ Border#PART_Pill, ListBox.card-rows > ListBoxItem:focus-visible /template/ Border#PART_Pill">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Window.lines ListBox.lines Button.row-host:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Lines.RowHoverBrush}" />
+  </Style>
+  <Style Selector="Window.lines.scrolling ListBox.lines Button.row-host:pointerover">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <!-- The result open beside the list (Discover's panel): the pill stays, as a selection -->
   <Style Selector="Window.lines ListBox.lines Button.row-host.open">
     <Setter Property="Background" Value="{DynamicResource Lines.RowSelectedBrush}" />
@@ -348,8 +362,11 @@
     <Setter Property="Padding" Value="0" />
     <Setter Property="RenderTransform" Value="none" />
   </Style>
-  <!-- ...and the open result's card ring (Cards' outline) isn't drawn on that flat content: the row's pill shows it -->
-  <Style Selector="Window.lines ListBox.lines ui|SquircleBorder.row.open, Window.lines ListBox.lines ui|SquircleBorder.row.open:pointerover">
+  <!--
+    ...and neither Cards' hover fill nor the open result's ring is drawn on that flat content: hovered or open, the row's
+    one pill shows it, so both have the same shape.
+  -->
+  <Style Selector="Window.lines ListBox.lines ui|SquircleBorder.row:pointerover, Window.lines ListBox.lines ui|SquircleBorder.row.open, Window.lines ListBox.lines ui|SquircleBorder.row.open:pointerover">
     <Setter Property="RingBrush" Value="{x:Null}" />
     <Setter Property="Background" Value="Transparent" />
   </Style>

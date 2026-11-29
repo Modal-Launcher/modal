@@ -452,3 +452,8 @@ It installs when you close Modal.	A Modal bezárásakor települ.
 Restart now	Újraindítás most
 Close the other Modal windows first	Előbb zárd be a többi Modal-ablakot
 Then choose Restart now again, or close this one too.	Utána válaszd újra az Újraindítás most lehetőséget, vagy zárd be ezt is.
+Playing Modal Launcher	Modal Launcher-rel játszik
+Anywhere	Bárhol
+On each screen	Minden képernyőn
+What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Mit mond az állapotod, amikor a Modalban vagy, de nem játszol. Kikapcsolva semmi sem látszik, amíg el nem indul egy játék.
+A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Az üresen hagyott képernyő a fenti sort mutatja. A {screen} a képernyő neve, például Böngészi: {screen}.

@@ -582,7 +582,7 @@
         </StackPanel>
 
         <!-- A plain stack: this list scrolls with its page, where a virtualizing one only makes a row or two (they come 30 at a time anyway) -->
-        <ListBox Classes="lines version-list" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Versions}">
+        <ListBox Classes="lines version-list card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Versions}">
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel />

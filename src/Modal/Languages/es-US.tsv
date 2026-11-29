@@ -1060,3 +1060,8 @@ It installs when you close Modal.	Se instala al cerrar Modal.
 Restart now	Reiniciar ahora
 Close the other Modal windows first	Cierra primero las otras ventanas de Modal
 Then choose Restart now again, or close this one too.	Luego elige de nuevo Reiniciar ahora, o cierra también esta.
+Playing Modal Launcher	Jugando a Modal Launcher
+Anywhere	En cualquier parte
+On each screen	En cada pantalla
+What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	Lo que dice tu estado cuando estás en Modal sin jugar. Desactivado, no se muestra nada hasta que empieza una partida.
+A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Una pantalla vacía dice la línea de arriba. {screen} es el nombre de la pantalla, como Explorando {screen}.
