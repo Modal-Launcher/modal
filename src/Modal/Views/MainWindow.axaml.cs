@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private const double BaseWidth = 1200, BaseHeight = 780, BaseMinWidth = 900, BaseMinHeight = 560;
 
     private LucideIcon? _maximizeIcon;
+    private LucideIcon? _onboardingMaximizeIcon;
     private Control? _zoomHost;
     private readonly LauncherShell? _shell;
     private bool _opened;
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
         AvaloniaXamlLoader.Load(this);
         Modal.Styles.LayoutTokens.Follow(this);
         _maximizeIcon = this.FindControl<LucideIcon>("MaximizeIcon");
+        _onboardingMaximizeIcon = this.FindControl<LucideIcon>("OnboardingMaximizeIcon");
         _zoomHost = this.FindControl<Control>("ZoomHost");
         _shell = this.FindControl<LauncherShell>("Shell");
         UpdateDragAreas();
@@ -293,10 +295,11 @@ public partial class MainWindow : Window
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty && _maximizeIcon is not null)
-            _maximizeIcon.Kind = WindowState is WindowState.Maximized or WindowState.FullScreen ? LucideIconKind.Copy : LucideIconKind.Square;
         if (change.Property == WindowStateProperty)
         {
+            var kind = WindowState is WindowState.Maximized or WindowState.FullScreen ? LucideIconKind.Copy : LucideIconKind.Square;
+            if (_maximizeIcon is not null) _maximizeIcon.Kind = kind;
+            if (_onboardingMaximizeIcon is not null) _onboardingMaximizeIcon.Kind = kind;
             UpdateDragAreas();
             // Minimized, nothing can be seen: endless animations (skeletons, spinners) hold still until it's back.
             AnimationPause.IsPaused = WindowState == WindowState.Minimized;

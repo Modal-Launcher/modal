@@ -6,7 +6,7 @@ namespace Modal.Services;
 /// <summary>
 /// Gets a <c>modal://</c> link to the Modal that's already open. Windows starts a new Modal.exe for every link; when one
 /// is running, the new one hands the link over through a named pipe (this Windows user's only) and quits, and the open
-/// one shows it. The first Modal listens for as long as it runs.
+/// one shows it. The first Modal listens until it closes (<see cref="Stop"/>).
 /// </summary>
 public static class LinkHandoff
 {
@@ -49,22 +49,54 @@ public static class LinkHandoff
     /// <summary>Starts listening (once) for links from later starts.</summary>
     public static void Listen()
     {
-        if (_listening) return;
-        _listening = true;
+        lock (_sync)
+        {
+            if (_listening || _stopping) return;
+            _listening = true;
+        }
         var thread = new Thread(Loop) { IsBackground = true, Name = "Modal links" };
         thread.Start();
     }
 
+    /// <summary>Stops listening while Modal closes, so no link arrives after its dispatcher has gone.</summary>
+    public static void Stop()
+    {
+        lock (_sync)
+        {
+            _stopping = true;
+            Received = null;
+            try { _pipe?.Dispose(); } // aborts a pending WaitForConnection
+            catch { /* already closed */ }
+        }
+    }
+
+    private static readonly object _sync = new();
+    private static NamedPipeServerStream? _pipe;
     private static bool _listening;
+    private static volatile bool _stopping;
 
     private static void Loop()
     {
         while (true)
         {
+            lock (_sync)
+            {
+                if (_stopping) return;
+            }
             try
             {
                 using var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
+                lock (_sync)
+                {
+                    if (_stopping) return;
+                    _pipe = pipe;
+                }
                 pipe.WaitForConnection();
+                lock (_sync)
+                {
+                    _pipe = null;
+                    if (_stopping) return;
+                }
                 using var reader = new StreamReader(pipe, Encoding.UTF8);
                 // A link is short; anything longer isn't one.
                 var buffer = new char[4096];
@@ -72,14 +104,18 @@ public static class LinkHandoff
                 var text = new string(buffer, 0, read).Trim();
                 if (ModalLink.IsLink(text)) Received?.Invoke(text);
             }
-            catch (IOException)
+            catch (IOException) when (!_stopping)
             {
                 // Another Modal already listens (two started at once), or a sender went away: wait and try again.
                 Thread.Sleep(2000);
             }
-            catch (Exception)
+            catch (Exception) when (!_stopping)
             {
                 Thread.Sleep(2000);
+            }
+            catch
+            {
+                // Stop cancelled the wait.
             }
         }
     }

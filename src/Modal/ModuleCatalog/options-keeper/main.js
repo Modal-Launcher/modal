@@ -171,11 +171,18 @@ function windowChoice(instance) {
 }
 
 function setWindow(instance, choice) {
+  const done = () => { say("Game window set", `${instance.name} opens at ${choice}.`); draw(); };
+  const failed = (e) => say("Couldn't set the game window", e.message);
+  if (choice === "Modal's default") {
+    if (!modal.instances.clearWindowSize) return;
+    modal.instances.clearWindowSize(instance.id).then(done).catch(failed);
+    return;
+  }
   const match = /(\d+) × (\d+)/.exec(choice);
   if (!match) return;
   modal.instances.setWindowSize(instance.id, Number(match[1]), Number(match[2]))
-    .then(() => { say("Game window set", `${instance.name} opens at ${choice}.`); draw(); })
-    .catch((e) => say("Couldn't set the game window", e.message));
+    .then(done)
+    .catch(failed);
 }
 
 // ------------------------------------------------------------ its page

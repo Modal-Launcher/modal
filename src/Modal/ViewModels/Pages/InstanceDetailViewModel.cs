@@ -1137,7 +1137,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     [RelayCommand]
     private async Task DeleteInstanceAsync()
     {
-        if (Instance.IsBusy)
+        if (Instance.IsGameBusy)
         {
             _services.Toasts.Warning("Close the game first");
             return;
@@ -1146,11 +1146,23 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
             "This permanently deletes the instance, including its worlds, mods and settings. This can't be undone.",
             "Delete instance", danger: true);
         if (!confirmed) return;
+        if (Instance.IsGameBusy)
+        {
+            _services.Toasts.Warning("Close the game first");
+            return;
+        }
 
+        // The handover can wait on a launch's sync gate. Hold Play off for that whole window, and check again before
+        // deleting in case a launch got through before the flag was set.
+        Instance.IsDeleting = true;
         try
         {
-            // Others sync with it: what they share moves to another instance first, so it isn't deleted with this one.
-            var heir = _services.Sync.HandOverBeforeDelete(Instance);
+            var heir = await _services.Sync.HandOverBeforeDeleteAsync(Instance);
+            if (Instance.IsGameBusy)
+            {
+                _services.Toasts.Warning("Close the game first");
+                return;
+            }
             _services.Instances.Delete(Instance.Model);
             _services.InstanceStore.Remove(Instance);
             _services.Navigator?.OpenLibrary();
@@ -1160,6 +1172,10 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         catch (Exception ex)
         {
             _services.Toasts.Error("Couldn't delete the instance", ex.Message);
+        }
+        finally
+        {
+            Instance.IsDeleting = false;
         }
     }
 }

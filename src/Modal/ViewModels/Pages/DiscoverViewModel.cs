@@ -374,7 +374,11 @@ public sealed partial class DiscoverViewModel : PageViewModel
         // Discover lives as long as Modal does, so it listens for as long too.
         NetworkChange.NetworkAddressChanged += OnNetworkMaybeLost;
         NetworkChange.NetworkAvailabilityChanged += OnNetworkMaybeLost;
-        Halloween.Current.PropertyChanged += (_, _) => OnPropertyChanged(nameof(IsHalloweenGame));
+        Halloween.Current.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsHalloweenGame));
+            OnPropertyChanged(nameof(OfflineGamePlaying)); // the visible game changed, so the flag it supplies changed too
+        };
         _selectedCategory = Categories[0];
         _selectedSource = Modrinth;
         _selectedSort = Sorts[0];
@@ -768,8 +772,14 @@ public sealed partial class DiscoverViewModel : PageViewModel
     /// <summary>"Try again" is checking.</summary>
     [ObservableProperty] private bool _isCheckingConnection;
 
-    /// <summary>A round of the game is under way (set by the game).</summary>
-    public bool OfflineGamePlaying { get; set; }
+    /// <summary>A round of the game the player can actually see is under way (the hidden game must not decide).</summary>
+    public bool OfflineGamePlaying => IsHalloweenGame ? HauntedHollowPlaying : SignalTowerPlaying;
+
+    /// <summary>A round of Signal Tower is under way (set by that game, even while its panel is hidden).</summary>
+    public bool SignalTowerPlaying { get; set; }
+
+    /// <summary>A round of Haunted Hollow is under way (set by that game, even while its panel is hidden).</summary>
+    public bool HauntedHollowPlaying { get; set; }
 
     public int OfflineGameBest
     {
@@ -968,6 +978,9 @@ public sealed partial class DiscoverViewModel : PageViewModel
     {
         IsBackOnline = false;
         IsOffline = false;
+        // Rounds from the last offline visit must not decide the next reconnect prompt.
+        SignalTowerPlaying = false;
+        HauntedHollowPlaying = false;
         if (IsServers)
         {
             _lastPing = default;

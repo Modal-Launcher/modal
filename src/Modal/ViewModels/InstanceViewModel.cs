@@ -168,12 +168,20 @@ public sealed partial class InstanceViewModel : ObservableObject
     [ObservableProperty]
     private bool _isProgressIndeterminate = true;
 
-    public bool IsIdle => State == InstanceState.Idle;
+    /// <summary>Set while a delete is waiting on sync handover, so Play can't start into a doomed instance.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsBusy), nameof(StatusText))]
+    private bool _isDeleting;
+
+    public bool IsIdle => State == InstanceState.Idle && !IsDeleting;
     public bool IsPreparing => State == InstanceState.Preparing;
     public bool IsRunning => State == InstanceState.Running;
-    public bool IsBusy => State != InstanceState.Idle;
+    public bool IsBusy => State != InstanceState.Idle || IsDeleting;
 
-    public string StatusText => State switch
+    /// <summary>Busy because a game is launching or running, not because the instance is being deleted.</summary>
+    public bool IsGameBusy => State != InstanceState.Idle;
+
+    public string StatusText => IsDeleting ? "Deleting" : State switch
     {
         InstanceState.Preparing => Stage ?? "Preparing",
         InstanceState.Running => "Running",

@@ -192,7 +192,11 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
     public async Task<ModFile?> GetFileAsync(string projectId, string versionId, CancellationToken ct = default)
     {
         var json = await GetAsync($"{Api}/version/{Uri.EscapeDataString(versionId)}", ct);
-        return json is null ? null : ToModFile(json);
+        if (json is null) return null;
+        var fileProjectId = json["project_id"]?.GetValue<string>();
+        if (fileProjectId is not null && !string.Equals(fileProjectId, projectId, StringComparison.Ordinal))
+            return null;
+        return ToModFile(json);
     }
 
     private static ModFile? ToModFile(JsonNode version)

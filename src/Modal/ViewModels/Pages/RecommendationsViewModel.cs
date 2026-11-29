@@ -483,7 +483,11 @@ public sealed partial class RecommendationsViewModel : ObservableObject
             {
                 while (_queue.TryDequeue(out var url))
                 {
-                    if (await images.PrefetchAsync(url, CancellationToken.None)) Ready?.Invoke(url);
+                    var ready = await images.PrefetchAsync(url, CancellationToken.None);
+                    // Forget the URL once the attempt is over: a failed icon must be allowed back on the
+                    // queue when the feed is refreshed (or more listings are loaded) later.
+                    lock (_queued) _queued.Remove(url);
+                    if (ready) Ready?.Invoke(url);
                 }
             }
             finally

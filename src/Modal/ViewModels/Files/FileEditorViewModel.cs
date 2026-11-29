@@ -95,6 +95,8 @@ public sealed partial class FileEditorViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsReadOnly));
         OnPropertyChanged(nameof(CanEdit));
+        // Rows read CanEdit from here, but bindings cache the value: tell them too.
+        foreach (var row in _allRows) row.NotifyCanEditChanged();
     }
 
     // ------------------------------------------------------------ loading and saving
@@ -305,6 +307,9 @@ public abstract partial class SettingRowViewModel(FileEditorViewModel editor, Co
 
     public bool CanEdit => Editor.CanEdit;
 
+    /// <summary>Read-only state changed: refresh the row's cached binding as well as the editor's.</summary>
+    internal void NotifyCanEditChanged() => OnPropertyChanged(nameof(CanEdit));
+
     public bool Matches(string word) =>
         Entry.Path.Contains(word, StringComparison.OrdinalIgnoreCase)
         || Title.Contains(word, StringComparison.OrdinalIgnoreCase)
@@ -407,9 +412,10 @@ public sealed partial class SettingNumberRowViewModel(FileEditorViewModel editor
         {
             if (!SetProperty(ref _text, value)) return;
             var typed = value.Trim().Replace(',', '.');
-            var valid = IsWhole
+            // Double.TryParse also accepts NaN and Infinity, which aren't JSON numbers.
+            var valid = ConfigDocument.IsJsonNumber(typed) && (IsWhole
                 ? long.TryParse(typed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)
-                : double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+                : double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number));
             Error = valid ? null : IsWhole ? "A whole number" : "A number";
             if (valid) Editor.SetValue(Entry, typed);
         }

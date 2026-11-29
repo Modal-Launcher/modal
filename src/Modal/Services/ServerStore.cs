@@ -41,20 +41,30 @@ public sealed class ServerStore
 
     /// <summary>
     /// When Modal closes: every running server is told to save and stop, so worlds aren't left half-written. Waits a
-    /// little while for them, then ends whatever is still running.
+    /// little while for them, then ends whatever is still running. The wait is asynchronous: the UI thread stays free
+    /// to show links handed over while Modal is closing.
     /// </summary>
-    public void StopAll()
+    public async Task StopAllAsync()
     {
         var running = All.Where(s => s.Process.IsAlive).ToList();
         if (running.Count == 0) return;
+        var stops = running.Select(async s =>
+        {
+            try { await s.Process.StopAsync(TimeSpan.FromSeconds(20)); }
+            catch { /* closing anyway */ }
+        }).ToArray();
         try
         {
-            Task.WaitAll(running.Select(s => s.Process.StopAsync(TimeSpan.FromSeconds(20))).ToArray(), TimeSpan.FromSeconds(25));
+            await Task.WhenAll(stops).WaitAsync(TimeSpan.FromSeconds(25));
         }
         catch
         {
             // closing anyway
         }
-        foreach (var s in running) s.Process.Kill();
+        foreach (var s in running)
+        {
+            try { if (s.Process.IsAlive) s.Process.Kill(); }
+            catch { /* already gone */ }
+        }
     }
 }

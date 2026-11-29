@@ -266,12 +266,14 @@ public sealed class CurseForgeClient : IModProvider, IProjectDetailsProvider
             var dependencies = f["dependencies"]?.AsArray()
                 .Where(d => d?["modId"] is not null)
                 .Select(d => (Id: d!["modId"]!.GetValue<int>().ToString(), Relation: d["relationType"]?.GetValue<int>() ?? 0))
-                .Where(d => d.Relation is 1 or 2 or 3 or 5)
+                .Where(d => d.Relation is 1 or 2 or 3 or 4 or 5 or 6)
                 .Select(d => new VersionDependency(d.Id, d.Relation switch
                 {
                     1 => DependencyKind.Embedded,
                     2 => DependencyKind.Optional,
+                    4 => DependencyKind.Optional, // Tool: informational, not auto-installed
                     5 => DependencyKind.Incompatible,
+                    6 => DependencyKind.Optional, // Include: informational, not auto-installed
                     _ => DependencyKind.Required,
                 }))
                 .DistinctBy(d => d.ProjectId)

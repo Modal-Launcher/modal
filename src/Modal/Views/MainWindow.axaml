@@ -50,7 +50,7 @@
               <ui:LucideIcon Kind="Minus" Size="16" />
             </Button>
             <Button Classes="caption" Click="OnMaximize" controls:Spell.Tip="Maximize" WindowDecorationProperties.ElementRole="MaximizeButton">
-              <ui:LucideIcon Kind="Square" Size="14" />
+              <ui:LucideIcon x:Name="OnboardingMaximizeIcon" Kind="Square" Size="14" />
             </Button>
             <Button Classes="caption close" Click="OnClose" ToolTip.Tip="Close" WindowDecorationProperties.ElementRole="CloseButton">
               <ui:LucideIcon Kind="X" Size="16" />

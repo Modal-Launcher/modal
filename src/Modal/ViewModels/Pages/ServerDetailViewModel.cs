@@ -530,6 +530,9 @@ public sealed partial class ServerDetailViewModel : PageViewModel
 
     private void LoadProperties()
     {
+        // A tab switch re-reads the rows. Save a pending debounced edit first: otherwise the new rows start
+        // unchanged and the pending save finds nothing to write, silently dropping the edit.
+        FlushProperties();
         _loadingProperties = true;
         var file = ServerProperties.Load(Server.Model.PropertiesPath);
         var known = new HashSet<string>();

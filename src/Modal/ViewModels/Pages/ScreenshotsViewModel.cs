@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Core.Security;
 using Modal.Core.Worlds;
 using Modal.Services;
 using Modal.ViewModels.Dialogs;
@@ -86,7 +87,7 @@ public sealed partial class ScreenshotItemViewModel(ScreenshotsViewModel owner, 
         if (file is null || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(file) is not { } target) return;
         try
         {
-            if (!string.Equals(System.IO.Path.GetFullPath(target), System.IO.Path.GetFullPath(Path), StringComparison.OrdinalIgnoreCase))
+            if (!SafePaths.SameFile(target, Path))
                 await Task.Run(() => File.Copy(Path, target, overwrite: true));
             owner.Services.Toasts.Show(ToastKind.Success, "Saved the screenshot", null, "Show in folder", () => Platform.RevealFile(target));
         }

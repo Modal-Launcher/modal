@@ -15,6 +15,9 @@ public sealed class SyncService(AppServices services)
     /// <summary>One at a time: linking folders while another run (or a start) is linking the same ones goes wrong.</summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
 
+    /// <summary>Bumped when the sync sources change, so a prepare that read the old ones is redone.</summary>
+    private long _version;
+
     /// <summary>Where the "all instances" pools live, one folder per item ("shared/saves", …).</summary>
     public string SharedRoot => Path.Combine(services.Paths.Root, "shared");
 
@@ -48,24 +51,41 @@ public sealed class SyncService(AppServices services)
     /// <summary>Just before <paramref name="vm"/> starts (off the UI thread). Lines for its log.</summary>
     public async Task<List<string>> PrepareAsync(InstanceViewModel vm)
     {
-        var targets = Targets();
         var roots = ModalRoots;
+        while (true)
+        {
+            await _gate.WaitAsync();
+            long version;
+            try
+            {
+                // Read the sources only now: queued behind a handover, the old snapshot would point at a gone instance.
+                version = Volatile.Read(ref _version);
+                var targets = Targets();
+                var lines = await Task.Run(() => InstanceSync.Prepare(vm.Model, targets, roots));
+                if (Volatile.Read(ref _version) == version) return lines;
+                // Sources changed while we were preparing: redo with the new ones before the game starts.
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+    }
+
+    /// <summary>After <paramref name="vm"/> closes. Lines for its log.</summary>
+    public async Task<List<string>> CollectAsync(InstanceViewModel vm)
+    {
+        // Take the gate before the source snapshot: a start that follows this exit must see the collected file.
         await _gate.WaitAsync();
         try
         {
-            return await Task.Run(() => InstanceSync.Prepare(vm.Model, targets, roots));
+            var targets = Targets();
+            return await Task.Run(() => InstanceSync.Collect(vm.Model, targets));
         }
         finally
         {
             _gate.Release();
         }
-    }
-
-    /// <summary>After <paramref name="vm"/> closes. Lines for its log.</summary>
-    public Task<List<string>> CollectAsync(InstanceViewModel vm)
-    {
-        var targets = Targets();
-        return Task.Run(() => InstanceSync.Collect(vm.Model, targets));
     }
 
     /// <summary>
@@ -105,28 +125,62 @@ public sealed class SyncService(AppServices services)
         }
     }
 
+    /// <summary>Settings › Sync: change where an item comes from under the same gate a launch reads it with.</summary>
+    public async Task SetSyncSourceAsync(SyncItem item, string? sourceId)
+    {
+        // Never Wait() here: ApplyFoldersAsync/PrepareAsync/CollectAsync hold this gate across an await and finish on
+        // the UI thread. A synchronous wait on that thread would stop the very continuation that releases the gate.
+        await _gate.WaitAsync();
+        try
+        {
+            var syncFrom = services.Settings.Current.SyncFrom;
+            if (string.IsNullOrEmpty(sourceId)) syncFrom.Remove(item.ToString());
+            else syncFrom[item.ToString()] = sourceId;
+            services.Settings.Save();
+            Interlocked.Increment(ref _version);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+        if (InstanceSync.IsFolder(item)) await ApplyFoldersAsync();
+    }
+
     /// <summary>
     /// <paramref name="leaving"/> is about to be deleted. If it's where some items sync from, what it holds for them moves
     /// to the instance played most recently, which they sync from from now on. Returns that instance's name, or null.
     /// </summary>
-    public string? HandOverBeforeDelete(InstanceViewModel leaving)
+    public async Task<string?> HandOverBeforeDeleteAsync(InstanceViewModel leaving)
     {
-        var syncFrom = services.Settings.Current.SyncFrom;
-        var names = syncFrom.Where(p => p.Value == leaving.Id).Select(p => p.Key).ToList();
-        if (names.Count == 0) return null;
-        var heir = services.InstanceStore.All.FirstOrDefault(i => i != leaving);
-        if (heir is null)
+        string? heirName;
+        await _gate.WaitAsync();
+        try
         {
-            foreach (var name in names) syncFrom.Remove(name);
+            var syncFrom = services.Settings.Current.SyncFrom;
+            var names = syncFrom.Where(p => p.Value == leaving.Id).Select(p => p.Key).ToList();
+            if (names.Count == 0) return null;
+            var heir = services.InstanceStore.All.FirstOrDefault(i => i != leaving);
+            if (heir is null)
+            {
+                foreach (var name in names) syncFrom.Remove(name);
+                services.Settings.Save();
+                Interlocked.Increment(ref _version);
+                return null;
+            }
+            var items = names.Select(n => Enum.TryParse<SyncItem>(n, out var item) ? item : (SyncItem?)null).OfType<SyncItem>().ToList();
+            InstanceSync.HandOver(leaving.Model, heir.Model, items);
+            foreach (var name in names) syncFrom[name] = heir.Id;
             services.Settings.Save();
-            return null;
+            // A queued prepare must not use the old source after the gate opens.
+            Interlocked.Increment(ref _version);
+            heirName = heir.Name;
         }
-        var items = names.Select(n => Enum.TryParse<SyncItem>(n, out var item) ? item : (SyncItem?)null).OfType<SyncItem>().ToList();
-        InstanceSync.HandOver(leaving.Model, heir.Model, items);
-        foreach (var name in names) syncFrom[name] = heir.Id;
-        services.Settings.Save();
+        finally
+        {
+            _gate.Release();
+        }
         // The others' links pointed into the instance going away: to the heir's folders now.
-        _ = ApplyFoldersAsync(except: leaving);
-        return heir.Name;
+        await ApplyFoldersAsync(except: leaving);
+        return heirName;
     }
 }

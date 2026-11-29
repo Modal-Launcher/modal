@@ -43,6 +43,10 @@ public sealed class ModInstaller
     /// <summary>Downloads running now, by target path, with how many installs wait for each.</summary>
     private static readonly Dictionary<string, SharedDownload> Downloads = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Who owns each destination name, so two projects can never sanitize to the same file.</summary>
+    private static readonly object NameGate = new();
+    private static readonly Dictionary<string, string> DestinationOwners = new(StringComparer.OrdinalIgnoreCase);
+
     private sealed class SharedDownload(CancellationTokenSource cancel, Task task)
     {
         public CancellationTokenSource Cancel { get; } = cancel;
@@ -96,8 +100,44 @@ public sealed class ModInstaller
     }
 
     /// <summary>
-    /// Downloads a file, or waits for the download already running for the same path. Once every install waiting for it
-    /// has been cancelled, the download stops too (it doesn't land in the folder unrecorded).
+    /// A destination for a download that can't be shared with a different project. Two projects can sanitize to the
+    /// same jar name; the first keeps it, later ones get a short suffix, so two installs never write the same file.
+    /// The same project keeps its current name, so an existing install or an update isn't duplicated.
+    /// </summary>
+    private static string DownloadName(Instance instance, string directory, string relativeFolder, string fileName,
+        ModSource source, string projectId, string identity, bool isMod)
+    {
+        var plain = SafeFileName(fileName);
+        var ext = Path.GetExtension(plain);
+        var stem = plain[..^ext.Length];
+        var project = $"{source}|{projectId}";
+        lock (NameGate)
+        {
+            var index = isMod ? LoadIndex(instance) : LoadContentIndex(instance);
+            for (var n = 0; ; n++)
+            {
+                var name = n == 0 ? plain : $"{stem}-{Util.Hashing.Sha1($"{identity}#{n}")[..8]}{ext}";
+                var path = Path.GetFullPath(Path.Combine(directory, name));
+                var key = isMod ? name : Path.Combine(relativeFolder, name);
+                var reserved = DestinationOwners.TryGetValue(path, out var inFlight) ? inFlight : null;
+                var recorded = index.TryGetValue(key, out var record) ? $"{record.Source}|{record.ProjectId}" : null;
+                // The same project keeps its name across versions (an update replaces the file); only a different
+                // project is moved to another name.
+                var reservedOk = reserved is null || reserved == identity || reserved.StartsWith(project + "|", StringComparison.Ordinal);
+                var recordedOk = recorded is null || recorded == project;
+                if (reservedOk && recordedOk)
+                {
+                    DestinationOwners[path] = identity;
+                    return name;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Downloads a file, or waits for the download already running for the same path. Different projects now get
+    /// different paths (see <see cref="DownloadName"/>), so a shared path always means the same file. Once every
+    /// install waiting for it has been cancelled, the download stops too (it doesn't land in the folder unrecorded).
     /// </summary>
     private static async Task DownloadOnceAsync(DownloadItem item, CancellationToken ct)
     {
@@ -190,8 +230,17 @@ public sealed class ModInstaller
 
             status?.Report(isRoot ? "Finding a compatible version" : "Resolving dependencies");
             var file = wantedVersion is not null
-                ? await provider.GetFileAsync(id, wantedVersion, ct) ?? await provider.GetBestFileAsync(id, config.GameVersion, config.Loader, ct)
+                ? await provider.GetFileAsync(id, wantedVersion, ct)
                 : await provider.GetBestFileAsync(id, config.GameVersion, config.Loader, ct);
+
+            if (file is null && wantedVersion is not null)
+            {
+                var project = await provider.GetProjectAsync(id, ct);
+                if (isRoot)
+                    throw new ModPlatformException($"{project.Title} version {wantedVersion} is no longer available.");
+                manual.Add(($"{project.Title} (requested version unavailable)", project.WebUrl));
+                continue;
+            }
 
             if (file is null)
             {
@@ -227,7 +276,9 @@ public sealed class ModInstaller
             var project = await provider.GetProjectAsync(file.ProjectId, ct);
             status?.Report($"Downloading {project.Title}");
 
-            var target = Path.Combine(instance.ModsDirectory, SafeFileName(file.FileName));
+            var identity = $"{file.Source}|{file.ProjectId}|{file.Sha1}|{file.DownloadUrl}";
+            var name = DownloadName(instance, instance.ModsDirectory, "", file.FileName, file.Source, file.ProjectId, identity, isMod: true);
+            var target = Path.Combine(instance.ModsDirectory, name);
             var existed = File.Exists(target);
             await DownloadOnceAsync(new DownloadItem(file.DownloadUrl!, target, file.Sha1), ct);
             if (file.ProjectId != projectId && !existed && InstalledModsService.ModIdOf(target) is { } modId
@@ -285,7 +336,12 @@ public sealed class ModInstaller
         var world = type == ContentType.DataPack ? Path.GetFileName(Path.GetDirectoryName(folder)) : null;
         await InstallAsync(update.Source, update.ProjectId, instance, type, world, null, ct, update.VersionId);
 
-        var newPath = Path.Combine(folder, SafeFileName(update.FileName));
+        var identity = $"{update.Source}|{update.ProjectId}|{update.Sha1}|{update.DownloadUrl}";
+        var isMod = type == ContentType.Mod;
+        // Content index keys use the platform's separator, so leave GetRelativePath's native spelling alone.
+        var relativeFolder = isMod ? "" : Path.GetRelativePath(instance.GameDirectory, folder);
+        var newPath = Path.Combine(folder, DownloadName(instance, folder, relativeFolder, update.FileName,
+            update.Source, update.ProjectId, identity, isMod));
         if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(oldPath);
@@ -422,9 +478,11 @@ public sealed class ModInstaller
                 : ContentTypes.Folder(type);
             var directory = Path.Combine(instance.GameDirectory, folder);
             Directory.CreateDirectory(directory);
-            var target = Path.Combine(directory, SafeFileName(file.FileName));
+            var identity = $"{file.Source}|{file.ProjectId}|{file.Sha1}|{file.DownloadUrl}";
+            var name = DownloadName(instance, directory, folder, file.FileName, file.Source, file.ProjectId, identity, isMod: false);
+            var target = Path.Combine(directory, name);
             await DownloadOnceAsync(new DownloadItem(file.DownloadUrl, target, file.Sha1), ct);
-            relative = Path.Combine(folder, Path.GetFileName(target));
+            relative = Path.Combine(folder, name);
             folderForUpdate = folder;
         }
 
@@ -476,7 +534,8 @@ public sealed class ModInstaller
             if (!entry.FullName.StartsWith(prefix, StringComparison.Ordinal) || entry.FullName.Length == prefix.Length) continue;
             var target = Path.GetFullPath(Path.Combine(root, entry.FullName[prefix.Length..]));
             // Zip-slip guard: never write outside the new world folder.
-            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (!target.StartsWith(root + Path.DirectorySeparatorChar, comparison)) continue;
             if (entry.FullName.EndsWith('/'))
             {
                 Directory.CreateDirectory(target);

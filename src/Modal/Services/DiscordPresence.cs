@@ -47,6 +47,9 @@ public sealed class DiscordPresence
     private DiscordIpc? _ipc;
     private Game? _game;
 
+    /// <summary>Each running game's original start (and join details), so switching between them keeps the elapsed time.</summary>
+    private readonly Dictionary<InstanceViewModel, Game> _games = new();
+
     /// <summary>Modpacks' names (for {modpack}), looked up once each (null: looked up, nothing found).</summary>
     private readonly Dictionary<string, ModProject?> _packs = new();
 
@@ -104,17 +107,19 @@ public sealed class DiscordPresence
 
     public void GameStarted(InstanceViewModel instance, DateTimeOffset started, string? server, string? world)
     {
-        _game = new Game(instance, started, server, world);
+        var game = new Game(instance, started, server, world);
+        _games[instance] = game;
+        _game = game;
         Refresh();
     }
 
     public void GameEnded(InstanceViewModel instance)
     {
+        _games.Remove(instance);
         if (!ReferenceEquals(_game?.Instance, instance)) return;
-        // Another game still running (two at once): it's shown instead.
-        _game = _services.InstanceStore.All.FirstOrDefault(i => i.IsRunning && !ReferenceEquals(i, instance)) is { } other
-            ? new Game(other, DateTimeOffset.Now, null, null)
-            : null;
+        // Another game still running (two at once): show the game it started as, not a new timer at now.
+        var other = _services.InstanceStore.All.FirstOrDefault(i => i.IsRunning && _games.ContainsKey(i));
+        _game = other is not null && _games.TryGetValue(other, out var recorded) ? recorded : null;
         Refresh();
     }
 

@@ -60,8 +60,9 @@ public sealed partial class GameSession
                 _logReceived += value;
                 backlog = _backlog;
                 _backlog = null;
+                // Replay under the same gate EmitLocked uses: live lines can't overtake the backlog.
+                if (backlog is not null) foreach (var line in backlog) value?.Invoke(line);
             }
-            if (backlog is not null) foreach (var line in backlog) value?.Invoke(line);
         }
         remove { lock (_gate) _logReceived -= value; }
     }

@@ -65,8 +65,9 @@ public sealed partial class Spelling : INotifyPropertyChanged
     public static EnglishVariant FromSetting(string? setting) => setting switch
     {
         "en-GB" => EnglishVariant.UK,
-        // Spanish and French (Translation) are translated from Modal's US English
-        "en-US" or "es-ES" or "fr-FR" => EnglishVariant.US,
+        "en-US" => EnglishVariant.US,
+        // Every translation table is keyed by Modal's US English, whatever this PC's locale says
+        _ when Translation.IsTranslated(setting) => EnglishVariant.US,
         _ => CultureInfo.CurrentUICulture.Name is "en-GB" or "en-IE" or "en-AU" or "en-NZ" or "en-ZA" or "en-IN"
             ? EnglishVariant.UK
             : EnglishVariant.US,

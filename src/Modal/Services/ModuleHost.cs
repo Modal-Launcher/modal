@@ -411,7 +411,7 @@ internal static class ExampleModule
         | `instances.read` ⚠  | `modal.instances.list()`: names, versions, loaders, memory and mods |
         | `instances.files` ⚠ | `modal.instances.readFile(id, path)`, `.writeFile(id, path, text)`, `.listFiles(id, folder)`: text files (configs, options) only, never in mods/ or scripts |
         | `instances.launch` ⚠ | `modal.instances.launch(id)` (at most once in 30 s, and Modal says so) and `.setMemory(id, megabytes)` |
-        | `instances.manage` ⚠ | `.installed(id)`, `.addMod(id, { project, source, type, version })` (Modrinth or CurseForge), `.updateMod(id, project)`, `.updateModpack(id)`, `.rename(id, name)` and `.setIcon(id, icon)` (6 a minute, and one per instance in 10 s), `.setWindowSize(id, w, h)` (640–3840 × 480–2160) |
+        | `instances.manage` ⚠ | `.installed(id)`, `.addMod(id, { project, source, type, version })` (Modrinth or CurseForge), `.updateMod(id, project)`, `.updateModpack(id)`, `.rename(id, name)` and `.setIcon(id, icon)` (6 a minute, and one per instance in 10 s), `.setWindowSize(id, w, h)` (640–3840 × 480–2160) and `.clearWindowSize(id)` (back to Modal's default) |
         | `instances.add` ⚠   | `modal.instances.addModpack({ project, source, version })`: Modal asks the player with its size. Bigger than 10 GB with under 250% of that free is turned down without asking. |
         | `instances.delete` ⚠ | `modal.instances.delete(id)`: Modal asks the player, one a minute |
         | `logs` ⚠            | `modal.logs.current(id)`, `.list(id)`, `.read(id, "logs/latest.log")`: logs and crash reports, past ones too |

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Modal.Core.Instances;
+using Modal.Core.Security;
 
 namespace Modal.Core.Mods;
 
@@ -69,7 +70,11 @@ public static class InstalledModsService
         if (mod.Enabled == enabled) return mod.FilePath;
         var dir = Path.GetDirectoryName(mod.FilePath)!;
         var target = Path.Combine(dir, enabled ? mod.FileName : mod.FileName + DisabledSuffix);
-        File.Move(mod.FilePath, target, overwrite: true);
+        // foo.jar and foo.jar.disabled can both be listed as foo.jar: don't destroy the other jar on a toggle.
+        var sameFile = SafePaths.SameFile(mod.FilePath, target);
+        if (!sameFile && File.Exists(target))
+            throw new IOException($"A file named {Path.GetFileName(target)} already exists; rename one of the two mods first.");
+        File.Move(mod.FilePath, target, overwrite: false);
         return target;
     }
 
@@ -161,7 +166,7 @@ public static class InstalledModsService
             if (zip.GetEntry("fabric.mod.json") is { } fabric)
             {
                 var json = JsonNode.Parse(ReadText(fabric));
-                var icon = json?["icon"] is JsonObject icons ? icons.LastOrDefault().Value?.GetValue<string>() : json?["icon"]?.GetValue<string>();
+                var icon = IconPath(json?["icon"]);
                 var authors = json?["authors"]?.AsArray().Select(a => a is JsonValue ? a.GetValue<string>() : a?["name"]?.GetValue<string>())
                     .Where(a => !string.IsNullOrEmpty(a));
                 return new Metadata(json?["name"]?.GetValue<string>(), json?["version"]?.GetValue<string>(),
@@ -174,7 +179,7 @@ public static class InstalledModsService
                 var loader = JsonNode.Parse(ReadText(quilt))?["quilt_loader"];
                 var meta = loader?["metadata"];
                 return new Metadata(meta?["name"]?.GetValue<string>(), loader?["version"]?.GetValue<string>(),
-                    meta?["description"]?.GetValue<string>(), null, ReadBytes(zip, meta?["icon"]?.GetValue<string>()),
+                    meta?["description"]?.GetValue<string>(), null, ReadBytes(zip, IconPath(meta?["icon"])),
                     loader?["id"]?.GetValue<string>());
             }
 
@@ -194,6 +199,19 @@ public static class InstalledModsService
             // Not a valid jar or unreadable metadata: show the file name.
         }
         return new Metadata(null, null, null, null, null);
+    }
+
+    /// <summary>Fabric and Quilt both allow an icon object mapping resolutions to paths (as well as a single path).</summary>
+    private static string? IconPath(JsonNode? icon)
+    {
+        try
+        {
+            return icon is JsonObject resolutions ? resolutions.LastOrDefault().Value?.GetValue<string>() : icon?.GetValue<string>();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException)
+        {
+            return null; // a broken icon must not cost the mod its name, version or id
+        }
     }
 
     private static string? TomlValue(string toml, string key)

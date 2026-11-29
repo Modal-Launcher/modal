@@ -58,11 +58,17 @@ public static class ModalJson
     public static void WritePrivateText(string path, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temp = path + ".tmp";
-        File.Delete(temp); // the mode is only given to a new file
+        var temp = path + "." + Path.GetRandomFileName() + ".tmp";
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        using (var writer = new StreamWriter(temp, new UTF8Encoding(false), options)) writer.Write(text);
-        File.Move(temp, path, overwrite: true);
+        try
+        {
+            using (var writer = new StreamWriter(temp, new UTF8Encoding(false), options)) writer.Write(text);
+            File.Move(temp, path, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(temp); } catch { }
+        }
     }
 }

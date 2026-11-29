@@ -29,6 +29,7 @@ public sealed partial class ModuleHost
         ["instances.rename"] = "instances.manage",
         ["instances.setIcon"] = "instances.manage",
         ["instances.setWindowSize"] = "instances.manage",
+        ["instances.clearWindowSize"] = "instances.manage",
         ["instances.addModpack"] = "instances.add",
         ["instances.delete"] = "instances.delete",
         ["logs.current"] = "logs",
@@ -81,6 +82,7 @@ public sealed partial class ModuleHost
             "instances.rename" => Done(() => Rename(vm, Instance(Text(0)), Text(1))),
             "instances.setIcon" => Done(() => SetIcon(vm, Instance(Text(0)), Text(1))),
             "instances.setWindowSize" => Done(() => SetWindowSize(vm, Instance(Text(0)), Number(1), Number(2))),
+            "instances.clearWindowSize" => Done(() => ClearWindowSize(vm, Instance(Text(0)))),
             "instances.addModpack" => AddModpackAsync(vm, Object(0)),
             "instances.delete" => DeleteAsync(vm, Instance(Text(0))),
             "logs.current" => Value(Instance(Text(0)).Log.TakeLast(2000).Select(l => l.Text).ToList()),
@@ -287,6 +289,16 @@ public sealed partial class ModuleHost
         vm.AddLog($"Set {instance.Name}'s game window to {(int)width} × {(int)height}");
     }
 
+    private void ClearWindowSize(ModuleViewModel vm, InstanceViewModel instance)
+    {
+        Limit($"window:{vm.Id}", 10, TimeSpan.FromMinutes(1), "That's more than 10 window sizes in a minute.");
+        instance.Model.Config.WindowWidth = null;
+        instance.Model.Config.WindowHeight = null;
+        _services.Instances.Save(instance.Model);
+        instance.Refresh();
+        vm.AddLog($"Set {instance.Name}'s game window to Modal's default");
+    }
+
     // ------------------------------------------------------------ "instances.add"
 
     private async Task<object?> AddModpackAsync(ModuleViewModel vm, JsonElement o)
@@ -344,13 +356,24 @@ public sealed partial class ModuleHost
             new[] { new ModuleConsentDetail("Instance", $"{instance.Name} · {instance.Subtitle}") }, "Delete instance", isDanger: true));
         if (!allowed) return new { deleted = false };
         RequireIdle(instance);
-        var heir = _services.Sync.HandOverBeforeDelete(instance);
-        _services.Instances.Delete(instance.Model);
-        _services.InstanceStore.Remove(instance);
-        if (_services.Navigator is MainWindowViewModel { CurrentPage: ViewModels.Pages.InstanceDetailViewModel detail } main && ReferenceEquals(detail.Instance, instance)) main.OpenLibrary();
-        vm.AddLog($"Deleted {instance.Name}");
-        Toasts.Success($"{vm.Name} deleted {instance.Name}", heir is null ? null : $"Sync now uses {heir}, which keeps the shared worlds and settings.");
-        return new { deleted = true };
+        // The handover may wait on a launch's sync gate. Mark the instance busy for that window so Play can't start
+        // into one that's about to be deleted, and bail out if a launch got through before the flag was set.
+        instance.IsDeleting = true;
+        try
+        {
+            var heir = await _services.Sync.HandOverBeforeDeleteAsync(instance);
+            if (instance.IsGameBusy) throw new ModuleException($"{instance.Name} is busy: close the game first.");
+            _services.Instances.Delete(instance.Model);
+            _services.InstanceStore.Remove(instance);
+            if (_services.Navigator is MainWindowViewModel { CurrentPage: ViewModels.Pages.InstanceDetailViewModel detail } main && ReferenceEquals(detail.Instance, instance)) main.OpenLibrary();
+            vm.AddLog($"Deleted {instance.Name}");
+            Toasts.Success($"{vm.Name} deleted {instance.Name}", heir is null ? null : $"Sync now uses {heir}, which keeps the shared worlds and settings.");
+            return new { deleted = true };
+        }
+        finally
+        {
+            instance.IsDeleting = false;
+        }
     }
 
     // ------------------------------------------------------------ "logs"

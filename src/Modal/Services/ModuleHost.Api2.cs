@@ -255,6 +255,7 @@ public sealed partial class ModuleHost
 
     private static readonly Dictionary<string, Avalonia.Media.Imaging.Bitmap> Images = new();
     private static readonly Queue<string> ImageOrder = new();
+    private const int MaxImageBytes = 5 * 1024 * 1024;
 
     /// <summary>
     /// A picture a module shows (its page, its results): only from its own sites, once agreed, through the same client as
@@ -269,9 +270,9 @@ public sealed partial class ModuleHost
         try
         {
             using var response = await Client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead);
-            if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > 5 * 1024 * 1024) return null;
-            var bytes = await response.Content.ReadAsByteArrayAsync();
-            if (bytes.Length > 5 * 1024 * 1024) return null;
+            if (!response.IsSuccessStatusCode) return null;
+            var bytes = await ReadImageBytesAsync(response.Content);
+            if (bytes is null) return null;
             var bitmap = await Task.Run(() => Avalonia.Media.Imaging.Bitmap.DecodeToWidth(new MemoryStream(bytes), Math.Clamp(width, 16, 1600)));
             Images[key] = bitmap;
             ImageOrder.Enqueue(key);
@@ -282,6 +283,22 @@ public sealed partial class ModuleHost
         {
             return null;
         }
+    }
+
+    /// <summary>Reads at most 5 MB, stopping as soon as a chunk would pass the limit (chunked answers have no length).</summary>
+    internal static async Task<byte[]?> ReadImageBytesAsync(HttpContent content)
+    {
+        if (content.Headers.ContentLength > MaxImageBytes) return null;
+        await using var stream = await content.ReadAsStreamAsync();
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await stream.ReadAsync(chunk)) > 0)
+        {
+            if (buffer.Length + read > MaxImageBytes) return null;
+            buffer.Write(chunk, 0, read);
+        }
+        return buffer.ToArray();
     }
 
     // ------------------------------------------------------------ instances

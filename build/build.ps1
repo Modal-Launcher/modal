@@ -49,7 +49,7 @@ if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) {
 
 # Only what this build makes is replaced: anything else kept in artifacts (the demo video, its thumbnails) stays.
 New-Item -ItemType Directory -Force $artifacts | Out-Null
-foreach ($made in $appOut, $setupOut, $velopack, (Join-Path $artifacts "ModalSetup.exe"), (Join-Path $artifacts "Modal-portable.zip")) {
+foreach ($made in $appOut, $setupOut, $velopack, (Join-Path $artifacts "ModalSetup.exe"), (Join-Path $artifacts "Modal-portable.zip"), (Join-Path $artifacts "Modal-x86_64.AppImage")) {
     if (Test-Path $made) { Remove-Item $made -Recurse -Force }
 }
 

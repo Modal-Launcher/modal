@@ -260,7 +260,13 @@ public sealed class YamlConfig : IConfigDocument
             var c = rest[i];
             if (quote != '\0')
             {
-                if (c == quote) quote = '\0';
+                // In YAML a backslash escapes the next character in "...", and '' is an escaped quote in '...'.
+                if (quote == '"' && c == '\\' && i + 1 < rest.Length) { i++; continue; }
+                if (c == quote)
+                {
+                    if (quote == '\'' && i + 1 < rest.Length && rest[i + 1] == '\'') { i++; continue; }
+                    quote = '\0';
+                }
                 continue;
             }
             if ((c is '"' or '\'') && (i == 0 || rest[i - 1] is ' ' or '[' or ',')) quote = c;

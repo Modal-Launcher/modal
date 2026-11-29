@@ -410,6 +410,7 @@ public sealed class ModuleSandbox : IDisposable
             instances.rename = (id, name) => act("instances.rename", text(id), text(name));
             instances.setIcon = (id, icon) => act("instances.setIcon", text(id), text(icon));
             instances.setWindowSize = (id, width, height) => act("instances.setWindowSize", text(id), Number(width), Number(height));
+            instances.clearWindowSize = (id) => act("instances.clearWindowSize", text(id));
           }
           if (can("instances.add")) instances.addModpack = (o) => act("instances.addModpack", o || {});
           if (can("instances.delete")) instances.delete = (id) => act("instances.delete", text(id));

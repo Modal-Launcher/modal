@@ -50,20 +50,24 @@ public sealed class ServerProperties
         .Select(e => e!.Value)
         .ToList();
 
-    public string? Get(string key) => Entries.FirstOrDefault(e => e.Key == key) is { Key: not null } entry ? entry.Value : null;
+    /// <summary>Java Properties gives the last of a repeated key precedence, so read the last match.</summary>
+    public string? Get(string key) => Entries.LastOrDefault(e => e.Key == key) is { Key: not null } entry ? entry.Value : null;
 
     public void Set(string key, string value)
     {
         var line = $"{key}={Escape(value)}";
+        var found = false;
+        // Rewrite every copy: leaving an earlier duplicate behind would keep a value Java ignores in the file
+        // and make the next Get disagree with what the server actually loads.
         for (var i = 0; i < _lines.Count; i++)
         {
             if (Parse(_lines[i]) is { } entry && entry.Key == key)
             {
                 _lines[i] = line;
-                return;
+                found = true;
             }
         }
-        _lines.Add(line);
+        if (!found) _lines.Add(line);
     }
 
     public void Save(string path) => Retry(() =>

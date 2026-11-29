@@ -516,7 +516,7 @@
             <!-- Signal Tower, the rest of the year -->
             <Panel IsVisible="{Binding !IsHalloweenGame}">
               <controls:SignalTower x:Name="OfflineGame" Best="{Binding OfflineGameBest}" IsSoundOn="{Binding OfflineGameSound}"
-                                    IsPlaying="{Binding OfflineGamePlaying, Mode=OneWayToSource}"
+                                    IsPlaying="{Binding SignalTowerPlaying, Mode=OneWayToSource}"
                                     BlockBrush="{DynamicResource ModalAccentBrush}" TextBrush="{DynamicResource ModalTextBrush}"
                                     MutedBrush="{DynamicResource ModalTextMutedBrush}" LineBrush="{DynamicResource ModalBorderStrongBrush}" />
 
@@ -544,7 +544,7 @@
             <!-- Haunted Hollow, on Halloween -->
             <Panel IsVisible="{Binding IsHalloweenGame}">
               <controls:HauntedHollow x:Name="HalloweenGame" Best="{Binding HalloweenGameBest}" IsSoundOn="{Binding OfflineGameSound}"
-                                      IsPlaying="{Binding OfflineGamePlaying, Mode=OneWayToSource}"
+                                      IsPlaying="{Binding HauntedHollowPlaying, Mode=OneWayToSource}"
                                       AccentBrush="{DynamicResource ModalAccentBrush}" TextBrush="{DynamicResource ModalTextBrush}"
                                       MutedBrush="{DynamicResource ModalTextMutedBrush}" LineBrush="{DynamicResource ModalBorderStrongBrush}" />
 

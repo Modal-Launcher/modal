@@ -30,6 +30,39 @@ public static class ConfigDocument
         name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase);
 
     public static IConfigDocument Parse(string name, string text) => IsJson(name) ? JsonConfig.Parse(text) : YamlConfig.Parse(text);
+
+    /// <summary>The RFC 8259 number grammar. Unlike double.TryParse, this rejects NaN, Infinity and bare signs.</summary>
+    public static bool IsJsonNumber(string value)
+    {
+        if (value.Length == 0) return false;
+        var i = 0;
+        if (value[i] == '-') i++;
+        if (i >= value.Length) return false;
+        if (value[i] == '0')
+        {
+            i++;
+        }
+        else if (value[i] is >= '1' and <= '9')
+        {
+            while (i < value.Length && char.IsAsciiDigit(value[i])) i++;
+        }
+        else return false;
+
+        if (i < value.Length && value[i] == '.')
+        {
+            i++;
+            if (i >= value.Length || !char.IsAsciiDigit(value[i])) return false;
+            while (i < value.Length && char.IsAsciiDigit(value[i])) i++;
+        }
+        if (i < value.Length && value[i] is 'e' or 'E')
+        {
+            i++;
+            if (i < value.Length && value[i] is '+' or '-') i++;
+            if (i >= value.Length || !char.IsAsciiDigit(value[i])) return false;
+            while (i < value.Length && char.IsAsciiDigit(value[i])) i++;
+        }
+        return i == value.Length;
+    }
 }
 
 public enum ConfigEntryType

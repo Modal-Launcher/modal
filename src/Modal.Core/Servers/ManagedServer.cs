@@ -178,7 +178,7 @@ public sealed class ServerManager
     {
         var name = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var dir = UniqueDirectory(name);
-        CopyDirectory(folder, dir);
+        FolderCopy.Copy(folder, dir);
         var jar = System.IO.Directory.GetFiles(dir, "*.jar")
             .OrderByDescending(j => Path.GetFileName(j).Contains("server", StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();
@@ -215,12 +215,5 @@ public sealed class ServerManager
         var dir = Path.Combine(_paths.Servers, safe);
         for (var n = 2; System.IO.Directory.Exists(dir); n++) dir = Path.Combine(_paths.Servers, $"{safe}-{n}");
         return dir;
-    }
-
-    private static void CopyDirectory(string from, string to)
-    {
-        System.IO.Directory.CreateDirectory(to);
-        foreach (var file in System.IO.Directory.GetFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
-        foreach (var dir in System.IO.Directory.GetDirectories(from)) CopyDirectory(dir, Path.Combine(to, Path.GetFileName(dir)));
     }
 }

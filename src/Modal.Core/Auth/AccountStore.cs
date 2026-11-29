@@ -36,7 +36,10 @@ public sealed class AccountStore
 {
     private readonly ModalPaths _paths;
     private readonly MicrosoftAuthService _auth;
+    // Only token refreshes await this gate. File edits take the plain lock below: they never span an await, so a UI
+    // thread can take them without blocking the refresh continuation that has to run on that same thread.
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private readonly object _fileLock = new();
     private AccountsFile _file;
 
     public AccountStore(ModalPaths paths, MicrosoftAuthService auth)
@@ -55,36 +58,56 @@ public sealed class AccountStore
 
     public void SetActive(MinecraftAccount account)
     {
-        _file.ActiveUuid = account.Uuid;
-        Save();
+        lock (_fileLock)
+        {
+            _file.ActiveUuid = account.Uuid;
+            Save();
+        }
     }
 
     /// <summary>Records a skin change made through Minecraft Services (null = default skin).</summary>
     public void UpdateSkin(MinecraftAccount account, string? skinUrl, string? variant)
     {
-        if (account.SkinUrl == skinUrl && account.SkinVariant == variant) return;
-        account.SkinUrl = skinUrl;
-        account.SkinVariant = variant;
-        Save();
+        lock (_fileLock)
+        {
+            if (account.SkinUrl == skinUrl && account.SkinVariant == variant) return;
+            account.SkinUrl = skinUrl;
+            account.SkinVariant = variant;
+            Save();
+        }
     }
 
     public void Remove(MinecraftAccount account)
     {
-        _file.Accounts.RemoveAll(a => a.Uuid == account.Uuid);
-        if (_file.ActiveUuid == account.Uuid) _file.ActiveUuid = _file.Accounts.FirstOrDefault()?.Uuid;
-        Save();
+        lock (_fileLock)
+        {
+            _file.Accounts.RemoveAll(a => a.Uuid == account.Uuid);
+            if (_file.ActiveUuid == account.Uuid) _file.ActiveUuid = _file.Accounts.FirstOrDefault()?.Uuid;
+            Save();
+        }
     }
 
     /// <summary>Completes a sign-in: exchanges Microsoft tokens for a Minecraft session and saves the account.</summary>
     public async Task<MinecraftAccount> AddAsync(MicrosoftTokens tokens, IProgress<string>? stage, CancellationToken ct)
     {
         var login = await _auth.LoginToMinecraftAsync(tokens, stage, ct);
-        var account = _file.Accounts.FirstOrDefault(a => a.Uuid == login.Uuid) ?? new MinecraftAccount();
-        Apply(account, login, tokens, tokens.RefreshToken);
-        if (!_file.Accounts.Contains(account)) _file.Accounts.Add(account);
-        _file.ActiveUuid = account.Uuid;
-        Save();
-        return account;
+        await _refreshLock.WaitAsync(ct);
+        try
+        {
+            lock (_fileLock)
+            {
+                var account = _file.Accounts.FirstOrDefault(a => a.Uuid == login.Uuid) ?? new MinecraftAccount();
+                Apply(account, login, tokens, tokens.RefreshToken);
+                if (!_file.Accounts.Contains(account)) _file.Accounts.Add(account);
+                _file.ActiveUuid = account.Uuid;
+                Save();
+                return account;
+            }
+        }
+        finally
+        {
+            _refreshLock.Release();
+        }
     }
 
     /// <summary>Returns a launch identity, refreshing the Minecraft token first when it's close to expiring.</summary>
@@ -93,18 +116,27 @@ public sealed class AccountStore
         await _refreshLock.WaitAsync(ct);
         try
         {
-            var access = SecretProtector.Unprotect(account.AccessTokenProtected);
-            if (access is null || account.AccessTokenExpiresAt < DateTimeOffset.UtcNow.AddMinutes(10))
+            string? access;
+            string? refresh;
+            lock (_fileLock)
             {
-                var refresh = SecretProtector.Unprotect(account.RefreshTokenProtected)
-                              ?? throw new AuthException("Please sign in to this account again.");
-                var tokens = await _auth.RefreshAsync(refresh, account.ClientId, account.TokenScope, ct);
-                var login = await _auth.LoginToMinecraftAsync(tokens, null, ct);
+                access = SecretProtector.Unprotect(account.AccessTokenProtected);
+                if (access is not null && account.AccessTokenExpiresAt >= DateTimeOffset.UtcNow.AddMinutes(10))
+                    return new LaunchAccount(account.Username, account.Uuid, access, account.Xuid);
+                refresh = SecretProtector.Unprotect(account.RefreshTokenProtected);
+            }
+            if (refresh is null) throw new AuthException("Please sign in to this account again.");
+
+            // Network calls never hold the file lock: they can resume on the UI thread, which may be switching or
+            // removing an account at the same time. Only the short file update below is serialized.
+            var tokens = await _auth.RefreshAsync(refresh, account.ClientId, account.TokenScope, ct);
+            var login = await _auth.LoginToMinecraftAsync(tokens, null, ct);
+            lock (_fileLock)
+            {
                 Apply(account, login, tokens, string.IsNullOrEmpty(tokens.RefreshToken) ? refresh : tokens.RefreshToken);
                 Save();
-                access = login.AccessToken;
             }
-            return new LaunchAccount(account.Username, account.Uuid, access, account.Xuid);
+            return new LaunchAccount(account.Username, account.Uuid, login.AccessToken, account.Xuid);
         }
         finally
         {

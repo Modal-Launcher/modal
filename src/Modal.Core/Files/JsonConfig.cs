@@ -95,10 +95,9 @@ public sealed class JsonConfig : IConfigDocument
         return before.All(c => c is ' ' or '\t') ? before : "";
     }
 
-    /// <summary>A number, true/false or null: written without quotes.</summary>
+    /// <summary>A JSON number, true/false or null: written without quotes.</summary>
     private static bool IsPlain(string value) =>
-        value is "true" or "false" or "null"
-        || double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _) && !value.EndsWith('.') && !value.StartsWith('.');
+        value is "true" or "false" or "null" || ConfigDocument.IsJsonNumber(value);
 
     private static string Quote(string value, char quote)
     {

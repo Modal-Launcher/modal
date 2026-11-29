@@ -26,7 +26,7 @@ public sealed class GameSessionManager
     /// <param name="joinWorld">Optional world (folder name) to open as soon as the game has started.</param>
     public async Task LaunchAsync(InstanceViewModel vm, string? joinServer = null, string? joinWorld = null)
     {
-        if (vm.State != InstanceState.Idle) return;
+        if (!vm.IsIdle) return;
         if (_services.IsDemo)
         {
             await PretendLaunchAsync(vm);
@@ -278,10 +278,11 @@ public sealed class GameSessionManager
     private void OnExited(InstanceViewModel vm, GameSession session)
     {
         _sessions.Remove(vm.Id);
-        vm.State = InstanceState.Idle;
         _services.Presence.GameEnded(vm);
-        _ = _services.Wear.RestoreAsync(vm); // a "Wear if" rule's skin or cape, if it asked to switch back
+        // Queue collection before the instance can look Idle: another Play must not read the old source file first.
         _ = CollectSyncAsync(vm);
+        vm.State = InstanceState.Idle;
+        _ = _services.Wear.RestoreAsync(vm); // a "Wear if" rule's skin or cape, if it asked to switch back
 
         var played = (long)(DateTime.Now - session.StartedAt).TotalSeconds;
         vm.Model.Config.PlaytimeSeconds += Math.Max(0, played);

@@ -38,7 +38,14 @@ jobs:
         id: ver
         run: |
           [ -n "$TAG" ] || { echo "No tag given"; exit 1; }
-          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          # A legal Git tag can contain slashes (release/v1.0.1), but no package format can.
+          # The original tag still checks out the source and names the release; packages use its last part.
+          VERSION="${TAG##*/}"
+          VERSION="${VERSION#v}"
+          case "$VERSION" in
+            ''|[!0-9]*|*[!0-9A-Za-z.+-]*) echo "Tag '$TAG' doesn't give a package-safe version"; exit 1;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -141,6 +148,8 @@ jobs:
           path: artifacts
       - name: Build modal_<ver>_amd64.deb
         run: |
+          # Debian versions can't contain "-": 1.0.0-beta becomes 1.0.0~beta (sorts before 1.0.0)
+          DEBVER="${VERSION//-/\~}"
           P=pkg
           mkdir -p "$P/opt/modal" "$P/usr/bin" "$P/usr/share/applications" \
                    "$P/usr/share/icons/hicolor/256x256/apps" "$P/usr/share/doc/modal" "$P/DEBIAN"
@@ -152,7 +161,7 @@ jobs:
           SIZE=$(du -sk --exclude=DEBIAN "$P" | cut -f1)
           cat > "$P/DEBIAN/control" <<EOF
           Package: modal
-          Version: $VERSION
+          Version: $DEBVER
           Architecture: amd64
           Maintainer: Modal <https://github.com/Modal-Launcher/modal>
           Installed-Size: $SIZE
@@ -165,10 +174,12 @@ jobs:
            Modal is a launcher for Minecraft: Java Edition. Play with mods,
            modpacks and your own skins.
           EOF
-          dpkg-deb --root-owner-group --build "$P" "modal_${VERSION}_amd64.deb"
-          dpkg-deb --info "modal_${VERSION}_amd64.deb"
+          dpkg-deb --root-owner-group --build "$P" "modal_${DEBVER}_amd64.deb"
+          dpkg-deb --info "modal_${DEBVER}_amd64.deb"
       - name: Upload to release
-        run: gh release upload "$TAG" "modal_${VERSION}_amd64.deb" --clobber --repo "$GITHUB_REPOSITORY"
+        run: |
+          DEBVER="${VERSION//-/\~}"
+          gh release upload "$TAG" "modal_${DEBVER}_amd64.deb" --clobber --repo "$GITHUB_REPOSITORY"
 
   rpm:
     name: .rpm
@@ -248,14 +259,17 @@ jobs:
           path: artifacts
       - name: Fill in PKGBUILD
         run: |
-          # Arch versions can't contain "-"
+          # Arch versions can't contain "-"; the tag itself keeps its slash and is escaped for sed.
           PKGVER="${VERSION//-/_}"
+          TAG_SED=${TAG//\\/\\\\}
+          TAG_SED=${TAG_SED//&/\\&}
+          TAG_SED=${TAG_SED//|/\\|}
           SUM=$(sha256sum artifacts/Modal-linux-x64.tar.gz | cut -d' ' -f1)
           mkdir -p aur
-          sed -e "s/^pkgver=.*/pkgver=${PKGVER}/" \
-              -e "s/^_tag=.*/_tag=${TAG}/" \
-              -e "s/^pkgrel=.*/pkgrel=1/" \
-              -e "s/^sha256sums=.*/sha256sums=('${SUM}')/" \
+          sed -e "s|^pkgver=.*|pkgver=${PKGVER}|" \
+              -e "s|^_tag=.*|_tag=${TAG_SED}|" \
+              -e "s|^pkgrel=.*|pkgrel=1|" \
+              -e "s|^sha256sums=.*|sha256sums=('${SUM}')|" \
               packaging/aur/PKGBUILD > aur/PKGBUILD
           cat aur/PKGBUILD
       - name: Upload PKGBUILD to release

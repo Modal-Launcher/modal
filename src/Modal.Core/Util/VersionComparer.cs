@@ -31,10 +31,35 @@ public sealed class VersionComparer : IComparer<string>
             if (c != 0) return c;
         }
 
-        if (xPre is null && yPre is null) return 0;
-        if (xPre is null) return 1;
-        if (yPre is null) return -1;
-        return string.CompareOrdinal(xPre, yPre);
+        return ComparePreRelease(xPre, yPre);
+    }
+
+    /// <summary>Compares dot-separated pre-release identifiers, with numeric ones compared as numbers ("beta.9" before "beta.10").</summary>
+    private static int ComparePreRelease(string? x, string? y)
+    {
+        if (x is null && y is null) return 0;
+        if (x is null) return 1;
+        if (y is null) return -1;
+
+        var xs = x.Split('.');
+        var ys = y.Split('.');
+        var n = Math.Max(xs.Length, ys.Length);
+        for (var i = 0; i < n; i++)
+        {
+            // Fewer identifiers is the lower pre-release when all the earlier ones match.
+            if (i >= xs.Length) return -1;
+            if (i >= ys.Length) return 1;
+            var a = xs[i];
+            var b = ys[i];
+            var aIsNum = long.TryParse(a, out var an);
+            var bIsNum = long.TryParse(b, out var bn);
+            // A numeric identifier sorts before a non-numeric one (as in the usual pre-release rules).
+            int c = aIsNum && bIsNum ? an.CompareTo(bn)
+                : aIsNum != bIsNum ? (aIsNum ? -1 : 1)
+                : string.CompareOrdinal(a, b);
+            if (c != 0) return c;
+        }
+        return 0;
     }
 
     private static (string Core, string? PreRelease) Split(string v)

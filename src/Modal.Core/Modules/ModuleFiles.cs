@@ -40,16 +40,94 @@ public static class ModuleFiles
         var full = Path.GetFullPath(Path.Combine(new[] { gameDirectory }.Concat(parts).ToArray()));
         if (parts.Length > 0 && !SafePaths.IsInside(full, gameDirectory))
             throw new ModuleException($"\"{Short(relative)}\" isn't inside the instance.");
-        // A folder link (Settings › Sync) leads into another instance or into the pool shared by every instance
-        // (<data>/shared): that's fine; one leading anywhere else isn't.
-        var instances = Path.GetDirectoryName(Path.GetDirectoryName(gameDirectory.TrimEnd('/', '\\')))!;
-        var shared = Path.Combine(Path.GetDirectoryName(instances.TrimEnd('/', '\\'))!, "shared");
-        for (var dir = new DirectoryInfo(Path.GetDirectoryName(full)!); dir is not null && dir.FullName.Length > gameDirectory.Length; dir = dir.Parent)
-            if (dir.LinkTarget is { } target && Path.GetFullPath(target, dir.Parent!.FullName) is var leadsTo
-                && !SafePaths.IsInside(leadsTo, instances) && !SafePaths.IsInside(leadsTo, shared))
-                throw new ModuleException($"\"{Short(relative)}\" leads outside Modal's instances.");
-        return full;
+        return CheckLinks(full, gameDirectory, relative);
     }
+
+    /// <summary>
+    /// The folder holding Modal's instances. Links to a sibling instance, or to the shared pool, are fine.
+    /// </summary>
+    private static string InstancesRoot(string gameDirectory) =>
+        Path.GetDirectoryName(Path.GetDirectoryName(gameDirectory.TrimEnd('/', '\\'))!)!;
+
+    private static string SharedRoot(string instancesRoot) =>
+        Path.Combine(Path.GetDirectoryName(instancesRoot.TrimEnd('/', '\\'))!, "shared");
+
+    /// <summary>
+    /// Every link in a path resolved, not just the final entry's: an ancestor of Modal's data can be a link too
+    /// (Fedora Silverblue and Bazzite link /home to /var/home). ResolveLinkTarget alone only follows the last one.
+    /// </summary>
+    private static string RealPath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var current = Path.GetPathRoot(full)!;
+        var parts = full[current.Length..].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar,
+            StringSplitOptions.RemoveEmptyEntries);
+        foreach (var part in parts)
+        {
+            current = Path.Combine(current, part);
+            if (Info(current).LinkTarget is { } link)
+                current = Path.GetFullPath(link, Path.GetDirectoryName(current)!);
+        }
+        return current;
+    }
+
+    /// <summary>
+    /// Roots a resolved link may point into: another instance or the shared pool. Both the lexical path and the
+    /// real path are listed so a linked ancestor of the instances folder doesn't make every file look outside.
+    /// </summary>
+    private static IReadOnlyList<string> AllowedRoots(string gameDirectory)
+    {
+        var instances = InstancesRoot(gameDirectory);
+        var shared = SharedRoot(instances);
+        var roots = new List<string> { instances, shared };
+        foreach (var root in new[] { instances, shared })
+        {
+            var real = RealPath(root);
+            if (!roots.Any(r => string.Equals(r, real, StringComparison.OrdinalIgnoreCase))) roots.Add(real);
+        }
+        return roots;
+    }
+
+    private static bool Allowed(string path, IReadOnlyList<string> roots) => roots.Any(r => SafePaths.IsInside(path, r));
+
+    /// <summary>
+    /// Follows a final link and returns the path actually opened, checking its target against the allowed roots.
+    /// Only the final entry and links below the game folder are inspected: walking to the filesystem root would
+    /// reject legitimate installs on systems whose home directory is itself a link.
+    /// </summary>
+    private static string CheckLinks(string path, string gameDirectory, string relative)
+    {
+        var roots = AllowedRoots(gameDirectory);
+        var file = Info(path);
+        FileSystemInfo target;
+        try { target = file.ResolveLinkTarget(returnFinalTarget: true) ?? file; }
+        catch (IOException)
+        {
+            // A file that does not exist yet (or a broken link) throws here. The checks below still examine the
+            // final entry and every existing parent below the game folder.
+            target = file;
+        }
+        if (!string.Equals(target.FullName, file.FullName, StringComparison.Ordinal) && !Allowed(target.FullName, roots))
+            throw new ModuleException($"\"{Short(relative)}\" leads outside Modal's instances.");
+        foreach (var item in BelowGameDirectory(file, gameDirectory))
+            if (item.LinkTarget is { } link && !Allowed(Path.GetFullPath(link, ParentOf(item)!.FullName), roots))
+                throw new ModuleException($"\"{Short(relative)}\" leads outside Modal's instances.");
+        return target.FullName;
+    }
+
+    private static FileSystemInfo Info(string path) => Directory.Exists(path) ? new DirectoryInfo(path) : new FileInfo(path);
+
+    /// <summary>The entry itself, then its parents while they are strictly below the game directory.</summary>
+    private static IEnumerable<FileSystemInfo> BelowGameDirectory(FileSystemInfo file, string gameDirectory)
+    {
+        yield return file;
+        var game = gameDirectory.TrimEnd('/', '\\');
+        for (var dir = ParentOf(file); dir is not null && dir.FullName.TrimEnd('/', '\\').Length > game.Length; dir = dir.Parent)
+            yield return dir;
+    }
+
+    private static DirectoryInfo? ParentOf(FileSystemInfo item) =>
+        item is DirectoryInfo dir ? dir.Parent : ((FileInfo)item).Directory;
 
     public static string Read(string gameDirectory, string relative)
     {
@@ -127,7 +205,7 @@ public static class ModuleFiles
         var list = new List<(string, long, DateTime)>();
         foreach (var folder in new[] { "logs", "crash-reports" })
         {
-            var dir = new DirectoryInfo(Path.Combine(gameDirectory, folder));
+            var dir = new DirectoryInfo(CheckLinks(Path.Combine(gameDirectory, folder), gameDirectory, folder));
             if (!dir.Exists) continue;
             foreach (var file in dir.EnumerateFiles())
                 if (file.Extension.ToLowerInvariant() is ".log" or ".gz" or ".txt") list.Add(($"{folder}/{file.Name}", file.Length, file.LastWriteTimeUtc));
@@ -144,6 +222,7 @@ public static class ModuleFiles
             throw new ModuleException($"\"{Short(name ?? "")}\" isn't one of its logs.");
         var path = Path.Combine(gameDirectory, parts[0], parts[1]);
         if (!File.Exists(path)) throw new ModuleException($"There's no {parts[1]} in that instance.");
+        path = CheckLinks(path, gameDirectory, parts[1]);
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         byte[] bytes;
         if (path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))

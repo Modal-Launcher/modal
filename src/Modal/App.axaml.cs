@@ -115,12 +115,28 @@ public partial class App : Application
                 // the background and put in when Modal closes.
                 Updater.Start(services);
 
+                // A link handed over while we're closing must be shown now, not queued on a dispatcher that's about
+                // to stop: stop accepting new ones and run what's already queued before the window goes away.
+                desktop.ShutdownRequested += (_, _) =>
+                {
+                    LinkHandoff.Stop();
+                    Dispatcher.UIThread.RunJobs();
+                };
+
                 desktop.Exit += (_, _) =>
                 {
                     UsageLog.Note("app", "Modal closed");
                     UsageLog.Flush();
                     services.Taste.Flush();
-                    services.Servers.StopAll();
+                    LinkHandoff.Stop();
+                    // Server shutdown can take 20 seconds: wait on a foreground thread, not on the UI dispatcher,
+                    // so links already posted to it can still be shown while we close.
+                    var shutdown = new Thread(() =>
+                    {
+                        try { services.Servers.StopAllAsync().GetAwaiter().GetResult(); }
+                        catch { /* closing anyway */ }
+                    }) { IsBackground = false, Name = "Modal server shutdown" };
+                    shutdown.Start();
                     // Last: Velopack's Update.exe waits for Modal to have exited, then swaps in the new version.
                     Updater.Current?.ApplyOnExit();
                 };

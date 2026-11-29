@@ -9,6 +9,13 @@ namespace Modal.Core.Security;
 public static partial class SafePaths
 {
     /// <summary>
+    /// Case folding used by the file system here: Windows and the usual macOS volumes ignore case, while Linux does
+    /// not. Comparing paths with the wrong rule can either reject a real file or treat two different files as one.
+    /// </summary>
+    public static StringComparison PathComparison =>
+        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    /// <summary>
     /// Whether <paramref name="path"/> is inside <paramref name="root"/> (not the root itself). Both are made full first,
     /// and the root ends in a separator, so "C:\Modal\instances-evil" isn't taken for inside "C:\Modal\instances".
     /// </summary>
@@ -16,8 +23,14 @@ public static partial class SafePaths
     {
         var full = Path.GetFullPath(path);
         var folder = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        return full.StartsWith(folder, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        return full.StartsWith(folder, PathComparison);
     }
+
+    /// <summary>
+    /// Whether two paths name the same file here, and both are made full first so relative spellings compare correctly.
+    /// </summary>
+    public static bool SameFile(string a, string b) =>
+        string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), PathComparison);
 
     /// <summary>
     /// One plain name for a file or folder: not empty, not "." or "..", no separators, no drive or stream (':'), none of

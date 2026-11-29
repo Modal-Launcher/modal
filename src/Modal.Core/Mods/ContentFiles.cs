@@ -101,7 +101,8 @@ public static class ContentFiles
             var entryName = entry.FullName.Replace('\\', '/');
             if (!entryName.StartsWith(root, StringComparison.Ordinal) || entryName.Length == root.Length) continue;
             var dest = System.IO.Path.GetFullPath(System.IO.Path.Combine(target, entryName[root.Length..]));
-            if (!dest.StartsWith(full, StringComparison.OrdinalIgnoreCase)) continue; // a "../" path: never outside the world
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (!dest.StartsWith(full, comparison)) continue; // a "../" path: never outside the world
             if (entryName.EndsWith('/'))
             {
                 Directory.CreateDirectory(dest);

@@ -172,13 +172,16 @@ public sealed partial class SettingsViewModel : DialogViewModel
     }
 
     /// <summary>An item's source picked: saved, and a folder's links put right in every instance not playing.</summary>
-    private void OnSyncSourcePicked(SyncOptionViewModel option)
+    private async void OnSyncSourcePicked(SyncOptionViewModel option)
     {
-        var name = option.Item.ToString();
-        if (option.SelectedSource?.Id is { } id) S.SyncFrom[name] = id;
-        else S.SyncFrom.Remove(name);
-        Save();
-        if (option.IsFolder) _ = _services.Sync.ApplyFoldersAsync();
+        try
+        {
+            await _services.Sync.SetSyncSourceAsync(option.Item, option.SelectedSource?.Id);
+        }
+        catch (Exception ex)
+        {
+            _services.Toasts.Error("Couldn't change the sync source", ex.Message);
+        }
     }
 
     // ------------------------------------------------------------ themes

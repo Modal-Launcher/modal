@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modal.Core.Files;
+using Modal.Core.Util;
 using Modal.Services;
 using Modal.UI.Icons;
 using Modal.ViewModels.Dialogs;
@@ -201,6 +202,7 @@ public sealed partial class FileBrowserViewModel : ObservableObject
                 "Replace", danger: true))
             return;
         var failed = new List<string>();
+        var added = new List<string>();
         await Task.Run(() =>
         {
             foreach (var source in sources)
@@ -208,8 +210,9 @@ public sealed partial class FileBrowserViewModel : ObservableObject
                 try
                 {
                     var target = Path.Combine(folder, Path.GetFileName(source));
-                    if (Directory.Exists(source)) CopyFolder(source, target);
+                    if (Directory.Exists(source)) FolderCopy.Copy(source, target);
                     else File.Copy(source, target, overwrite: true);
+                    added.Add(Path.GetFileName(source) ?? "");
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -218,20 +221,12 @@ public sealed partial class FileBrowserViewModel : ObservableObject
             }
         });
         Refresh();
-        var added = sources.Count - failed.Count;
-        if (added > 0) _services.Toasts.Success(added == 1 ? $"Added {Path.GetFileName(sources[0])}" : $"Added {added} items", $"In {DropFolderName}.");
+        if (added.Count > 0) _services.Toasts.Success(added.Count == 1 ? $"Added {added[0]}" : $"Added {added.Count} items", $"In {DropFolderName}.");
         if (failed.Count > 0) _services.Toasts.Error(failed.Count == 1 ? "Couldn't add 1 item" : $"Couldn't add {failed.Count} items", failed[0]);
     }
 
     private static bool IsAncestorOf(string folder, string path) =>
         Directory.Exists(folder) && Path.GetFullPath(path).StartsWith(Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-
-    private static void CopyFolder(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var file in Directory.EnumerateFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)), overwrite: true);
-        foreach (var dir in Directory.EnumerateDirectories(from)) CopyFolder(dir, Path.Combine(to, Path.GetFileName(dir)));
-    }
 }
 
 public sealed partial class FileItemViewModel(FileBrowserViewModel owner, FileEntry entry) : ObservableObject

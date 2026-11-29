@@ -48,10 +48,6 @@ function summarise(html) {
 }
 
 async function read(entry) {
-  if (modal.storage && isRelease(entry)) {
-    modal.storage.set("opened", entry.version);
-    if (modal.sidebarEdit) modal.sidebarEdit.clear().catch((e) => modal.log(e.message));
-  }
   try {
     const response = await modal.http.get(`${SITE}/v2/${entry.contentPath}`);
     if (!response.ok) throw new Error(`Mojang answered with an error (${response.status}).`);
@@ -69,6 +65,10 @@ async function read(entry) {
         { text: "Close", style: "primary" },
       ],
     });
+    if (modal.storage && isRelease(entry)) {
+      modal.storage.set("opened", entry.version);
+      if (modal.sidebarEdit) modal.sidebarEdit.clear().catch((e) => modal.log(e.message));
+    }
   } catch (e) {
     modal.log(`Couldn't read ${entry.title}: ${e.message}`);
     if (modal.notify) modal.notify("Couldn't load those patch notes", e.message);

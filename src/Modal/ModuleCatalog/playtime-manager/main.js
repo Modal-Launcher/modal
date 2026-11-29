@@ -338,7 +338,7 @@ function historyTab() {
     past.length > 0
       ? ui.rows(...past.map((p) => ui.item({
         title: `${isWeekly() ? "Week of " : ""}${dayOf(p.at)}`,
-        text: p.minutes > limitMinutes() ? `${formatTime(p.minutes - limitMinutes())} over budget` : `${formatTime(limitMinutes() - p.minutes)} under budget`,
+        text: p.minutes > p.budget ? `${formatTime(p.minutes - p.budget)} over budget` : `${formatTime(p.budget - p.minutes)} under budget`,
         aside: formatTime(p.minutes),
         icon: "calendar",
       })))
