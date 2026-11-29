@@ -35,6 +35,7 @@ public sealed class ViewLocator : IDataTemplate
         LinkInstallViewModel => new LinkInstallView(),
         LoginViewModel => new LoginView(),
         ConfirmViewModel => new ConfirmView(),
+        SecurityNoticeViewModel => new SecurityNoticeView(),
         CrashViewModel => new CrashView(),
         WearIfViewModel => new WearIfView(),
         ModpackVersionsViewModel => new ModpackVersionsView(),

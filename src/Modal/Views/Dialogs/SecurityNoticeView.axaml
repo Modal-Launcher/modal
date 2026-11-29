@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Dialogs.SecurityNoticeView"
+             x:DataType="dialogs:SecurityNoticeViewModel"
+             Width="480">
+
+  <!--
+    Once, after the update that fixed minecraft2shell: what happened in a sentence or two, then what Modal did, as three
+    short points. Calm and plain: the player is safe now, and nothing is asked of them.
+  -->
+  <StackPanel Margin="32,24,32,24" Spacing="24">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+      <ui:SquircleBorder Classes="tile" Width="44" Height="44" Background="{DynamicResource ModalSuccessSoftBrush}" VerticalAlignment="Top">
+        <ui:LucideIcon Kind="ShieldCheck" Foreground="{DynamicResource ModalSuccessBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </ui:SquircleBorder>
+      <StackPanel Grid.Column="1" Spacing="8">
+        <TextBlock Text="Modal fixed a security problem in Minecraft" Classes="h2 wrap" />
+        <TextBlock Classes="secondary wrap" FontSize="13"
+                   Text="A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher." />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="16">
+      <TextBlock Text="What Modal did" Classes="overline" />
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <ui:LucideIcon Kind="Check" Size="16" Classes="accent" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <TextBlock Grid.Column="1" Classes="wrap" FontSize="13"
+                   Text="Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11)." />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <ui:LucideIcon Kind="Check" Size="16" Classes="accent" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <TextBlock Grid.Column="1" Classes="wrap" FontSize="13"
+                   Text="Versions older than 1.20.5 never used FreeType, so they were never affected." />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <ui:LucideIcon Kind="Check" Size="16" Classes="accent" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <TextBlock Grid.Column="1" Classes="wrap" FontSize="13"
+                   Text="There's nothing you need to do. Your instances, worlds and mods are as they were." />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Classes="ghost" Command="{Binding LearnMoreCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="Learn more" VerticalAlignment="Center" />
+          <ui:LucideIcon Kind="ArrowUpRight" Size="14" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button Classes="accent" Content="Got it" Command="{Binding DoneCommand}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

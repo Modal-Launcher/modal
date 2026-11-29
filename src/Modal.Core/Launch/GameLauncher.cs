@@ -34,6 +34,9 @@ public sealed class PreparedGame
     public required IReadOnlyList<string> Classpath { get; init; }
     public required string NativesDirectory { get; init; }
     public string? LoggingConfigPath { get; init; }
+
+    /// <summary>Mojang's patched FreeType, used in place of the one the version lists (<see cref="FreeTypePatch"/>).</summary>
+    public string? FreeTypeLibrary { get; init; }
 }
 
 public sealed class GameLauncher
@@ -136,6 +139,30 @@ public sealed class GameLauncher
         var nativesDir = Path.Combine(_paths.Natives, resolved.Id);
         GameFiles.ExtractNatives(libraries, nativesDir);
 
+        // The FreeType font exploit: every game that loads FreeType gets Mojang's patched build (FreeTypePatch).
+        string? freeType = null;
+        if (FreeTypePatch.ShippedVersion(libraries) is { } shipped)
+        {
+            if (shipped == FreeTypePatch.Version)
+            {
+                log?.Invoke($"FreeType: lwjgl-freetype {shipped} (Mojang's patched build)");
+            }
+            else
+            {
+                try
+                {
+                    freeType = await FreeTypePatch.EnsureAsync(_files, _paths.Natives, runtime.ExecutablePath, ct);
+                    log?.Invoke(freeType is not null
+                        ? $"FreeType: this version lists lwjgl-freetype {shipped}; using Mojang's patched {FreeTypePatch.Version} instead ({freeType})"
+                        : $"FreeType: this version lists lwjgl-freetype {shipped}, and Mojang has no patched build for this system. Only join servers you trust.");
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    log?.Invoke($"FreeType: couldn't get Mojang's patched {FreeTypePatch.Version} ({ex.Message}). This start uses lwjgl-freetype {shipped}: only join servers you trust.");
+                }
+            }
+        }
+
         // 6. Assets
         var assetProgress = new Progress<DownloadProgress>(p =>
             progress?.Report(new LaunchProgress("Downloading assets", p.Fraction, FormatFiles(p))));
@@ -157,6 +184,7 @@ public sealed class GameLauncher
             Classpath = classpath,
             NativesDirectory = nativesDir,
             LoggingConfigPath = logging,
+            FreeTypeLibrary = freeType,
         };
     }
 
@@ -254,6 +282,10 @@ public sealed class GameLauncher
 
         if (game.LoggingConfigPath is not null && version.Logging?.Client?.Argument is { } logArg)
             args.Add(logArg.Replace("${path}", game.LoggingConfigPath));
+
+        // Last of the JVM settings, so nothing before it (an instance's own Java arguments) can point FreeType back.
+        if (game.FreeTypeLibrary is { } freeType)
+            args.Add($"-D{FreeTypePatch.LibraryProperty}={freeType}");
 
         args.Add(version.MainClass ?? throw new InvalidDataException("The version file has no main class."));
 

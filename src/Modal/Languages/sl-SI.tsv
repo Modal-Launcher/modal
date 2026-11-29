@@ -468,3 +468,34 @@ Update ready	Posodobitev je pripravljena
 Version {0} installs when you close Modal.	Različica {0} se namesti, ko zapreš Modal.
 Modal updated	Modal posodobljen
 You're now on version {0}.	Zdaj imaš različico {0}.
+Hidden features	Skrite funkcije
+Have a code? Enter it to unlock something extra.	Imaš kodo? Vnesi jo in odkleni nekaj dodatnega.
+Code	Koda
+That code doesn't unlock anything.	Ta koda ne odklene ničesar.
+Unlocked: the minecraft2shell pack check.	Odklenjeno: preverjanje paketov za minecraft2shell.
+You've already unlocked this.	To si že odklenil.
+Check a pack for minecraft2shell	Preveri paket za minecraft2shell
+Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Sem povleci paket virov, modpack ali mod, ali pa ga izberi. Preverja se na tem računalniku; nič se ne naloži.
+Checked	Preverjeno
+Check a pack	Preveri paket
+Packs, modpacks and mods	Paketi, modpacki in modi
+No minecraft2shell here	Tukaj ni minecraft2shell
+There are no TrueType or OpenType fonts in it, and the exploit needs one.	V njem ni pisav TrueType ali OpenType, izkoriščanje pa potrebuje eno.
+and {0} more	in še {0}
+A font in it is built wrong	Ena pisava v njem je napačno zgrajena
+{0} fonts in it are built wrong	Pisave v njem so napačno zgrajene ({0})
+That's often how a minecraft2shell font looks. Don't use this pack in another launcher, and tell whoever shared it. Modal's patched FreeType keeps you safe while you play in Modal.	Tako je pogosto videti pisava minecraft2shell. Tega paketa ne uporabljaj v drugem zaganjalniku in obvesti tistega, ki ga je delil. Popravljeni FreeType v Modalu te varuje, ko igraš v Modalu.
+It has a font, and it looks normal	Vsebuje pisavo, ki je videti običajna
+It has {0} fonts, and they look normal	Vsebuje pisave ({0}), ki so videti običajne
+Nothing points to minecraft2shell, but fonts are where it hides, so only use packs from people you trust. Modal loads every font with Mojang's patched FreeType either way.	Nič ne kaže na minecraft2shell, a skriva se prav v pisavah, zato uporabljaj le pakete ljudi, ki jim zaupaš. Modal tako ali tako naloži vsako pisavo z Mojangovim popravljenim FreeType.
+Not something this can check	Tega tukaj ni mogoče preveriti
+Drop a resource pack, a modpack (.mrpack or .zip), a mod (.jar) or a font.	Povleci paket virov, modpack (.mrpack ali .zip), mod (.jar) ali pisavo.
+Couldn't open it	Ni ga bilo mogoče odpreti
+Modal fixed a security problem in Minecraft	Modal je odpravil varnostno težavo v Minecraftu
+A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	Napaka z imenom minecraft2shell je paketu virov s strežnika omogočila, da na tvojem računalniku zažene programe prek posebej izdelane pisave. Je v samem Minecraftu, zato je prizadela vse zaganjalnike.
+What Modal did	Kaj je naredil Modal
+Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11).	Vsaka različica Minecrafta, ki jo igraš v Modalu, zdaj nalaga pisave z Mojangovim popravljenim FreeType, tudi tiste, ki jih Mojang ni popravil (1.20.5 do 1.21.11).
+Versions older than 1.20.5 never used FreeType, so they were never affected.	Različice, starejše od 1.20.5, nikoli niso uporabljale FreeType, zato niso bile nikoli prizadete.
+There's nothing you need to do. Your instances, worlds and mods are as they were.	Ničesar ti ni treba narediti. Tvoje instance, svetovi in modi so takšni, kot so bili.
+Learn more	Več o tem
+Got it	Razumem

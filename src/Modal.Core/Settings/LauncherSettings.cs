@@ -20,6 +20,12 @@ public sealed class LauncherSettings
     /// <summary>Turns off page transitions and other decorative motion.</summary>
     public bool ReduceMotion { get; set; }
 
+    /// <summary>Hidden features unlocked with their code (Settings › Game › Hidden features), by name ("pack-check").</summary>
+    public List<string> UnlockedFeatures { get; set; } = new();
+
+    /// <summary>One-time notices already shown ("minecraft2shell"), so each appears once.</summary>
+    public List<string> SeenNotices { get; set; } = new();
+
     /// <summary>Lines layout: panels are plain areas divided by thin lines, instead of cards.</summary>
     public bool LinesLayout { get; set; } = true;
 

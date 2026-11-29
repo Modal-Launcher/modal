@@ -15,11 +15,22 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         AvaloniaXamlLoader.Load(this);
-        // Modules: a file dropped anywhere on Settings (any file: one that isn't a module is turned down in words)
+        // A file dropped anywhere on Settings goes to the section open: Modules (any file: one that isn't a module is
+        // turned down in words), or Game's pack check once it's unlocked. One handler, so the two can't undo each other.
         Controls.FileDrop.Attach(this,
-            accepts: _ => _vm?.IsModules == true,
-            showZone: over => { if (_vm is not null) _vm.Modules.IsDropTarget = over; },
-            drop: paths => _ = _vm?.Modules.DropAsync(paths));
+            accepts: _ => _vm is { IsModules: true } or { IsGame: true, IsPackCheckUnlocked: true },
+            showZone: over =>
+            {
+                if (_vm is null) return;
+                if (_vm.IsModules) _vm.Modules.IsDropTarget = over;
+                else _vm.IsPackDropTarget = over;
+            },
+            drop: paths =>
+            {
+                if (_vm is null) return;
+                if (_vm.IsModules) _ = _vm.Modules.DropAsync(paths);
+                else _ = _vm.CheckPacksAsync(paths);
+            });
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

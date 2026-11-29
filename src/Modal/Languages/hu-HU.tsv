@@ -468,3 +468,34 @@ Update ready	A frissítés kész
 Version {0} installs when you close Modal.	A(z) {0} verzió a Modal bezárásakor települ.
 Modal updated	A Modal frissült
 You're now on version {0}.	Most már a(z) {0} verziót használod.
+Hidden features	Rejtett funkciók
+Have a code? Enter it to unlock something extra.	Van kódod? Írd be, és feloldasz valami pluszt.
+Code	Kód
+That code doesn't unlock anything.	Ez a kód nem old fel semmit.
+Unlocked: the minecraft2shell pack check.	Feloldva: a minecraft2shell csomagellenőrzés.
+You've already unlocked this.	Ezt már feloldottad.
+Check a pack for minecraft2shell	Csomag ellenőrzése minecraft2shell után
+Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Húzz ide egy erőforráscsomagot, modcsomagot vagy modot, vagy válassz egyet. Ezen a gépen ellenőrizzük; semmi nem kerül feltöltésre.
+Checked	Ellenőrizve
+Check a pack	Csomag ellenőrzése
+Packs, modpacks and mods	Csomagok, modcsomagok és modok
+No minecraft2shell here	Nincs benne minecraft2shell
+There are no TrueType or OpenType fonts in it, and the exploit needs one.	Nincs benne TrueType vagy OpenType betűtípus, a kihasználáshoz pedig kell egy.
+and {0} more	és még {0}
+A font in it is built wrong	Egy betűtípus hibásan van felépítve benne
+{0} fonts in it are built wrong	{0} betűtípus hibásan van felépítve benne
+That's often how a minecraft2shell font looks. Don't use this pack in another launcher, and tell whoever shared it. Modal's patched FreeType keeps you safe while you play in Modal.	Gyakran így néz ki egy minecraft2shell betűtípus. Ne használd ezt a csomagot másik indítóban, és szólj annak, aki megosztotta. A Modal javított FreeType-ja megvéd, amíg a Modalban játszol.
+It has a font, and it looks normal	Van benne egy betűtípus, és normálisnak tűnik
+It has {0} fonts, and they look normal	Van benne {0} betűtípus, és normálisnak tűnnek
+Nothing points to minecraft2shell, but fonts are where it hides, so only use packs from people you trust. Modal loads every font with Mojang's patched FreeType either way.	Semmi nem utal minecraft2shellre, de betűtípusokban rejtőzik, ezért csak megbízható emberektől származó csomagokat használj. A Modal amúgy is minden betűtípust a Mojang javított FreeType-jával tölt be.
+Not something this can check	Ezt nem lehet itt ellenőrizni
+Drop a resource pack, a modpack (.mrpack or .zip), a mod (.jar) or a font.	Húzz ide egy erőforráscsomagot, modcsomagot (.mrpack vagy .zip), modot (.jar) vagy betűtípust.
+Couldn't open it	Nem sikerült megnyitni
+Modal fixed a security problem in Minecraft	A Modal kijavított egy biztonsági hibát a Minecraftban
+A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	Egy minecraft2shell nevű hiba lehetővé tette, hogy egy szerver erőforráscsomagja programokat futtasson a gépeden egy speciálisan elkészített betűtípussal. Magában a Minecraftban van, így minden indítót érintett.
+What Modal did	Amit a Modal tett
+Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11).	Minden Minecraft-verzió, amellyel a Modalban játszol, mostantól a Mojang javított FreeType-jával tölti be a betűtípusokat, azok is, amelyeket a Mojang nem javított (1.20.5–1.21.11).
+Versions older than 1.20.5 never used FreeType, so they were never affected.	Az 1.20.5-nél régebbi verziók sosem használták a FreeType-ot, így sosem voltak érintettek.
+There's nothing you need to do. Your instances, worlds and mods are as they were.	Nincs teendőd. A példányaid, világaid és modjaid olyanok, amilyenek voltak.
+Learn more	További információ
+Got it	Értem

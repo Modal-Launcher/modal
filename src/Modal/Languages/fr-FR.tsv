@@ -1077,3 +1077,34 @@ Update ready	Mise à jour prête
 Version {0} installs when you close Modal.	La version {0} s'installe quand tu fermes Modal.
 Modal updated	Modal mis à jour
 You're now on version {0}.	Tu as maintenant la version {0}.
+Hidden features	Fonctions cachées
+Have a code? Enter it to unlock something extra.	Tu as un code ? Saisis-le pour débloquer quelque chose en plus.
+Code	Code
+That code doesn't unlock anything.	Ce code ne débloque rien.
+Unlocked: the minecraft2shell pack check.	Débloqué : la vérification de packs minecraft2shell.
+You've already unlocked this.	Tu l'as déjà débloqué.
+Check a pack for minecraft2shell	Vérifier un pack pour minecraft2shell
+Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Dépose ici un pack de ressources, un modpack ou un mod, ou choisis-en un. La vérification se fait sur ce PC ; rien n'est envoyé.
+Checked	Vérifiés
+Check a pack	Vérifier un pack
+Packs, modpacks and mods	Packs, modpacks et mods
+No minecraft2shell here	Pas de minecraft2shell ici
+There are no TrueType or OpenType fonts in it, and the exploit needs one.	Il ne contient aucune police TrueType ou OpenType, et l'exploit en a besoin d'une.
+and {0} more	et {0} de plus
+A font in it is built wrong	Une police qu'il contient est mal construite
+{0} fonts in it are built wrong	{0} polices qu'il contient sont mal construites
+That's often how a minecraft2shell font looks. Don't use this pack in another launcher, and tell whoever shared it. Modal's patched FreeType keeps you safe while you play in Modal.	C'est souvent à ça que ressemble une police minecraft2shell. N'utilise pas ce pack dans un autre launcher, et préviens la personne qui l'a partagé. Le FreeType corrigé de Modal te protège quand tu joues dans Modal.
+It has a font, and it looks normal	Il contient une police, et elle semble normale
+It has {0} fonts, and they look normal	Il contient {0} polices, et elles semblent normales
+Nothing points to minecraft2shell, but fonts are where it hides, so only use packs from people you trust. Modal loads every font with Mojang's patched FreeType either way.	Rien n'indique minecraft2shell, mais c'est dans les polices qu'il se cache : n'utilise que des packs de personnes de confiance. Modal charge de toute façon chaque police avec le FreeType corrigé de Mojang.
+Not something this can check	Impossible de vérifier ceci
+Drop a resource pack, a modpack (.mrpack or .zip), a mod (.jar) or a font.	Dépose un pack de ressources, un modpack (.mrpack ou .zip), un mod (.jar) ou une police.
+Couldn't open it	Impossible de l'ouvrir
+Modal fixed a security problem in Minecraft	Modal a corrigé un problème de sécurité dans Minecraft
+A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	Une faille appelée minecraft2shell permettait au pack de ressources d'un serveur de lancer des programmes sur ton PC, grâce à une police spécialement conçue. Elle se trouve dans Minecraft lui-même, donc elle touchait tous les launchers.
+What Modal did	Ce que Modal a fait
+Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11).	Chaque version de Minecraft que tu joues dans Modal charge maintenant les polices avec le FreeType corrigé de Mojang, y compris celles que Mojang n'a pas corrigées (1.20.5 à 1.21.11).
+Versions older than 1.20.5 never used FreeType, so they were never affected.	Les versions antérieures à 1.20.5 n'ont jamais utilisé FreeType, elles n'ont donc jamais été touchées.
+There's nothing you need to do. Your instances, worlds and mods are as they were.	Tu n'as rien à faire. Tes instances, mondes et mods sont comme avant.
+Learn more	En savoir plus
+Got it	Compris

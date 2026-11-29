@@ -468,3 +468,34 @@ Update ready	Update klaar
 Version {0} installs when you close Modal.	Versie {0} wordt geïnstalleerd als je Modal sluit.
 Modal updated	Modal bijgewerkt
 You're now on version {0}.	Je hebt nu versie {0}.
+Hidden features	Verborgen functies
+Have a code? Enter it to unlock something extra.	Heb je een code? Vul hem in om iets extra's te ontgrendelen.
+Code	Code
+That code doesn't unlock anything.	Die code ontgrendelt niets.
+Unlocked: the minecraft2shell pack check.	Ontgrendeld: de minecraft2shell-pakketcontrole.
+You've already unlocked this.	Dit heb je al ontgrendeld.
+Check a pack for minecraft2shell	Een pakket controleren op minecraft2shell
+Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Sleep hier een resourcepack, modpack of mod naartoe, of kies er een. Het wordt op deze pc gecontroleerd; er wordt niets geüpload.
+Checked	Gecontroleerd
+Check a pack	Een pakket controleren
+Packs, modpacks and mods	Pakketten, modpacks en mods
+No minecraft2shell here	Geen minecraft2shell gevonden
+There are no TrueType or OpenType fonts in it, and the exploit needs one.	Er zitten geen TrueType- of OpenType-lettertypen in, en de exploit heeft er een nodig.
+and {0} more	en nog {0}
+A font in it is built wrong	Een lettertype erin is verkeerd opgebouwd
+{0} fonts in it are built wrong	{0} lettertypen erin zijn verkeerd opgebouwd
+That's often how a minecraft2shell font looks. Don't use this pack in another launcher, and tell whoever shared it. Modal's patched FreeType keeps you safe while you play in Modal.	Zo ziet een minecraft2shell-lettertype er vaak uit. Gebruik dit pakket niet in een andere launcher en laat het weten aan wie het heeft gedeeld. Het gepatchte FreeType van Modal houdt je veilig terwijl je in Modal speelt.
+It has a font, and it looks normal	Er zit een lettertype in, en dat ziet er normaal uit
+It has {0} fonts, and they look normal	Er zitten {0} lettertypen in, en die zien er normaal uit
+Nothing points to minecraft2shell, but fonts are where it hides, so only use packs from people you trust. Modal loads every font with Mojang's patched FreeType either way.	Niets wijst op minecraft2shell, maar het verstopt zich in lettertypen, dus gebruik alleen pakketten van mensen die je vertrouwt. Modal laadt elk lettertype hoe dan ook met het gepatchte FreeType van Mojang.
+Not something this can check	Dit kan hier niet gecontroleerd worden
+Drop a resource pack, a modpack (.mrpack or .zip), a mod (.jar) or a font.	Sleep een resourcepack, een modpack (.mrpack of .zip), een mod (.jar) of een lettertype hierheen.
+Couldn't open it	Kon het niet openen
+Modal fixed a security problem in Minecraft	Modal heeft een beveiligingsprobleem in Minecraft opgelost
+A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	Door een lek genaamd minecraft2shell kon het resourcepack van een server programma's op je pc uitvoeren, via een speciaal gemaakt lettertype. Het zit in Minecraft zelf, dus het trof elke launcher.
+What Modal did	Wat Modal heeft gedaan
+Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11).	Elke Minecraft-versie die je in Modal speelt, laadt lettertypen nu met het gerepareerde FreeType van Mojang, ook de versies die Mojang niet heeft gepatcht (1.20.5 tot en met 1.21.11).
+Versions older than 1.20.5 never used FreeType, so they were never affected.	Versies ouder dan 1.20.5 gebruikten nooit FreeType, dus die waren nooit getroffen.
+There's nothing you need to do. Your instances, worlds and mods are as they were.	Je hoeft niets te doen. Je instanties, werelden en mods zijn zoals ze waren.
+Learn more	Meer informatie
+Got it	Begrepen

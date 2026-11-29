@@ -1025,6 +1025,84 @@
               </StackPanel>
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSnapshots}" />
             </Grid>
+
+            <Border Classes="divider" />
+
+            <!-- Hidden features: a code unlocks something that isn't shown otherwise -->
+            <StackPanel Spacing="8">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Hidden features" FontWeight="SemiBold" />
+                <TextBlock Text="Have a code? Enter it to unlock something extra." Classes="secondary caption wrap" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                <TextBox Text="{Binding HiddenCode}" PlaceholderText="Code" MaxLength="32">
+                  <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding EnterHiddenCodeCommand}" />
+                  </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="1" Content="Unlock" Command="{Binding EnterHiddenCodeCommand}" />
+              </Grid>
+              <TextBlock Text="{Binding HiddenCodeMessage}" Classes="caption" Classes.muted="{Binding HiddenCodeFailed}"
+                         Classes.accent="{Binding !HiddenCodeFailed}" IsVisible="{Binding HasHiddenCodeMessage}" />
+            </StackPanel>
+
+            <!-- Unlocked with its code: a pack checked for the minecraft2shell font exploit, on this PC -->
+            <controls:Unfold IsOpen="{Binding IsPackCheckUnlocked}">
+              <StackPanel Spacing="16" Margin="0,8,0,0">
+                <ui:SquircleBorder Classes="module-drop" Classes.over="{Binding IsPackDropTarget}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                    <ui:SquircleBorder Classes="tile" Width="40" Height="40" CornerRadius="12" Background="{DynamicResource ModalAccentSoftBrush}">
+                      <ui:LucideIcon Kind="ShieldCheck" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </ui:SquircleBorder>
+                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                      <TextBlock Text="Check a pack for minecraft2shell" FontWeight="SemiBold" />
+                      <TextBlock Text="Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded."
+                                 Classes="secondary caption wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Choose file…" Command="{Binding ChoosePackCommand}" VerticalAlignment="Center" />
+                  </Grid>
+                </ui:SquircleBorder>
+
+                <ProgressBar Classes="thin" IsIndeterminate="True" IsVisible="{Binding IsCheckingPack}" />
+
+                <StackPanel Spacing="8" IsVisible="{Binding HasPackResults}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Checked" Classes="overline" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="ghost" Content="Clear" Command="{Binding ClearPackResultsCommand}" />
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding PackResults}" controls:Reveal.Stagger="True">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="pages:PackCheckResult">
+                        <ui:SquircleBorder Classes="card pack-result" Classes.clear="{Binding IsClear}" Classes.fonts="{Binding IsFonts}"
+                                           Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}" Padding="16" CornerRadius="12">
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                            <ui:SquircleBorder Classes="tile verdict" Width="36" Height="36" CornerRadius="10" VerticalAlignment="Top">
+                              <ui:LucideIcon Kind="{Binding Icon}" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </ui:SquircleBorder>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                              <TextBlock Text="{Binding Name}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding Detail}" Classes="secondary caption wrap" />
+                              <ItemsControl ItemsSource="{Binding Lines}" IsVisible="{Binding HasLines}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding}" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="11.5"
+                                               Classes="muted" TextWrapping="Wrap" />
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </StackPanel>
+                          </Grid>
+                        </ui:SquircleBorder>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </controls:Unfold>
           </StackPanel>
 
           <!-- Sync: each thing that can be shared, with where it comes from (an instance, or for folders all of them combined) -->

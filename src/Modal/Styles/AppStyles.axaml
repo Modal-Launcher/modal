@@ -1456,4 +1456,34 @@
   <Style Selector=":is(Window).reduce-motion Panel.updating-cover > ui|SquircleBorder.updating-card">
     <Setter Property="RenderTransform" Value="none" />
   </Style>
+
+  <!-- ===================================================================== Settings › Game › the minecraft2shell pack check -->
+  <!-- Each checked pack: its verdict as a coloured tile (clear, fonts that look normal, a font built wrong, couldn't check) -->
+  <Style Selector="ui|SquircleBorder.pack-result ui|SquircleBorder.verdict">
+    <Setter Property="Background" Value="{DynamicResource ModalSubtleFillBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result ui|SquircleBorder.verdict ui|LucideIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ModalTextMutedBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result.clear ui|SquircleBorder.verdict">
+    <Setter Property="Background" Value="{DynamicResource ModalSuccessSoftBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result.clear ui|SquircleBorder.verdict ui|LucideIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ModalSuccessBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result.fonts ui|SquircleBorder.verdict">
+    <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result.fonts ui|SquircleBorder.verdict ui|LucideIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result.warning">
+    <Setter Property="BorderBrush" Value="{DynamicResource ModalWarningBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result.warning ui|SquircleBorder.verdict">
+    <Setter Property="Background" Value="{DynamicResource ModalWarningSoftBrush}" />
+  </Style>
+  <Style Selector="ui|SquircleBorder.pack-result.warning ui|SquircleBorder.verdict ui|LucideIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ModalWarningBrush}" />
+  </Style>
 </Styles>

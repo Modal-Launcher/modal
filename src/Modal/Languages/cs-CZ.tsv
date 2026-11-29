@@ -468,3 +468,34 @@ Update ready	Aktualizace je připravena
 Version {0} installs when you close Modal.	Verze {0} se nainstaluje, až zavřeš Modal.
 Modal updated	Modal aktualizován
 You're now on version {0}.	Teď máš verzi {0}.
+Hidden features	Skryté funkce
+Have a code? Enter it to unlock something extra.	Máš kód? Zadej ho a odemkni něco navíc.
+Code	Kód
+That code doesn't unlock anything.	Tento kód nic neodemyká.
+Unlocked: the minecraft2shell pack check.	Odemčeno: kontrola balíčků na minecraft2shell.
+You've already unlocked this.	Tohle už máš odemčené.
+Check a pack for minecraft2shell	Zkontrolovat balíček na minecraft2shell
+Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Přetáhni sem balíček zdrojů, modpack nebo mod, nebo nějaký vyber. Kontroluje se na tomto PC; nic se neodesílá.
+Checked	Zkontrolováno
+Check a pack	Zkontrolovat balíček
+Packs, modpacks and mods	Balíčky, modpacky a mody
+No minecraft2shell here	Žádný minecraft2shell
+There are no TrueType or OpenType fonts in it, and the exploit needs one.	Neobsahuje žádné písmo TrueType ani OpenType a exploit nějaké potřebuje.
+and {0} more	a dalších {0}
+A font in it is built wrong	Jedno písmo v něm je špatně sestavené
+{0} fonts in it are built wrong	Písma v něm jsou špatně sestavená ({0})
+That's often how a minecraft2shell font looks. Don't use this pack in another launcher, and tell whoever shared it. Modal's patched FreeType keeps you safe while you play in Modal.	Takhle často vypadá písmo minecraft2shell. Nepoužívej tento balíček v jiném launcheru a dej vědět tomu, kdo ho sdílel. Opravený FreeType v Modalu tě chrání, když hraješ v Modalu.
+It has a font, and it looks normal	Obsahuje písmo a vypadá normálně
+It has {0} fonts, and they look normal	Obsahuje písma ({0}) a vypadají normálně
+Nothing points to minecraft2shell, but fonts are where it hides, so only use packs from people you trust. Modal loads every font with Mojang's patched FreeType either way.	Nic nenaznačuje minecraft2shell, ale skrývá se právě v písmech, takže používej jen balíčky od lidí, kterým věříš. Modal stejně načítá každé písmo s opraveným FreeType od Mojangu.
+Not something this can check	Tohle se tu zkontrolovat nedá
+Drop a resource pack, a modpack (.mrpack or .zip), a mod (.jar) or a font.	Přetáhni balíček zdrojů, modpack (.mrpack nebo .zip), mod (.jar) nebo písmo.
+Couldn't open it	Nepodařilo se otevřít
+Modal fixed a security problem in Minecraft	Modal opravil bezpečnostní problém v Minecraftu
+A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	Chyba jménem minecraft2shell umožňovala, aby balíček zdrojů ze serveru spustil programy na tvém PC pomocí speciálně vytvořeného písma. Je přímo v Minecraftu, takže se týkala všech launcherů.
+What Modal did	Co Modal udělal
+Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11).	Každá verze Minecraftu, kterou hraješ v Modalu, teď načítá písma s opraveným FreeType od Mojangu, včetně těch, které Mojang neopravil (1.20.5 až 1.21.11).
+Versions older than 1.20.5 never used FreeType, so they were never affected.	Verze starší než 1.20.5 FreeType nikdy nepoužívaly, takže zasažené nebyly.
+There's nothing you need to do. Your instances, worlds and mods are as they were.	Nemusíš nic dělat. Tvoje instance, světy a mody jsou tak, jak byly.
+Learn more	Zjistit víc
+Got it	Rozumím

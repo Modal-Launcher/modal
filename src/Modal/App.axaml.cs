@@ -101,6 +101,9 @@ public partial class App : Application
                 if (StartLink is { } startLink) window.Opened += (_, _) => Dispatcher.UIThread.Post(() => ShowLink(startLink), DispatcherPriority.Background);
                 // Discord's status, if it's turned on (when Modal closes, Discord clears it by itself).
                 window.Opened += (_, _) => Dispatcher.UIThread.Post(services.Presence.Refresh, DispatcherPriority.Background);
+                // Once, after the update that fixed minecraft2shell: what happened (a beat after the window has drawn).
+                window.Opened += (_, _) => DispatcherTimer.RunOnce(() => _ = ViewModels.Dialogs.SecurityNoticeViewModel.ShowOnceAsync(services),
+                    TimeSpan.FromSeconds(1.5));
                 // The links open this copy of Modal (installed before links existed, or moved): an installed copy keeps
                 // them pointed at itself. A development build leaves them alone.
                 if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } exe && Modal.Core.Install.InstallInfo.IsInstalledCopy(AppContext.BaseDirectory))

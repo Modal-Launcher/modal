@@ -1760,6 +1760,50 @@ if (args.Contains("--mrpack"))
 }
 
 // `--sidebar`: dragging the sidebar's edge wider and narrower (clamped), remembered; double-click resets it.
+// `--hidden`: Settings › Game › Hidden features: a wrong code, then 614173 unlocking the minecraft2shell pack check, packs
+// checked (a normal font, a broken one, none), and the one-time notice after the update. `--hidden <folder>` checks the
+// .zip/.mrpack files in that folder.
+if (args.Contains("--hidden"))
+{
+    services.Settings.Current.ReduceMotion = false;
+    Modal.Controls.Collapsible.Animate = true;
+    vm.OpenSettings();
+    Pump(800);
+    var settings = (SettingsViewModel)services.Dialogs.Current!;
+    settings.SelectedSection = settings.Sections.First(s => s.Title == "Game");
+    Pump(600);
+    var scroller = window.GetVisualDescendants().OfType<Modal.Views.Pages.SettingsView>().First().GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsEffectivelyVisible).OrderByDescending(s => s.Extent.Height - s.Viewport.Height).First();
+    void Bottom() { scroller.Offset = new Vector(0, scroller.Extent.Height); Pump(300); }
+    Bottom();
+    Shot("hidden-1-locked", 300);
+    settings.HiddenCode = "123456";
+    settings.EnterHiddenCodeCommand.Execute(null);
+    Shot("hidden-2-wrong-code", 300);
+    settings.HiddenCode = "614173";
+    settings.EnterHiddenCodeCommand.Execute(null);
+    Pump(500);
+    Bottom();
+    Shot("hidden-3-unlocked", 300);
+    var folder = args.SkipWhile(a => a != "--hidden").Skip(1).FirstOrDefault(a => !a.StartsWith("--"));
+    if (folder is not null)
+    {
+        var packs = Directory.GetFiles(folder).Where(f => f.EndsWith(".zip") || f.EndsWith(".mrpack")).OrderBy(f => f).ToList();
+        settings.CheckPacksAsync(packs).GetAwaiter();
+        Pump(2500);
+        Bottom();
+        Shot("hidden-4-results", 600);
+        Console.WriteLine("results: " + string.Join(" | ", settings.PackResults.Select(r => $"{r.Name}: {r.Verdict} — {r.Title}")));
+    }
+    vm.DismissDialogFromOutside();
+    Pump(600);
+    services.Settings.Current.SeenNotices.Clear();
+    services.Settings.Current.OnboardingDone = true;
+    _ = Modal.ViewModels.Dialogs.SecurityNoticeViewModel.ShowOnceAsync(services);
+    Shot("hidden-5-notice", 900);
+    window.Close();
+    return 0;
+}
+
 // `--update-card`: Modal updating itself, stage by stage (sampled mid-animation): the card unfolding as a download
 // starts, its ring filling, closing into a tick when ready, "Updated to" after a restart, and "Updating Modal" over all.
 if (args.Contains("--update-card"))
