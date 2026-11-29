@@ -33,18 +33,24 @@ public static class Platform
         Start(page, "Couldn't open Settings");
     }
 
+    /// <summary>Opens a folder on this PC in the file manager; never a file, a network path or anything else.</summary>
     public static void OpenFolder(string path)
     {
+        if (!IsLocalPath(path)) return;
         try
         {
             Directory.CreateDirectory(path);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            if (!Directory.Exists(path)) return;
+            Process.Start(Opener(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) + Path.DirectorySeparatorChar))?.Dispose();
         }
         catch (Exception ex)
         {
             AppServices.Current?.Toasts.Error("Couldn't open the folder", ex.Message);
         }
     }
+
+    private static bool IsLocalPath(string path)
+        => Path.IsPathFullyQualified(path) && !path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith("//", StringComparison.Ordinal);
 
     /// <summary>
     /// Opens a file with the app the system uses for it (a text editor for configs, and so on). Never a program or
@@ -53,8 +59,7 @@ public static class Platform
     /// </summary>
     public static void OpenFile(string path)
     {
-        if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
-            return; // only files on this PC
+        if (!IsLocalPath(path)) return; // only files on this PC
         if (RunsAsProgram(path))
         {
             RevealFile(path);
@@ -63,21 +68,51 @@ public static class Platform
         Start(path, "Couldn't open the file");
     }
 
-    // What Windows runs (or follows to something that runs) rather than opens; Linux and macOS ask before running.
+    // What the system runs (or follows to something that runs) rather than opens.
     private static readonly HashSet<string> Runnable = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".exe", ".com", ".bat", ".cmd", ".scr", ".pif", ".msi", ".msp", ".msc", ".cpl", ".hta", ".lnk", ".url", ".appref-ms",
-        ".js", ".jse", ".vbs", ".vbe", ".wsf", ".wsh", ".ps1", ".psm1", ".reg", ".inf", ".jar", ".application", ".settingcontent-ms",
-        ".library-ms", ".search-ms", ".scf", ".diagcab", ".appx", ".msix", ".appinstaller", ".sh", ".command", ".app",
+        ".exe", ".com", ".bat", ".cmd", ".scr", ".pif", ".msi", ".msp", ".mst", ".msc", ".cpl", ".hta", ".lnk", ".url", ".appref-ms",
+        ".js", ".jse", ".vbs", ".vbe", ".vb", ".wsf", ".wsh", ".wsc", ".ws", ".sct", ".ps1", ".psm1", ".psd1", ".ps1xml", ".psc1",
+        ".msh", ".msh1", ".msh2", ".mshxml", ".msh1xml", ".msh2xml", ".reg", ".inf", ".ins", ".isp", ".jar", ".jnlp", ".application",
+        ".xbap", ".settingcontent-ms", ".library-ms", ".search-ms", ".searchconnector-ms", ".scf", ".shb", ".shs", ".chm", ".hlp",
+        ".gadget", ".website", ".xll", ".theme", ".themepack", ".diagcab", ".diagcfg", ".diagpkg", ".appx", ".appxbundle", ".msix",
+        ".msixbundle", ".appinstaller", ".py", ".pyw", ".pyz", ".pyzw", ".pl", ".rb", ".sh", ".command", ".tool", ".app", ".desktop",
+        ".terminal", ".workflow", ".action", ".pkg", ".mpkg", ".dmg", ".appimage", ".run", ".bin", ".deb", ".rpm",
     };
 
-    private static bool RunsAsProgram(string path) => Runnable.Contains(Path.GetExtension(path.TrimEnd('.', ' ')));
+    private static bool RunsAsProgram(string path)
+    {
+        if (Runnable.Contains(Path.GetExtension(path.TrimEnd('.', ' ')))) return true;
+        if (OperatingSystem.IsWindows()) return false;
+        // Linux and macOS run a file marked as a program, whatever it's called.
+        try
+        {
+            const UnixFileMode anyExecute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+            return (File.GetUnixFileMode(path) & anyExecute) != 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// What opens <paramref name="target"/> without running it. On Windows the shell opens it with its app; elsewhere
+    /// .NET would run an executable file itself, so the desktop's opener gets it as an argument instead.
+    /// </summary>
+    private static ProcessStartInfo Opener(string target)
+    {
+        if (OperatingSystem.IsWindows()) return new ProcessStartInfo(target) { UseShellExecute = true };
+        var psi = new ProcessStartInfo(OperatingSystem.IsMacOS() ? "open" : "xdg-open") { UseShellExecute = false };
+        psi.ArgumentList.Add(target);
+        return psi;
+    }
 
     private static void Start(string target, string problem)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            Process.Start(Opener(target))?.Dispose();
         }
         catch (Exception ex)
         {
@@ -88,6 +123,7 @@ public static class Platform
     /// <summary>Shows the file selected in its folder.</summary>
     public static void RevealFile(string path)
     {
+        if (!IsLocalPath(path)) return;
         if (!OperatingSystem.IsWindows())
         {
             OpenFolder(Path.GetDirectoryName(path)!);

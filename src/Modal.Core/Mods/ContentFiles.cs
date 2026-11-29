@@ -93,7 +93,10 @@ public static class ContentFiles
     {
         using var zip = ZipFile.OpenRead(path);
         var root = WorldRoot(zip.Entries.Select(e => e.FullName.Replace('\\', '/')))!;
-        var name = root.Length > 0 ? root.TrimEnd('/') : System.IO.Path.GetFileNameWithoutExtension(path);
+        var fileName = System.IO.Path.GetFileNameWithoutExtension(path);
+        var name = root.Length > 0 ? root.TrimEnd('/') : fileName;
+        // The folder's name comes from the zip: "C:" or ".." would put the world somewhere else entirely.
+        if (!Security.SafePaths.IsSafeName(name)) name = Security.SafePaths.IsSafeName(fileName) ? fileName : "World";
         var target = FreeName(instance.SavesDirectory, name);
         var full = System.IO.Path.GetFullPath(target) + System.IO.Path.DirectorySeparatorChar;
         foreach (var entry in zip.Entries)
@@ -118,6 +121,7 @@ public static class ContentFiles
     private static string FreeName(string folder, string name)
     {
         var target = System.IO.Path.Combine(folder, name);
+        if (!Security.SafePaths.IsInside(target, folder)) throw new InvalidDataException($"\"{name}\" isn't a usable world name.");
         for (var i = 2; Directory.Exists(target); i++) target = System.IO.Path.Combine(folder, $"{name} ({i})");
         return target;
     }

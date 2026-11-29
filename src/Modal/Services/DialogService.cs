@@ -22,6 +22,9 @@ public abstract partial class DialogViewModel : ObservableObject
     /// <summary>Whether clicking the backdrop or pressing Escape closes the dialog.</summary>
     public virtual bool CanDismiss => true;
 
+    /// <summary>While it's open no other dialog can take its place (the critical update lock).</summary>
+    public virtual bool Locks => false;
+
     protected void Close(object? result = null) => _result.TrySetResult(result);
 
     [RelayCommand]
@@ -47,7 +50,8 @@ public sealed class DialogService
 
     public async Task<object?> ShowAsync(DialogViewModel dialog)
     {
-        // One dialog at a time: a new one replaces (and dismisses) the old.
+        // One dialog at a time: a new one replaces (and dismisses) the old, unless the old one is a lock.
+        if (_current is { Locks: true } && !ReferenceEquals(_current, dialog)) return null;
         _current?.Dismiss();
         dialog.PrepareToShow();
         _current = dialog;

@@ -499,3 +499,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Raz
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Ničesar ti ni treba narediti. Tvoje instance, svetovi in modi so takšni, kot so bili.
 Learn more	Več o tem
 Got it	Razumem
+A critical update is out	Izšla je kritična posodobitev
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Odpravlja varnostno težavo, zaradi katere bi lahko kdo zaganjal programe na tvojem računalniku. Modal ostane zaklenjen, dokler je nimaš, da nikogar ne preseneti stara različica.
+What's fixed	Kaj je odpravljeno
+Downloading the update. Modal restarts into it by itself.	Posodobitev se prenaša. Modal se sam znova zažene vanjo.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	To kopijo Modala posodablja tvoj upravitelj paketov: posodobi Modal tam (ali ga prenesi s strani, ki se je odprla) in ga nato znova odpri.
+Close Modal	Zapri Modal
+Fix by downloading critical update	Odpravi s prenosom kritične posodobitve
+Couldn't download the update: {0}	Posodobitve ni bilo mogoče prenesti: {0}
+{0}, then try again.	{0}, nato poskusi znova.
+Add {0} to {1}?	Dodam {0} v {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Mod z {0}, skupaj z modi, ki jih potrebuje. Modi se izvajajo kot programi na tvojem računalniku vsakič, ko se igra zažene.
+Version	Različica
+Page	Stran
+The newest that fits	Najnovejša, ki ustreza
+Add mod	Dodaj mod
+Only allow mods you trust.	Dovoli le mode, ki jim zaupaš.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} navaja datoteko brez kontrolne vsote ({1}), zato je ni mogoče varno namestiti.
+"{0}" isn't a usable world name.	»{0}« ni uporabno ime sveta.

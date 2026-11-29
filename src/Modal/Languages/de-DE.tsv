@@ -1109,3 +1109,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Ver
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Du musst nichts tun. Deine Instanzen, Welten und Mods sind unverändert.
 Learn more	Mehr erfahren
 Got it	Verstanden
+A critical update is out	Ein kritisches Update ist da
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Es behebt ein Sicherheitsproblem, durch das jemand Programme auf deinem PC ausführen könnte. Modal bleibt gesperrt, bis du es hast, damit niemand mit einer alten Version erwischt wird.
+What's fixed	Was behoben wurde
+Downloading the update. Modal restarts into it by itself.	Das Update wird heruntergeladen. Modal startet danach von selbst neu.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Dein Paketmanager hält diese Kopie von Modal aktuell: Aktualisiere Modal dort (oder lade es von der geöffneten Seite herunter) und öffne es dann wieder.
+Close Modal	Modal schließen
+Fix by downloading critical update	Mit dem kritischen Update beheben
+Couldn't download the update: {0}	Das Update konnte nicht heruntergeladen werden: {0}
+{0}, then try again.	{0}, dann versuch es noch einmal.
+Add {0} to {1}?	{0} zu {1} hinzufügen?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Ein Mod von {0}, mit den Mods, die er braucht. Mods laufen als Programme auf deinem PC, sobald das Spiel startet.
+Version	Version
+Page	Seite
+The newest that fits	Die neueste passende
+Add mod	Mod hinzufügen
+Only allow mods you trust.	Erlaube nur Mods, denen du vertraust.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} enthält eine Datei ohne Prüfsumme ({1}) und kann deshalb nicht sicher installiert werden.
+"{0}" isn't a usable world name.	„{0}“ ist kein brauchbarer Weltname.

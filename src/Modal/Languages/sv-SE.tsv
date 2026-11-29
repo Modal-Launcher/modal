@@ -500,3 +500,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Ver
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Du behöver inte göra något. Dina instanser, världar och moddar är som förut.
 Learn more	Läs mer
 Got it	Uppfattat
+A critical update is out	En kritisk uppdatering finns
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Den åtgärdar ett säkerhetsproblem som kunde låta någon köra program på din dator. Modal är låst tills du har den, så att ingen blir lurad av en gammal version.
+What's fixed	Vad som är åtgärdat
+Downloading the update. Modal restarts into it by itself.	Laddar ner uppdateringen. Modal startar om med den av sig själv.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Din pakethanterare håller den här kopian av Modal uppdaterad: uppdatera Modal där (eller ladda ner det från sidan som öppnades) och öppna det sedan igen.
+Close Modal	Stäng Modal
+Fix by downloading critical update	Åtgärda genom att ladda ner den kritiska uppdateringen
+Couldn't download the update: {0}	Kunde inte ladda ner uppdateringen: {0}
+{0}, then try again.	{0} och försök sedan igen.
+Add {0} to {1}?	Lägg till {0} i {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	En mod från {0}, med de moddar den behöver. Moddar körs som program på din dator varje gång spelet startar.
+Version	Version
+Page	Sida
+The newest that fits	Den nyaste som passar
+Add mod	Lägg till mod
+Only allow mods you trust.	Tillåt bara moddar du litar på.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} anger en fil utan kontrollsumma ({1}), så den kan inte installeras säkert.
+"{0}" isn't a usable world name.	”{0}” är inte ett användbart världsnamn.

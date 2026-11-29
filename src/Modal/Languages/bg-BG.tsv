@@ -499,3 +499,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	В�
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Не е нужно да правиш нищо. Инстанциите, световете и модовете ти са както си бяха.
 Learn more	Научи повече
 Got it	Разбрах
+A critical update is out	Излезе критична актуализация
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Тя поправя проблем със сигурността, чрез който някой можеше да стартира програми на компютъра ти. Modal остава заключен, докато не я инсталираш, за да не бъде никой изненадан от стара версия.
+What's fixed	Какво е поправено
+Downloading the update. Modal restarts into it by itself.	Изтегляне на актуализацията. Modal ще се рестартира с нея сам.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Мениджърът на пакети поддържа това копие на Modal актуално: актуализирай Modal там (или го изтегли от страницата, която се отвори) и после го отвори отново.
+Close Modal	Затвори Modal
+Fix by downloading critical update	Поправи с изтегляне на критичната актуализация
+Couldn't download the update: {0}	Актуализацията не можа да се изтегли: {0}
+{0}, then try again.	{0}, след това опитай пак.
+Add {0} to {1}?	Да се добави ли {0} към {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Мод от {0}, заедно с модовете, които са му нужни. Модовете работят като програми на компютъра ти всеки път, когато играта стартира.
+Version	Версия
+Page	Страница
+The newest that fits	Най-новата подходяща
+Add mod	Добави мод
+Only allow mods you trust.	Позволявай само модове, на които имаш доверие.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} съдържа файл без контролна сума ({1}), затова не може да се инсталира безопасно.
+"{0}" isn't a usable world name.	„{0}“ не е използваемо име на свят.

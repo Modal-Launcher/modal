@@ -1804,6 +1804,45 @@ if (args.Contains("--hidden"))
     return 0;
 }
 
+// `--critical`: the critical update lock: which GitHub releases count, the lock itself, and that Escape, the backdrop and
+// another dialog can't get past it.
+if (args.Contains("--critical"))
+{
+    var releases = System.Text.Json.JsonDocument.Parse("""
+        [
+          { "tag_name": "v9.9.9", "name": "[Critical] Not out yet", "body": "", "draft": true, "prerelease": false },
+          { "tag_name": "v9.0.0", "name": "9.0.0 beta", "body": "[critical]", "draft": false, "prerelease": true },
+          { "tag_name": "v1.3.1", "name": "Nicer buttons (1.3.1)", "body": "", "draft": false, "prerelease": false },
+          { "tag_name": "v1.3.0", "name": "[Critical] Fix the server list exploit", "body": "", "draft": false, "prerelease": false },
+          { "tag_name": "v1.2.9", "name": "v1.2.9", "body": "Notes\n\n[CRITICAL]", "draft": false, "prerelease": false },
+          { "tag_name": "v1.0.0", "name": "[Critical] Old", "body": "", "draft": false, "prerelease": false }
+        ]
+        """).RootElement;
+    Console.WriteLine("1.2.3 -> " + Modal.Services.CriticalUpdate.Find(releases, "1.2.3"));
+    Console.WriteLine("1.2.9 -> " + Modal.Services.CriticalUpdate.Find(releases, "1.2.9"));
+    Console.WriteLine("1.3.0 -> " + (Modal.Services.CriticalUpdate.Find(releases, "1.3.0")?.ToString() ?? "none"));
+    var release = Modal.Services.CriticalUpdate.Find(releases, "1.2.3")!;
+    var lockVm = new Modal.ViewModels.Dialogs.CriticalUpdateViewModel(services, release);
+    _ = services.Dialogs.ShowAsync(lockVm);
+    Shot("critical-1-lock", 900);
+    vm.DismissDialogFromOutside();
+    lockVm.Dismiss();
+    _ = services.Dialogs.ShowAsync(new Modal.ViewModels.Dialogs.SecurityNoticeViewModel());
+    Pump(400);
+    Console.WriteLine("still locked: " + ReferenceEquals(services.Dialogs.Current, lockVm));
+    lockVm.Percent = 42;
+    lockVm.IsWorking = true;
+    Shot("critical-2-downloading", 400);
+    lockVm.IsWorking = false;
+    lockVm.Error = "Couldn't download the update: No such host is known.";
+    Shot("critical-3-error", 400);
+    lockVm.Error = null;
+    lockVm.OpenedPage = true;
+    Shot("critical-4-package", 400);
+    window.Close();
+    return 0;
+}
+
 // `--update-card`: Modal updating itself, stage by stage (sampled mid-animation): the card unfolding as a download
 // starts, its ring filling, closing into a tick when ready, "Updated to" after a restart, and "Updating Modal" over all.
 if (args.Contains("--update-card"))

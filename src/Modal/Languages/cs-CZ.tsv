@@ -499,3 +499,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Ver
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Nemusíš nic dělat. Tvoje instance, světy a mody jsou tak, jak byly.
 Learn more	Zjistit víc
 Got it	Rozumím
+A critical update is out	Vyšla kritická aktualizace
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Opravuje bezpečnostní problém, kvůli kterému mohl někdo spouštět programy na tvém PC. Modal zůstane zamčený, dokud ji nebudeš mít, aby nikoho nezaskočila stará verze.
+What's fixed	Co je opraveno
+Downloading the update. Modal restarts into it by itself.	Stahuje se aktualizace. Modal se do ní sám restartuje.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Tuhle kopii Modalu aktualizuje tvůj správce balíčků: aktualizuj Modal tam (nebo ho stáhni ze stránky, která se otevřela) a pak ho znovu otevři.
+Close Modal	Zavřít Modal
+Fix by downloading critical update	Opravit stažením kritické aktualizace
+Couldn't download the update: {0}	Aktualizaci se nepodařilo stáhnout: {0}
+{0}, then try again.	{0} a pak to zkus znovu.
+Add {0} to {1}?	Přidat {0} do {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Mod z {0} i s mody, které potřebuje. Mody běží jako programy na tvém PC pokaždé, když se hra spustí.
+Version	Verze
+Page	Stránka
+The newest that fits	Nejnovější, která sedí
+Add mod	Přidat mod
+Only allow mods you trust.	Povol jen mody, kterým věříš.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} uvádí soubor bez kontrolního součtu ({1}), takže ho nejde bezpečně nainstalovat.
+"{0}" isn't a usable world name.	„{0}“ není použitelný název světa.

@@ -1108,3 +1108,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Las
 There's nothing you need to do. Your instances, worlds and mods are as they were.	No tienes que hacer nada. Tus instancias, mundos y mods siguen como estaban.
 Learn more	Más información
 Got it	Entendido
+A critical update is out	Hay una actualización crítica
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Corrige un problema de seguridad que podía permitir que alguien ejecutara programas en tu PC. Modal sigue bloqueado hasta que la tengas, para que nadie se quede con una versión antigua.
+What's fixed	Qué se corrigió
+Downloading the update. Modal restarts into it by itself.	Descargando la actualización. Modal se reinicia con ella solo.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Tu gestor de paquetes mantiene esta copia de Modal al día: actualiza Modal allí (o descárgalo desde la página que se abrió) y luego vuelve a abrirlo.
+Close Modal	Cerrar Modal
+Fix by downloading critical update	Corregir descargando la actualización crítica
+Couldn't download the update: {0}	No se pudo descargar la actualización: {0}
+{0}, then try again.	{0} y vuelve a intentarlo.
+Add {0} to {1}?	¿Añadir {0} a {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Un mod de {0}, con los mods que necesita. Los mods se ejecutan como programas en tu PC cada vez que se inicia el juego.
+Version	Versión
+Page	Página
+The newest that fits	La más reciente compatible
+Add mod	Añadir mod
+Only allow mods you trust.	Permite solo mods en los que confíes.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} incluye un archivo sin suma de comprobación ({1}), así que no se puede instalar de forma segura.
+"{0}" isn't a usable world name.	"{0}" no es un nombre de mundo válido.

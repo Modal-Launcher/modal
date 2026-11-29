@@ -499,3 +499,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Az 
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Nincs teendőd. A példányaid, világaid és modjaid olyanok, amilyenek voltak.
 Learn more	További információ
 Got it	Értem
+A critical update is out	Kritikus frissítés jelent meg
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Egy biztonsági hibát javít, amellyel valaki programokat futtathatott a gépeden. A Modal zárolva marad, amíg meg nem kapod, hogy senkit ne érjen meglepetés egy régi verzió miatt.
+What's fixed	Mi lett javítva
+Downloading the update. Modal restarts into it by itself.	A frissítés letöltése folyamatban. A Modal magától újraindul vele.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	A Modal ezen példányát a csomagkezelőd tartja naprakészen: frissítsd ott a Modalt (vagy töltsd le a megnyílt oldalról), majd nyisd meg újra.
+Close Modal	Modal bezárása
+Fix by downloading critical update	Javítás a kritikus frissítés letöltésével
+Couldn't download the update: {0}	Nem sikerült letölteni a frissítést: {0}
+{0}, then try again.	{0}, aztán próbáld újra.
+Add {0} to {1}?	Hozzáadod ezt: {0} ide: {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Egy mod innen: {0}, a szükséges modokkal együtt. A modok programként futnak a gépeden, valahányszor a játék elindul.
+Version	Verzió
+Page	Oldal
+The newest that fits	A legújabb, ami illik hozzá
+Add mod	Mod hozzáadása
+Only allow mods you trust.	Csak olyan modokat engedélyezz, amelyekben megbízol.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} egy ellenőrzőösszeg nélküli fájlt tartalmaz ({1}), ezért nem telepíthető biztonságosan.
+"{0}" isn't a usable world name.	A(z) „{0}” nem használható világnév.

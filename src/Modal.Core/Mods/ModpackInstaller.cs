@@ -302,8 +302,11 @@ public sealed partial class ModpackInstaller
             // Server-only files stay out of a game client; optional ones come along (packs ship them on purpose).
             var client = f?["env"]?["client"]?.GetValue<string>() ?? "required";
             if (client == "unsupported") continue;
-            files.Add(new ModpackFile(path.Replace('\\', '/'), url, f?["hashes"]?["sha1"]?.GetValue<string>(),
-                f?["fileSize"]?.GetValue<long>() ?? 0, client == "optional"));
+            // Without its checksum, whatever the address hands out later (a different jar) would be installed and run.
+            var sha1 = f?["hashes"]?["sha1"]?.GetValue<string>();
+            if (sha1 is null || !Sha1Hex().IsMatch(sha1))
+                throw new ModPlatformException($"{title} lists a file without a checksum ({Path.GetFileName(path)}), so it can't be installed safely.");
+            files.Add(new ModpackFile(path.Replace('\\', '/'), url, sha1, f?["fileSize"]?.GetValue<long>() ?? 0, client == "optional"));
         }
 
         return new ModpackPlan(projectId, versionId, versionName, title, archive, minecraft, loader, loaderVersion, files);
@@ -370,6 +373,9 @@ public sealed partial class ModpackInstaller
 
     [GeneratedRegex(@"cdn\.modrinth\.com/data/([A-Za-z0-9]+)/versions/([A-Za-z0-9]+)/")]
     private static partial Regex ModrinthCdn();
+
+    [GeneratedRegex("^[0-9A-Fa-f]{40}$")]
+    private static partial Regex Sha1Hex();
 
     /// <summary>
     /// Notes the pack's mods in the instance's mod list, so the instance knows which projects they are (names,

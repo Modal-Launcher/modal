@@ -194,8 +194,8 @@ public sealed class ModpackService
         {
             var bytes = await Core.Net.ModalHttp.Client.GetByteArrayAsync(url);
             using (var check = new MemoryStream(bytes)) Avalonia.Media.Imaging.Bitmap.DecodeToWidth(check, 64).Dispose();
-            var ext = Path.GetExtension(new Uri(url).AbsolutePath);
-            instance.SetIconImage(bytes, ext is { Length: > 1 and <= 5 } ? ext : ".png");
+            var ext = Path.GetExtension(new Uri(url).AbsolutePath).ToLowerInvariant();
+            instance.SetIconImage(bytes, ext is ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp" ? ext : ".png");
         }
         catch
         {

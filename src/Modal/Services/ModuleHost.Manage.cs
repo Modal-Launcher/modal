@@ -205,7 +205,29 @@ public sealed partial class ModuleHost
         var type = Enum.TryParse<ContentType>(Prop(o, "type") ?? "Mod", ignoreCase: true, out var t) && t is ContentType.Mod or ContentType.ResourcePack or ContentType.Shader
             ? t : throw new ModuleException("It can add a Mod, ResourcePack or Shader.");
         Limit($"mods:{vm.Id}", 30, TimeSpan.FromMinutes(1), "That's more than 30 changes to mods in a minute.");
-        var result = await Task.Run(() => _services.ModInstaller.InstallAsync(source, project, instance.Model, type, null, null, CancellationToken.None, Prop(o, "version")));
+        var version = Prop(o, "version");
+        if (type == ContentType.Mod)
+        {
+            // A mod is a program that runs with the game: added only when the player says so, like a modpack.
+            IModProvider provider = source == ModSource.CurseForge ? _services.CurseForge : _services.Modrinth;
+            var info = await Task.Run(() => provider.GetProjectAsync(project, CancellationToken.None));
+            var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Add {info.Title} to {instance.Name}?",
+                "A mod from " + (source == ModSource.CurseForge ? "CurseForge" : "Modrinth") + ", with the mods it needs. Mods run as programs on your PC whenever the game starts.",
+                new[]
+                {
+                    new ModuleConsentDetail("Mod", info.Title),
+                    new ModuleConsentDetail("Into", instance.Name),
+                    new ModuleConsentDetail("Version", version ?? "The newest that fits"),
+                    new ModuleConsentDetail("Page", info.WebUrl),
+                }, "Add mod", warning: "Only allow mods you trust."));
+            if (!allowed)
+            {
+                vm.AddLog($"You said no to {info.Title}");
+                return new { title = info.Title, added = new List<string>(), refused = true };
+            }
+            RequireIdle(instance);
+        }
+        var result = await Task.Run(() => _services.ModInstaller.InstallAsync(source, project, instance.Model, type, null, null, CancellationToken.None, version));
         instance.Refresh();
         _services.InstanceStore.NotifyChanged();
         var title = result.Installed.FirstOrDefault()?.Title ?? project;

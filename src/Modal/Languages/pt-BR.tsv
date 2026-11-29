@@ -1107,3 +1107,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Ver
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Você não precisa fazer nada. Suas instâncias, mundos e mods continuam como estavam.
 Learn more	Saiba mais
 Got it	Entendi
+A critical update is out	Saiu uma atualização crítica
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Ela corrige um problema de segurança que podia deixar alguém executar programas no seu PC. O Modal fica bloqueado até você tê-la, para ninguém ser pego por uma versão antiga.
+What's fixed	O que foi corrigido
+Downloading the update. Modal restarts into it by itself.	Baixando a atualização. O Modal reinicia nela sozinho.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Seu gerenciador de pacotes mantém esta cópia do Modal atualizada: atualize o Modal por lá (ou baixe-o na página que abriu) e depois abra-o de novo.
+Close Modal	Fechar o Modal
+Fix by downloading critical update	Corrigir baixando a atualização crítica
+Couldn't download the update: {0}	Não foi possível baixar a atualização: {0}
+{0}, then try again.	{0} e tente de novo.
+Add {0} to {1}?	Adicionar {0} a {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Um mod do {0}, com os mods de que precisa. Mods rodam como programas no seu PC sempre que o jogo inicia.
+Version	Versão
+Page	Página
+The newest that fits	A mais recente compatível
+Add mod	Adicionar mod
+Only allow mods you trust.	Só permita mods em que você confia.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} lista um arquivo sem checksum ({1}), então não pode ser instalado com segurança.
+"{0}" isn't a usable world name.	"{0}" não é um nome de mundo utilizável.

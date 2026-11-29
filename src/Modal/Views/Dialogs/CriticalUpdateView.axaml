@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Dialogs.CriticalUpdateView"
+             x:DataType="dialogs:CriticalUpdateViewModel"
+             Width="480">
+
+  <!--
+    The critical update lock: no close button, Escape and the backdrop do nothing. Plain about why, and two ways out.
+  -->
+  <StackPanel Margin="32,24,32,24" Spacing="24">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+      <ui:SquircleBorder Classes="tile" Width="44" Height="44" Background="{DynamicResource ModalDangerSoftBrush}" VerticalAlignment="Top">
+        <ui:LucideIcon Kind="ShieldAlert" Foreground="{DynamicResource ModalDangerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </ui:SquircleBorder>
+      <StackPanel Grid.Column="1" Spacing="8">
+        <TextBlock Text="A critical update is out" Classes="h2 wrap" />
+        <TextBlock Classes="secondary wrap" FontSize="13"
+                   Text="It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version." />
+      </StackPanel>
+    </Grid>
+
+    <ui:SquircleBorder Background="{DynamicResource ModalDangerSoftBrush}" CornerRadius="12" Padding="16">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" FontSize="13" />
+        <TextBlock Text="{Binding Headline}" IsVisible="{Binding HasHeadline}" Classes="secondary wrap" FontSize="13" />
+        <Button Margin="0,4,0,0" HorizontalAlignment="Left" Theme="{StaticResource ModalLinkButton}" Content="What's fixed"
+                Command="{Binding LearnMoreCommand}" FontSize="12.5" />
+      </StackPanel>
+    </ui:SquircleBorder>
+
+    <StackPanel Spacing="8" IsVisible="{Binding IsWorking}">
+      <ProgressBar Classes="thin" Minimum="0" Maximum="100" Value="{Binding Percent}" />
+      <TextBlock Text="Downloading the update. Modal restarts into it by itself." Classes="secondary wrap" FontSize="12.5" />
+    </StackPanel>
+
+    <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Classes="wrap" FontSize="13"
+               Foreground="{DynamicResource ModalDangerBrush}" />
+
+    <TextBlock IsVisible="{Binding OpenedPage}" Classes="secondary wrap" FontSize="13"
+               Text="Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again." />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Classes="ghost" Content="Close Modal" Command="{Binding CloseModalCommand}" />
+      <Button Classes="accent" Content="Fix by downloading critical update" Command="{Binding FixCommand}" IsEnabled="{Binding IsIdle}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

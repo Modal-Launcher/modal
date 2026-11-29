@@ -26,7 +26,7 @@ public sealed class GameSessionManager
     /// <param name="joinWorld">Optional world (folder name) to open as soon as the game has started.</param>
     public async Task LaunchAsync(InstanceViewModel vm, string? joinServer = null, string? joinWorld = null)
     {
-        if (!vm.IsIdle) return;
+        if (!vm.IsIdle || CriticalUpdate.IsBlocking) return;
         if (_services.IsDemo)
         {
             await PretendLaunchAsync(vm);

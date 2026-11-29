@@ -21,15 +21,22 @@ public sealed partial class ModuleHost
 {
     // ------------------------------------------------------------ what each module may do
 
-    /// <summary>What it may do: what the player left on (a folder in developer mode, or one added before API 2: all it asks).</summary>
-    internal IReadOnlyCollection<string> GrantsOf(ModuleViewModel vm) =>
-        !vm.IsDev && Settings.ModuleGrants.TryGetValue(vm.Id, out var granted) ? granted : vm.Manifest.Permissions;
+    /// <summary>
+    /// What it may do: what the player left on; a folder in developer mode, all it asks; one with nothing saved (added
+    /// before API 2, or its settings lost), only what never needed a warning.
+    /// </summary>
+    internal IReadOnlyCollection<string> GrantsOf(ModuleViewModel vm)
+    {
+        if (vm.IsDev) return vm.Manifest.Permissions;
+        if (Settings.ModuleGrants.TryGetValue(vm.Id, out var granted)) return granted;
+        return vm.Manifest.Permissions.Where(p => !ModuleManifest.WarningPermissions.Contains(p) && !ModuleManifest.DangerPermissions.Contains(p)).ToList();
+    }
 
     /// <summary>A switch in its row: saved, and it starts again with that.</summary>
     internal void SetGrant(ModuleViewModel vm, string permission, bool on)
     {
         if (vm.IsDev) return;
-        if (!Settings.ModuleGrants.TryGetValue(vm.Id, out var granted)) Settings.ModuleGrants[vm.Id] = granted = vm.Manifest.Permissions.ToList();
+        if (!Settings.ModuleGrants.TryGetValue(vm.Id, out var granted)) Settings.ModuleGrants[vm.Id] = granted = GrantsOf(vm).ToList();
         if (on == granted.Contains(permission)) return;
         if (on) granted.Add(permission);
         else granted.Remove(permission);

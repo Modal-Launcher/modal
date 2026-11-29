@@ -62,7 +62,10 @@ public sealed class Updater
         }
 
         var updater = Current = new Updater(services, manager);
-        Status.Restart = updater.RestartNow;
+        Status.Restart = () =>
+        {
+            if (updater.RestartNow() is { } problem) services.Toasts.Info(problem, "Then choose Restart now again, or close this one too.");
+        };
         NoteVersion(services, manager);
         var lookNow = RecordStart(Path.Combine(services.Paths.Root, StartsFile), DateTime.UtcNow);
         updater._lastCheck = DateTime.UtcNow;
@@ -119,23 +122,58 @@ public sealed class Updater
         }
     }
 
-    /// <summary>Closes Modal the usual way (its servers save and stop), puts the update in and opens Modal again.</summary>
-    private void RestartNow()
+    /// <summary>
+    /// For a critical update: downloads a version at least <paramref name="atLeast"/> (unless it's already here) and
+    /// restarts into it. Throws when it can't be downloaded; gives back what's in the way when it can't restart yet.
+    /// </summary>
+    public async Task<string?> InstallNowAsync(string atLeast, Action<int> progress)
+    {
+        SemanticVersion.TryParse(atLeast, out var need);
+        await _checking.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_ready is null || (need is not null && _ready.Version < need))
+            {
+                var update = await _manager.CheckForUpdatesAsync().ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("GitHub doesn't offer the update to this copy yet.");
+                if (need is not null && update.TargetFullRelease.Version < need)
+                    throw new InvalidOperationException($"GitHub offers {update.TargetFullRelease.Version}, not {need} yet.");
+                var version = update.TargetFullRelease.Version.ToString();
+                Dispatcher.UIThread.Post(() => Status.Downloading(version));
+                await _manager.DownloadUpdatesAsync(update, percent =>
+                {
+                    progress(percent);
+                    Dispatcher.UIThread.Post(() => Status.Report(percent));
+                }).ConfigureAwait(false);
+                _ready = update.TargetFullRelease;
+                Log(_services, $"Modal {version} (a critical update) is downloaded.");
+                Dispatcher.UIThread.Post(() => Status.ReadyToInstall(version));
+            }
+        }
+        finally
+        {
+            _checking.Release();
+        }
+        return await Dispatcher.UIThread.InvokeAsync(RestartNow);
+    }
+
+    /// <summary>
+    /// Closes Modal the usual way (its servers save and stop), puts the update in and opens Modal again. Null when it's
+    /// on its way, or what's in the way.
+    /// </summary>
+    private string? RestartNow()
     {
         // Velopack's Update.exe ends every Modal running from the install folder before it swaps the new version in: one
         // left open wouldn't get to stop its servers.
-        if (Status.IsInstalling) return; // already on its way
-        if (OtherCopiesRunning() > 0)
-        {
-            _services.Toasts.Info("Close the other Modal windows first", "Then choose Restart now again, or close this one too.");
-            return;
-        }
+        if (Status.IsInstalling) return null; // already on its way
+        if (OtherCopiesRunning() > 0) return "Close the other Modal windows first";
         _restart = true;
         // "Updating Modal" covers the window for a beat first, so closing reads as the update starting rather than
         // Modal vanishing (Velopack then swaps the files in and opens it again, which takes a few seconds).
         Status.InstallingNow();
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             DispatcherTimer.RunOnce(() => desktop.Shutdown(), UpdateStatus.InstallingLead);
+        return null;
     }
 
     private static UpdateStatus Status => UpdateStatus.Current;

@@ -499,3 +499,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Ver
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Je hoeft niets te doen. Je instanties, werelden en mods zijn zoals ze waren.
 Learn more	Meer informatie
 Got it	Begrepen
+A critical update is out	Er is een kritieke update
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Die verhelpt een beveiligingsprobleem waardoor iemand programma's op je pc kon uitvoeren. Modal blijft vergrendeld tot je hem hebt, zodat niemand met een oude versie wordt verrast.
+What's fixed	Wat er is opgelost
+Downloading the update. Modal restarts into it by itself.	De update wordt gedownload. Modal start er daarna vanzelf mee opnieuw.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Je pakketbeheerder houdt deze kopie van Modal up-to-date: werk Modal daar bij (of download het via de pagina die openging) en open het daarna opnieuw.
+Close Modal	Modal sluiten
+Fix by downloading critical update	Oplossen door de kritieke update te downloaden
+Couldn't download the update: {0}	Kon de update niet downloaden: {0}
+{0}, then try again.	{0} en probeer het dan opnieuw.
+Add {0} to {1}?	{0} aan {1} toevoegen?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Een mod van {0}, met de mods die hij nodig heeft. Mods draaien als programma's op je pc zodra het spel start.
+Version	Versie
+Page	Pagina
+The newest that fits	De nieuwste die past
+Add mod	Mod toevoegen
+Only allow mods you trust.	Sta alleen mods toe die je vertrouwt.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} bevat een bestand zonder controlesom ({1}), dus het kan niet veilig worden geïnstalleerd.
+"{0}" isn't a usable world name.	'{0}' is geen bruikbare wereldnaam.

@@ -1107,3 +1107,21 @@ Versions older than 1.20.5 never used FreeType, so they were never affected.	Les
 There's nothing you need to do. Your instances, worlds and mods are as they were.	Tu n'as rien à faire. Tes instances, mondes et mods sont comme avant.
 Learn more	En savoir plus
 Got it	Compris
+A critical update is out	Une mise à jour critique est disponible
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Elle corrige un problème de sécurité qui pouvait permettre à quelqu'un de lancer des programmes sur ton PC. Modal reste verrouillé tant que tu ne l'as pas, pour que personne ne se fasse piéger par une ancienne version.
+What's fixed	Ce qui est corrigé
+Downloading the update. Modal restarts into it by itself.	Téléchargement de la mise à jour. Modal redémarre dessus tout seul.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	Ton gestionnaire de paquets tient cette copie de Modal à jour: mets Modal à jour là-bas (ou télécharge-le depuis la page qui s'est ouverte), puis rouvre-le.
+Close Modal	Fermer Modal
+Fix by downloading critical update	Corriger en téléchargeant la mise à jour critique
+Couldn't download the update: {0}	Impossible de télécharger la mise à jour: {0}
+{0}, then try again.	{0}, puis réessaie.
+Add {0} to {1}?	Ajouter {0} à {1}?
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Un mod de {0}, avec les mods dont il a besoin. Les mods s'exécutent comme des programmes sur ton PC à chaque lancement du jeu.
+Version	Version
+Page	Page
+The newest that fits	La plus récente compatible
+Add mod	Ajouter le mod
+Only allow mods you trust.	N'autorise que des mods en lesquels tu as confiance.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} contient un fichier sans somme de contrôle ({1}), il ne peut donc pas être installé en toute sécurité.
+"{0}" isn't a usable world name.	« {0} » n'est pas un nom de monde utilisable.

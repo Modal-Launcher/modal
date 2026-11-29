@@ -117,6 +117,8 @@ public partial class App : Application
                 // Updates (Velopack, from Modal's GitHub releases): looked for at start and every 2 hours, downloaded in
                 // the background and put in when Modal closes.
                 Updater.Start(services);
+                // A release marked critical locks Modal until it's in (looked for at every start, and every 2 hours).
+                CriticalUpdate.Start(services);
 
                 // A link handed over while we're closing must be shown now, not queued on a dispatcher that's about
                 // to stop: stop accepting new ones and run what's already queued before the window goes away.
