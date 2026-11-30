@@ -272,6 +272,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
                     case UpdateCheck.UpToDate:
                         _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
                         break;
+                    case UpdateCheck.Waiting:
+                        _services.Toasts.Info($"Modal {updater.Waiting} is out", "For safety, updates install once they've been out for a day.");
+                        break;
                     case UpdateCheck.Failed:
                         _services.Toasts.Error("Couldn't check for updates", "Check your internet connection and try again.");
                         break;

@@ -1153,3 +1153,4 @@ Modal {0} is ready: restart to install it	Modal {0} ist bereit: Starte neu, um e
 Updating to Modal {0}	Update auf Modal {0}
 Modal {0} is out	Modal {0} ist da
 Results, and picks on Home	Ergebnisse und Vorschläge auf der Startseite
+For safety, updates install once they've been out for a day.	Aus Sicherheitsgründen werden Updates erst einen Tag nach ihrer Veröffentlichung installiert.

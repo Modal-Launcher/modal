@@ -100,7 +100,7 @@ public sealed class Updater
 
     /// <summary>
     /// Looks for a newer version on GitHub and downloads it. Quiet when there's none or GitHub can't be reached; says
-    /// which for "Check for updates" in the sidebar.
+    /// which for "Check for updates" in the sidebar. A new version waits out <see cref="ReleaseTrust.Hold"/> first.
     /// </summary>
     public async Task<UpdateCheck> CheckAsync()
     {
@@ -112,6 +112,13 @@ public sealed class Updater
             if (update is null) return _ready is null ? UpdateCheck.UpToDate : UpdateCheck.Found;
             var target = update.TargetFullRelease;
             if (_ready is not null && _ready.Version == target.Version) return UpdateCheck.Found;
+            if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, target).ConfigureAwait(false) is { } problem)
+            {
+                Log(_services, problem);
+                Waiting = target.Version.ToString();
+                return UpdateCheck.Waiting;
+            }
+            Waiting = null;
 
             var version = target.Version.ToString();
             Dispatcher.UIThread.Post(() => Status.Downloading(version));
@@ -151,6 +158,11 @@ public sealed class Updater
                     ?? throw new InvalidOperationException("GitHub doesn't offer the update to this copy yet.");
                 if (need is not null && update.TargetFullRelease.Version < need)
                     throw new InvalidOperationException($"GitHub offers {update.TargetFullRelease.Version}, not {need} yet.");
+                if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, update.TargetFullRelease).ConfigureAwait(false) is { } problem)
+                {
+                    Log(_services, problem);
+                    throw new InvalidOperationException(problem);
+                }
                 var version = update.TargetFullRelease.Version.ToString();
                 Dispatcher.UIThread.Post(() => Status.Downloading(version));
                 await _manager.DownloadUpdatesAsync(update, percent =>
@@ -188,6 +200,9 @@ public sealed class Updater
             DispatcherTimer.RunOnce(() => desktop.Shutdown(), UpdateStatus.InstallingLead);
         return null;
     }
+
+    /// <summary>The newer version found last time that's still waiting out <see cref="ReleaseTrust.Hold"/>, if any.</summary>
+    public string? Waiting { get; private set; }
 
     private static UpdateStatus Status => UpdateStatus.Current;
 
@@ -260,8 +275,8 @@ public sealed class Updater
             idle = _checking.Wait(TimeSpan.FromSeconds(2));
             if (!idle) return;
             if (OtherCopiesRunning() > 0) return;
-            var pending = _ready ?? _manager.UpdatePendingRestart;
-            if (pending is null) return;
+            // Only a package that waited out its hold in this run, not whatever is lying in the packages folder from before
+            if (_ready is not { } pending) return;
             _manager.WaitExitThenApplyUpdates(pending, silent: true, restart: _restart, restartArgs: null);
         }
         catch (Exception ex)
@@ -385,4 +400,6 @@ public enum UpdateCheck
     Failed,
     /// <summary>Already looking (or downloading): the card says how that goes.</summary>
     Busy,
+    /// <summary>A newer version is out, but hasn't been for <see cref="ReleaseTrust.Hold"/> yet (<see cref="Updater.Waiting"/>).</summary>
+    Waiting,
 }

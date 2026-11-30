@@ -47,6 +47,15 @@ public static class CriticalUpdate
             {
                 if (await LookAsync().ConfigureAwait(false) is { } release)
                 {
+                    // A lock no one can get past is a way to push an update too: only once the release has waited out
+                    // the same day as any update (see ReleaseTrust).
+                    if (await ReleaseTrust.ProblemAsync(services.Paths.Root, release.Version, null, null).ConfigureAwait(false) is { } problem)
+                    {
+                        Log(services, $"Modal {release.Version} is marked critical, but doesn't lock Modal: {problem}");
+                        await Task.Delay(Updater.Every).ConfigureAwait(false);
+                        continue;
+                    }
+
                     Save(services, release);
                     Dispatcher.UIThread.Post(() => Block(release));
                 }
