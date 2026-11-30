@@ -517,3 +517,31 @@ Add mod	Mod toevoegen
 Only allow mods you trust.	Sta alleen mods toe die je vertrouwt.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} bevat een bestand zonder controlesom ({1}), dus het kan niet veilig worden geïnstalleerd.
 "{0}" isn't a usable world name.	'{0}' is geen bruikbare wereldnaam.
+Make your first instance	Maak je eerste instantie
+Name it and pick how you'll play. Nothing downloads until you press Play.	Geef haar een naam en kies hoe je speelt. Er wordt niets gedownload tot je op Spelen drukt.
+With mods	Met mods
+How you'll play	Hoe je speelt
+Survival	Overleven
+{0} is in your library	{0} staat in je bibliotheek
+It's open beside this: have a look round.	Ze staat hiernaast open: kijk gerust rond.
+Create	Maken
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Gebruik het Microsoft-account dat Java Edition bezit, en {0} is klaar om te spelen.
+Open {0}	{0} openen
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Kon Mojang niet bereiken om de nieuwste versie te vinden. Controleer je internetverbinding, of maak er later een.
+Couldn't make it: {0}	Kon haar niet maken: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric is nog niet uit voor Minecraft {0}.
+Your instance	Jouw instantie
+Default	Standaard
+Custom	Eigen
+Choose another picture	Andere afbeelding kiezen
+Choose a picture for its icon	Kies een afbeelding voor het pictogram
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Kon die afbeelding niet gebruiken. Kies een PNG-, JPEG-, WebP-, GIF- of BMP-afbeelding.
+Check for updates	Controleren op updates
+Modal is up to date	Modal is up-to-date
+You're on version {0}.	Je hebt versie {0}.
+Couldn't check for updates	Kon niet controleren op updates
+Modal {0} is ready: restart to install it	Modal {0} staat klaar: herstart om het te installeren
+Updating to Modal {0}	Bijwerken naar Modal {0}
+Modal {0} is out	Modal {0} is uit
+Results, and picks on Home	Resultaten en suggesties op Home
+Recommendations	Aanbevelingen

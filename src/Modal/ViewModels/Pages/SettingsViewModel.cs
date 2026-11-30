@@ -34,8 +34,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         {
             new SettingsSection("Appearance", "Theme, size and motion", UI.Icons.LucideIconKind.SlidersHorizontal),
             new SettingsSection("Themes", "Your own colours for Modal", UI.Icons.LucideIconKind.Palette),
-            new SettingsSection("Discover", "How results are shown", UI.Icons.LucideIconKind.Compass),
-            new SettingsSection("Recommendations", "Picks on Home", UI.Icons.LucideIconKind.Sparkles),
+            new SettingsSection("Discover", "Results, and picks on Home", UI.Icons.LucideIconKind.Compass),
             new SettingsSection("Game", "Memory, Java and the game window", UI.Icons.LucideIconKind.Gamepad2),
             new SettingsSection("Sync", "Worlds and settings shared between instances", UI.Icons.LucideIconKind.RefreshCw),
             new SettingsSection("Modules", "Add-ons that run safely inside Modal", UI.Icons.LucideIconKind.Blocks),
@@ -107,7 +106,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public ModulesViewModel Modules { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAppearance), nameof(IsThemes), nameof(IsDiscover), nameof(IsRecommendations), nameof(IsGame),
+    [NotifyPropertyChangedFor(nameof(IsAppearance), nameof(IsThemes), nameof(IsDiscover), nameof(IsGame),
         nameof(IsPlatforms), nameof(IsSync), nameof(IsModules), nameof(IsDiscordSection), nameof(IsLanguages), nameof(IsAbout), nameof(HeaderTitle), nameof(HeaderSubtitle), nameof(IsThemeEditor), nameof(SelectedModule), nameof(IsModuleSection), nameof(ModuleNote), nameof(ShowsModuleGate), nameof(ModuleGateText))]
     private SettingsSection _selectedSection;
 
@@ -125,7 +124,6 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public bool IsAppearance => Is("Appearance");
     public bool IsThemes => Is("Themes");
     public bool IsDiscover => Is("Discover");
-    public bool IsRecommendations => Is("Recommendations");
     public bool IsGame => Is("Game");
     public bool IsSync => Is("Sync");
     public bool IsModules => Is("Modules");

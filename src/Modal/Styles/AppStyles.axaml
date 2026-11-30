@@ -132,6 +132,11 @@
   <Style Selector="ui|SquircleBorder#Sidebar Button.nav.active:pressed">
     <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
   </Style>
+  <!-- "Check for updates" while a newer Modal is waiting: in Modal's blue, like a page that's open -->
+  <Style Selector="ui|SquircleBorder#Sidebar Button.nav.update, ui|SquircleBorder#Sidebar Button.nav.update:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+  </Style>
 
   <!--
     The sidebar, full or compact (dragged narrow): compact shows icons only, centred, with each name as a tooltip

@@ -111,6 +111,15 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <!-- The first instance's own picture, beside Default / Custom: a click picks another -->
+    <Style Selector="Button.first-picture">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Background" Value="{DynamicResource ModalClearBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <!-- ══ The picture: its region (a panel in Cards, a region of the window in Lines), and Modal in it ══ -->
     <Style Selector="ui|SquircleBorder#Art">
       <Setter Property="Margin" Value="0,16,16,16" />
@@ -194,7 +203,59 @@
             </StackPanel>
           </StackPanel>
 
-          <!-- 4 · Signing in -->
+          <!--
+            4 · Their first instance: three quick choices, then Create, and it's there in the Modal beside this. Made
+            for real when the tour ends (see OnboardingViewModel: why this is in the tour at all).
+          -->
+          <StackPanel ui:Reveal.IsShown="{Binding IsFirstInstanceStep}" ui:Reveal.Distance="8">
+            <TextBlock Classes="step-title" Text="{Binding FirstInstance.Title}" ui:Reveal.Order="0" />
+            <TextBlock Classes="step-text" Text="{Binding FirstInstance.Text}" ui:Reveal.Order="1" />
+
+            <!-- The choices -->
+            <StackPanel Margin="0,24,0,0" IsVisible="{Binding IsMakingFirst}" ui:Reveal.Order="2">
+              <Grid Classes="choice" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Name" />
+                <TextBox Grid.Column="1" Width="200" Text="{Binding FirstName}" Watermark="{Binding FirstNamePlaceholder}" MaxLength="48" />
+              </Grid>
+              <Border Classes="divider" />
+              <Grid Classes="choice" ColumnDefinitions="*,Auto">
+                <TextBlock Text="How you'll play" />
+                <ListBox Grid.Column="1" Theme="{StaticResource ModalSegmented}" ItemsSource="{Binding PlayStyles}" SelectedItem="{Binding SelectedPlayStyle}" />
+              </Grid>
+              <Border Classes="divider" />
+              <Grid Classes="choice" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Icon" />
+                <!-- The default (its letter), or their own picture: shown small beside the choice, and a click picks another -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <Button Classes="first-picture" IsVisible="{Binding HasFirstPicture}" Command="{Binding PickFirstPictureCommand}"
+                          ToolTip.Tip="Choose another picture">
+                    <ui:SquircleBorder Width="32" Height="32" CornerRadius="8" ClipToBounds="True">
+                      <Image Source="{Binding FirstPicturePreview}" Stretch="UniformToFill" />
+                    </ui:SquircleBorder>
+                  </Button>
+                  <ListBox Theme="{StaticResource ModalSegmented}" ItemsSource="{Binding IconStyles}" SelectedItem="{Binding SelectedIconStyle}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="{Binding FirstError}" IsVisible="{Binding FirstError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                         Classes="wrap" FontSize="13" Foreground="{DynamicResource ModalDangerBrush}" Margin="0,16,0,0" />
+            </StackPanel>
+
+            <!-- Made: what it is, and a way back to the choices -->
+            <StackPanel Margin="0,32,0,0" Spacing="16" IsVisible="{Binding HasFirst}" ui:Reveal.Order="2">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <ui:SquircleBorder Classes="tile" Width="44" Height="44" Background="{DynamicResource ModalSuccessSoftBrush}">
+                  <ui:LucideIcon Kind="Check" Foreground="{DynamicResource ModalSuccessBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </ui:SquircleBorder>
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding FirstMadeText}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                  <TextBlock Text="It's open beside this: have a look round." Classes="muted caption" />
+                </StackPanel>
+              </Grid>
+              <Button Classes="ghost" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding ChangeFirstCommand}" Content="Change it" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- 5 · Signing in -->
           <StackPanel ui:Reveal.IsShown="{Binding IsSignInStep}" ui:Reveal.Distance="8">
             <TextBlock Classes="step-title" Text="{Binding SignInTitle}" ui:Reveal.Order="0" />
             <TextBlock Classes="step-text" Text="{Binding SignInText}" ui:Reveal.Order="1" />
@@ -245,7 +306,14 @@
               <!-- The tour ends on a first real step, not on an empty Home -->
               <StackPanel Spacing="8">
                 <TextBlock Text="What would you like to do first?" Classes="secondary" Margin="0,0,0,8" />
-                <Button Classes="accent large" Command="{Binding StartWithInstanceCommand}" HorizontalAlignment="Stretch">
+                <!-- The one they made, when they made one -->
+                <Button Classes="accent large" Command="{Binding StartWithFirstCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding HasFirst}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ui:LucideIcon Kind="ArrowRight" />
+                    <TextBlock Text="{Binding FinalOpenText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="accent large" Command="{Binding StartWithInstanceCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding IsMakingFirst}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <ui:LucideIcon Kind="Plus" />
                     <TextBlock Text="Create an instance" VerticalAlignment="Center" />
@@ -275,11 +343,18 @@
         </Button>
         <!-- Every step can be skipped (Esc too): straight to signing in -->
         <Button Grid.Column="1" Classes="ghost" Command="{Binding SkipTourCommand}" IsVisible="{Binding IsTourStep}" MinHeight="44" Padding="16,0"
-                HorizontalAlignment="Right" Margin="0,0,8,0" ToolTip.Tip="Straight to signing in (Esc)" Content="Skip tour" />
-        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Padding="24,0,16,0" Command="{Binding NextCommand}" IsVisible="{Binding IsTourStep}">
+                HorizontalAlignment="Right" Margin="0,0,8,0" ToolTip.Tip="Straight to signing in (Esc)" Content="{Binding SkipTourText}" />
+        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Padding="24,0,16,0" Command="{Binding NextCommand}" IsVisible="{Binding ShowNext}">
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
             <TextBlock Text="Next" VerticalAlignment="Center" />
             <ui:LucideIcon Kind="ArrowRight" Size="16" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <!-- Making their first instance: Create in Next's place (Next comes back once it's made, to look round it first) -->
+        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Padding="16,0,24,0" Command="{Binding CreateFirstCommand}" IsVisible="{Binding IsMakingFirstStep}">
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+            <ui:LucideIcon Kind="Plus" Size="16" VerticalAlignment="Center" />
+            <TextBlock Text="Create" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Grid.Column="2" Classes="ghost" Command="{Binding SkipCommand}" IsVisible="{Binding ShowSkip}" MinHeight="44" Padding="16,0"

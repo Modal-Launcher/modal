@@ -52,11 +52,24 @@ public sealed class GameSessionManager
         var started = false;
         try
         {
-            var launchAccount = await _services.Accounts.GetLaunchAccountAsync(account, cts.Token);
-
+            // Signing in (a token refresh is a few round trips to Microsoft and Mojang) and checking the game's files
+            // happen side by side: neither needs the other.
+            var accountTask = _services.Accounts.GetLaunchAccountAsync(account, cts.Token);
             var progress = new Progress<LaunchProgress>(vm.Report);
-            var prepared = await Task.Run(() => _services.Launcher.PrepareAsync(
+            var prepareTask = Task.Run(() => _services.Launcher.PrepareAsync(
                 vm.Model, _services.LaunchDefaults, progress, line => vm.AppendLog(line), cts.Token), cts.Token);
+            LaunchAccount launchAccount;
+            try
+            {
+                launchAccount = await accountTask;
+            }
+            catch
+            {
+                cts.Cancel();
+                try { await prepareTask; } catch { /* stopped because signing in failed */ }
+                throw;
+            }
+            var prepared = await prepareTask;
             _services.Instances.Save(vm.Model);
 
             // "Wear if" rules: the skin and cape for this game, put on just before it starts.

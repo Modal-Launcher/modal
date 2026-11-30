@@ -23,6 +23,9 @@ public sealed class Updater
 {
     public const string RepositoryUrl = "https://github.com/Modal-Launcher/modal";
 
+    /// <summary>A version's changelog on Modal's website ("Learn more" once it's in).</summary>
+    public static string ChangelogUrl(string version) => "https://modallauncher.com/changelogs/" + version.TrimStart('v', 'V');
+
     public static readonly TimeSpan Every = TimeSpan.FromHours(2);
 
     /// <summary>Starts within <see cref="Every"/> that still look at start; the one after that doesn't.</summary>
@@ -53,7 +56,12 @@ public sealed class Updater
         try
         {
             manager = new UpdateManager(new GithubSource(RepositoryUrl, null, false));
-            if (!manager.IsInstalled) return;
+            if (!manager.IsInstalled)
+            {
+                // Its package manager updates it: Modal only says when there's a newer one (the sidebar's button).
+                if (!services.IsDemo) _ = LookForPackageUpdateAsync();
+                return;
+            }
         }
         catch (Exception ex)
         {
@@ -90,17 +98,20 @@ public sealed class Updater
         }
     }
 
-    /// <summary>Looks for a newer version on GitHub and downloads it. Quiet when there's none or GitHub can't be reached.</summary>
-    public async Task CheckAsync()
+    /// <summary>
+    /// Looks for a newer version on GitHub and downloads it. Quiet when there's none or GitHub can't be reached; says
+    /// which for "Check for updates" in the sidebar.
+    /// </summary>
+    public async Task<UpdateCheck> CheckAsync()
     {
-        if (!await _checking.WaitAsync(0).ConfigureAwait(false)) return;
+        if (!await _checking.WaitAsync(0).ConfigureAwait(false)) return UpdateCheck.Busy;
         try
         {
             _lastCheck = DateTime.UtcNow;
             var update = await _manager.CheckForUpdatesAsync().ConfigureAwait(false);
-            if (update is null) return;
+            if (update is null) return _ready is null ? UpdateCheck.UpToDate : UpdateCheck.Found;
             var target = update.TargetFullRelease;
-            if (_ready is not null && _ready.Version == target.Version) return;
+            if (_ready is not null && _ready.Version == target.Version) return UpdateCheck.Found;
 
             var version = target.Version.ToString();
             Dispatcher.UIThread.Post(() => Status.Downloading(version));
@@ -110,11 +121,13 @@ public sealed class Updater
             Log(_services, $"Modal {target.Version} is downloaded and goes in when Modal closes.");
             // The card in the sidebar says so (its ring closes into a tick), with Restart now on it.
             Dispatcher.UIThread.Post(() => Status.ReadyToInstall(version));
+            return UpdateCheck.Found;
         }
         catch (Exception ex)
         {
             Dispatcher.UIThread.Post(Status.Failed);
             Log(_services, "Couldn't look for updates: " + ex.Message);
+            return UpdateCheck.Failed;
         }
         finally
         {
@@ -177,6 +190,32 @@ public sealed class Updater
     }
 
     private static UpdateStatus Status => UpdateStatus.Current;
+
+    /// <summary>
+    /// For a copy Velopack doesn't update: the newest release on GitHub, when it's newer than this one (null when
+    /// it isn't, or GitHub can't be reached). Noted on the status, so the sidebar's button turns blue.
+    /// </summary>
+    public static async Task<string?> LookForPackageUpdateAsync()
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/Modal-Launcher/modal/releases/latest");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var response = await Modal.Core.Net.ModalHttp.Client.SendAsync(request).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) return null;
+            using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            var tag = json.RootElement.TryGetProperty("tag_name", out var t) ? t.GetString()?.TrimStart('v', 'V') : null;
+            if (tag is null || !SemanticVersion.TryParse(tag, out var latest)
+                || !SemanticVersion.TryParse(Modal.Core.Net.ModalHttp.LauncherVersion, out var mine) || latest <= mine)
+                return null;
+            Dispatcher.UIThread.Post(() => Status.PackageUpdate = tag);
+            return tag;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     private const string VersionFile = "version.txt";
 
@@ -336,4 +375,14 @@ public sealed class Updater
             // logging must never throw
         }
     }
+}
+
+/// <summary>What looking for an update found.</summary>
+public enum UpdateCheck
+{
+    UpToDate,
+    Found,
+    Failed,
+    /// <summary>Already looking (or downloading): the card says how that goes.</summary>
+    Busy,
 }

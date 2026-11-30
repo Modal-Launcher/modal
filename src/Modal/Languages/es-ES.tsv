@@ -1126,3 +1126,30 @@ Add mod	Añadir mod
 Only allow mods you trust.	Permite solo mods en los que confíes.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} incluye un archivo sin suma de comprobación ({1}), así que no se puede instalar de forma segura.
 "{0}" isn't a usable world name.	"{0}" no es un nombre de mundo válido.
+Make your first instance	Crea tu primera instancia
+Name it and pick how you'll play. Nothing downloads until you press Play.	Ponle nombre y elige cómo vas a jugar. No se descarga nada hasta que pulses Jugar.
+With mods	Con mods
+How you'll play	Cómo vas a jugar
+Survival	Supervivencia
+{0} is in your library	{0} está en tu biblioteca
+It's open beside this: have a look round.	Está abierta aquí al lado: echa un vistazo.
+Create	Crear
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Usa la cuenta de Microsoft que tiene Java Edition y {0} estará lista para jugar.
+Open {0}	Abrir {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	No se pudo contactar con Mojang para buscar la versión más reciente. Revisa tu conexión a internet o crea una más tarde.
+Couldn't make it: {0}	No se pudo crear: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric aún no está disponible para Minecraft {0}.
+Your instance	Tu instancia
+Default	Predeterminado
+Custom	Personalizado
+Choose another picture	Elegir otra imagen
+Choose a picture for its icon	Elige una imagen para su icono
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	No se pudo usar esa imagen. Elige una imagen PNG, JPEG, WebP, GIF o BMP.
+Check for updates	Buscar actualizaciones
+Modal is up to date	Modal está actualizado
+You're on version {0}.	Tienes la versión {0}.
+Couldn't check for updates	No se pudo buscar actualizaciones
+Modal {0} is ready: restart to install it	Modal {0} está listo: reinicia para instalarlo
+Updating to Modal {0}	Actualizando a Modal {0}
+Modal {0} is out	Ya salió Modal {0}
+Results, and picks on Home	Resultados y sugerencias en Inicio

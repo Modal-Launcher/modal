@@ -86,7 +86,7 @@ public static class CriticalUpdate
             if (!title.Contains(Marker, StringComparison.OrdinalIgnoreCase) && !Text(r, "body").Contains(Marker, StringComparison.OrdinalIgnoreCase)) continue;
             if (bestVersion is not null && version <= bestVersion) continue;
             var clean = title.Replace(Marker, "", StringComparison.OrdinalIgnoreCase).Trim(' ', '-', '–', ':');
-            best = new CriticalRelease(version.ToString(), clean, Updater.RepositoryUrl + "/releases/tag/" + Text(r, "tag_name"));
+            best = new CriticalRelease(version.ToString(), clean, Updater.ChangelogUrl(version.ToString()));
             bestVersion = version;
         }
         return best;

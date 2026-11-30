@@ -42,11 +42,30 @@ public sealed partial class UpdateStatus : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCard), nameof(Glyph), nameof(Title), nameof(Detail), nameof(IsDownloading), nameof(IsReady),
-        nameof(IsUpdated), nameof(IsInstalling), nameof(CanDismiss), nameof(PercentText))]
+        nameof(IsUpdated), nameof(IsInstalling), nameof(CanDismiss), nameof(PercentText), nameof(IsUpdateAvailable), nameof(UpdateTip))]
     private UpdatePhase _phase;
 
+    /// <summary>
+    /// A newer release on GitHub, for a copy its package manager updates (the .deb, .rpm, Flatpak, AUR): Modal can't
+    /// put it in itself, so "Check for updates" opens its page.
+    /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Detail), nameof(NotesUrl))]
+    [NotifyPropertyChangedFor(nameof(IsUpdateAvailable), nameof(UpdateTip))]
+    private string? _packageUpdate;
+
+    /// <summary>A newer Modal is on its way or waiting: "Check for updates" in the sidebar is blue.</summary>
+    public bool IsUpdateAvailable => Phase is UpdatePhase.Downloading or UpdatePhase.Ready or UpdatePhase.Installing || PackageUpdate is not null;
+
+    /// <summary>The sidebar button's tooltip.</summary>
+    public string UpdateTip => Phase switch
+    {
+        UpdatePhase.Ready => $"Modal {Version} is ready: restart to install it",
+        UpdatePhase.Downloading or UpdatePhase.Installing => $"Updating to Modal {Version}",
+        _ => PackageUpdate is { } newer ? $"Modal {newer} is out" : "Check for updates",
+    };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Detail), nameof(NotesUrl), nameof(UpdateTip))]
     private string _version = "";
 
     /// <summary>0 to 1 while downloading; below 0 until the first report.</summary>
@@ -107,7 +126,7 @@ public sealed partial class UpdateStatus : ObservableObject
     /// <summary>"42%" while downloading (empty until the first report).</summary>
     public string PercentText => IsDownloading && Progress >= 0 ? $"{Math.Round(Progress * 100):0}%" : "";
 
-    public string NotesUrl => $"{Updater.RepositoryUrl}/releases/tag/v{Version}";
+    public string NotesUrl => Updater.ChangelogUrl(Version);
 
     /// <summary>Restart chosen on the card: what the updater does then.</summary>
     internal Action? Restart { get; set; }

@@ -73,7 +73,7 @@ var services = AppServices.Initialize();
 Halloween.Current.Start(); // as the app does (MODAL_HALLOWEEN=1 shows it on any day)
 ThemeService.Apply(services.Settings.Current.Theme);
 // The welcome tour only where it's being looked at (it would cover every other picture).
-services.Settings.Current.OnboardingDone = !args.Contains("--onboarding");
+services.Settings.Current.OnboardingDone = !args.Contains("--onboarding") && !args.Contains("--first-instance");
 // `--first-open [scale]`: Modal opening as it does for a player: the interface size and layout already saved, the window
 // sized by them (no fixed snapshot size).
 var firstOpen = args.Contains("--first-open");
@@ -1760,6 +1760,19 @@ if (args.Contains("--mrpack"))
 }
 
 // `--sidebar`: dragging the sidebar's edge wider and narrower (clamped), remembered; double-click resets it.
+// `--settings-discover`: Settings › Discover, with the recommendations that moved into it.
+if (args.Contains("--settings-discover"))
+{
+    vm.OpenSettings();
+    Pump(800);
+    var discoverSettings = (SettingsViewModel)services.Dialogs.Current!;
+    discoverSettings.SelectedSection = discoverSettings.Sections.First(s => s.Title == "Discover");
+    Shot("settings-discover", 800);
+    Console.WriteLine("sections: " + string.Join(", ", discoverSettings.Sections.Select(s => s.Title)));
+    window.Close();
+    return 0;
+}
+
 // `--hidden`: Settings › Game › Hidden features: a wrong code, then 614173 unlocking the minecraft2shell pack check, packs
 // checked (a normal font, a broken one, none), and the one-time notice after the update. `--hidden <folder>` checks the
 // .zip/.mrpack files in that folder.
@@ -4856,6 +4869,70 @@ if (args.Contains("--discord"))
     Step("turned off");
     services.Settings.Current.Discord = new DiscordPresenceSettings();
     services.Settings.Save();
+    return 0;
+}
+
+// `--first-instance`: the tour's "Make your first instance" step: the choices, made (there in the Modal beside it),
+// the sign-in step naming it, and the tour ending with it in the real library.
+if (args.Contains("--first-instance"))
+{
+    services.Settings.Current.ReduceMotion = false;
+    vm.ReduceMotion = false;
+    Modal.UI.Controls.Motion.IsEnabled = true;
+    window.Activate();
+    var tour = vm.Onboarding!;
+    Pump(1500);
+    tour.Index = 3;
+    Shot("first-1-choices", 1600);
+    tour.FirstName = "Diamond Hunters";
+    tour.SelectedPlayStyle = "With mods";
+    Shot("first-1b-default-icon", 400);
+    {
+        var png = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Modal", "Assets", "performized-icon.png"));
+        typeof(OnboardingViewModel).GetField("_firstPicture", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(tour, ((byte[], string)?)(png, ".png"));
+        using var ms = new MemoryStream(png);
+        tour.FirstPicturePreview = Avalonia.Media.Imaging.Bitmap.DecodeToWidth(ms, 96);
+        tour.SelectedIconStyle = "Custom";
+    }
+    Shot("first-2-picked", 600);
+    tour.CreateFirstCommand.Execute(null);
+    var until = DateTime.Now.AddSeconds(20);
+    while (tour.IsCreatingFirst || (!tour.HasFirst && tour.FirstError is null && DateTime.Now < until)) Pump(200);
+    Console.WriteLine($"made: {tour.First}; error: {tour.FirstError}");
+    Shot("first-3-made", 1600);
+    Console.WriteLine($"demo library: {string.Join(", ", tour.Demo!.Library.Items.Select(i => i.Name))}");
+    tour.NextCommand.Execute(null);
+    Shot("first-4-sign-in", 1600);
+    Console.WriteLine($"sign-in text: {tour.SignInText}; steps [{string.Join(" ", tour.Marks.Select(d => d.IsCurrent ? $"[{d.Name}]" : d.IsDone ? d.Name + "✓" : d.Name))}]");
+    window.Height = 560;
+    tour.Index = 3;
+    tour.ChangeFirstCommand.Execute(null);
+    Shot("first-4b-short-window", 1600);
+    window.Height = 780;
+    tour.CreateFirstCommand.Execute(null);
+    until = DateTime.Now.AddSeconds(20);
+    while (tour.IsCreatingFirst || (!tour.HasFirst && DateTime.Now < until)) Pump(200);
+    tour.Index = 4;
+    var before = vm.Library.Items.Count;
+    tour.SkipCommand.Execute(null);
+    Pump(1500);
+    var mine = vm.Library.Items.FirstOrDefault(i => i.Name == "Diamond Hunters");
+    Console.WriteLine($"after the tour: library {before} → {vm.Library.Items.Count}; made: {mine?.Name} {mine?.LoaderName} {mine?.GameVersion} icon {mine?.Icon}");
+    Shot("first-5-after", 900);
+    // The sidebar's "Check for updates": as usual, then blue with a newer Modal out
+    vm.OpenHome();
+    Shot("updates-1-none", 900);
+    Console.WriteLine($"update button: available {vm.Update.IsUpdateAvailable}, tip \"{vm.Update.UpdateTip}\"");
+    vm.Update.PackageUpdate = "1.2.6";
+    Shot("updates-2-available", 900);
+    Console.WriteLine($"update button: available {vm.Update.IsUpdateAvailable}, tip \"{vm.Update.UpdateTip}\"");
+    vm.Update.PackageUpdate = null;
+    vm.SidebarWidth = MainWindowViewModel.CompactSidebarWidth;
+    vm.Update.PackageUpdate = "1.2.6";
+    Shot("updates-3-compact", 900);
+    vm.Update.PackageUpdate = null;
+    if (mine is not null) { services.InstanceStore.Remove(mine); services.Instances.Delete(mine.Model); }
+    window.Close();
     return 0;
 }
 

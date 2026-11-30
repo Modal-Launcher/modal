@@ -517,3 +517,31 @@ Add mod	Přidat mod
 Only allow mods you trust.	Povol jen mody, kterým věříš.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} uvádí soubor bez kontrolního součtu ({1}), takže ho nejde bezpečně nainstalovat.
 "{0}" isn't a usable world name.	„{0}“ není použitelný název světa.
+Make your first instance	Vytvoř svou první instanci
+Name it and pick how you'll play. Nothing downloads until you press Play.	Pojmenuj ji a vyber, jak budeš hrát. Nic se nestáhne, dokud nestiskneš Hrát.
+With mods	S mody
+How you'll play	Jak budeš hrát
+Survival	Přežití
+{0} is in your library	{0} je ve tvé knihovně
+It's open beside this: have a look round.	Je otevřená vedle: klidně se rozhlédni.
+Create	Vytvořit
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Použij účet Microsoft, který vlastní Java Edition, a {0} bude připravená ke hraní.
+Open {0}	Otevřít {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Nepodařilo se spojit s Mojangem a najít nejnovější verzi. Zkontroluj připojení k internetu, nebo ji vytvoř později.
+Couldn't make it: {0}	Nepodařilo se ji vytvořit: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric pro Minecraft {0} zatím nevyšel.
+Your instance	Tvoje instance
+Default	Výchozí
+Custom	Vlastní
+Choose another picture	Vybrat jiný obrázek
+Choose a picture for its icon	Vyber obrázek pro ikonu
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Ten obrázek nejde použít. Vyber obrázek PNG, JPEG, WebP, GIF nebo BMP.
+Check for updates	Zkontrolovat aktualizace
+Modal is up to date	Modal je aktuální
+You're on version {0}.	Máš verzi {0}.
+Couldn't check for updates	Nepodařilo se zkontrolovat aktualizace
+Modal {0} is ready: restart to install it	Modal {0} je připravený: restartuj ho a nainstaluje se
+Updating to Modal {0}	Aktualizace na Modal {0}
+Modal {0} is out	Vyšel Modal {0}
+Results, and picks on Home	Výsledky a tipy na Domů
+Recommendations	Doporučení

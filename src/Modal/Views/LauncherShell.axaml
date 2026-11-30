@@ -169,6 +169,15 @@
               </StackPanel>
             </Button>
 
+            <!-- Check for updates: like Settings, and in Modal's blue while a newer Modal is waiting -->
+            <Button Classes="nav navtip" Classes.update="{Binding Update.IsUpdateAvailable}" Command="{Binding CheckForUpdatesCommand}"
+                    ToolTip.Tip="{Binding Update.UpdateTip}">
+              <StackPanel Classes="navitem" Orientation="Horizontal" Spacing="16">
+                <ui:LucideIcon Kind="RefreshCw" />
+                <TextBlock Classes="full-only" Text="Check for updates" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
             <Border Classes="divider" Margin="4,4" />
 
             <!-- Account chip: opens the account menu upwards -->

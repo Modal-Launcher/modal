@@ -517,3 +517,31 @@ Add mod	Добави мод
 Only allow mods you trust.	Позволявай само модове, на които имаш доверие.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} съдържа файл без контролна сума ({1}), затова не може да се инсталира безопасно.
 "{0}" isn't a usable world name.	„{0}“ не е използваемо име на свят.
+Make your first instance	Създай първата си инстанция
+Name it and pick how you'll play. Nothing downloads until you press Play.	Дай ѝ име и избери как ще играеш. Нищо не се изтегля, докато не натиснеш Играй.
+With mods	С модове
+How you'll play	Как ще играеш
+Survival	Оцеляване
+{0} is in your library	{0} е в библиотеката ти
+It's open beside this: have a look round.	Отворена е тук отстрани: разгледай я.
+Create	Създай
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Използвай акаунта в Microsoft, който притежава Java Edition, и {0} е готова за игра.
+Open {0}	Отвори {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Не успяхме да се свържем с Mojang, за да намерим най-новата версия. Провери връзката с интернет или създай такава по-късно.
+Couldn't make it: {0}	Не можа да се създаде: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric още не е излязъл за Minecraft {0}.
+Your instance	Твоята инстанция
+Default	По подразбиране
+Custom	Собствена
+Choose another picture	Избери друга снимка
+Choose a picture for its icon	Избери снимка за иконата
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Тази снимка не можа да се използва. Избери изображение PNG, JPEG, WebP, GIF или BMP.
+Check for updates	Провери за актуализации
+Modal is up to date	Modal е актуален
+You're on version {0}.	Използваш версия {0}.
+Couldn't check for updates	Не можа да се провери за актуализации
+Modal {0} is ready: restart to install it	Modal {0} е готов: рестартирай, за да се инсталира
+Updating to Modal {0}	Актуализиране до Modal {0}
+Modal {0} is out	Излезе Modal {0}
+Results, and picks on Home	Резултати и предложения на началната страница
+Recommendations	Препоръки

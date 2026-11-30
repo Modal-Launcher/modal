@@ -120,6 +120,21 @@ public partial class App : Application
                 // A release marked critical locks Modal until it's in (looked for at every start, and every 2 hours).
                 CriticalUpdate.Start(services);
 
+                // Mojang's version and Java lists, fetched while the player is still looking around: the first Play
+                // after opening Modal doesn't wait on them.
+                if (!services.IsDemo)
+                    window.Opened += (_, _) => DispatcherTimer.RunOnce(() => _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await Task.WhenAll(services.Manifest.GetAsync(), services.Java.WarmUpAsync());
+                        }
+                        catch
+                        {
+                            // the first start asks again
+                        }
+                    }), TimeSpan.FromSeconds(2));
+
                 // A link handed over while we're closing must be shown now, not queued on a dispatcher that's about
                 // to stop: stop accepting new ones and run what's already queued before the window goes away.
                 desktop.ShutdownRequested += (_, _) =>

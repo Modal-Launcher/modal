@@ -517,3 +517,31 @@ Add mod	Mod hozzáadása
 Only allow mods you trust.	Csak olyan modokat engedélyezz, amelyekben megbízol.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} egy ellenőrzőösszeg nélküli fájlt tartalmaz ({1}), ezért nem telepíthető biztonságosan.
 "{0}" isn't a usable world name.	A(z) „{0}” nem használható világnév.
+Make your first instance	Hozd létre az első példányod
+Name it and pick how you'll play. Nothing downloads until you press Play.	Adj neki nevet, és válaszd ki, hogyan játszol. Semmi nem töltődik le, amíg meg nem nyomod a Játék gombot.
+With mods	Modokkal
+How you'll play	Hogyan játszol
+Survival	Túlélő
+{0} is in your library	{0} a könyvtáradban van
+It's open beside this: have a look round.	Itt mellette nyitva van: nézz körül nyugodtan.
+Create	Létrehozás
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Használd azt a Microsoft-fiókot, amelyhez a Java Edition tartozik, és {0} máris játszható.
+Open {0}	{0} megnyitása
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Nem sikerült elérni a Mojangot a legújabb verzió megkereséséhez. Ellenőrizd az internetkapcsolatot, vagy hozz létre egyet később.
+Couldn't make it: {0}	Nem sikerült létrehozni: {0}
+Fabric isn't out for Minecraft {0} yet.	A Fabric még nem jelent meg a Minecraft {0} verzióhoz.
+Your instance	A példányod
+Default	Alapértelmezett
+Custom	Egyéni
+Choose another picture	Másik kép választása
+Choose a picture for its icon	Válassz képet az ikonhoz
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Ezt a képet nem lehetett használni. Válassz PNG-, JPEG-, WebP-, GIF- vagy BMP-képet.
+Check for updates	Frissítések keresése
+Modal is up to date	A Modal naprakész
+You're on version {0}.	A(z) {0} verziót használod.
+Couldn't check for updates	Nem sikerült frissítéseket keresni
+Modal {0} is ready: restart to install it	A Modal {0} kész: indítsd újra a telepítéshez
+Updating to Modal {0}	Frissítés a Modal {0} verzióra
+Modal {0} is out	Megjelent a Modal {0}
+Results, and picks on Home	Találatok és ajánlatok a Kezdőlapon
+Recommendations	Ajánlások

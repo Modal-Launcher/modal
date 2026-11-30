@@ -519,3 +519,31 @@ Add mod	Lägg till mod
 Only allow mods you trust.	Tillåt bara moddar du litar på.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} anger en fil utan kontrollsumma ({1}), så den kan inte installeras säkert.
 "{0}" isn't a usable world name.	”{0}” är inte ett användbart världsnamn.
+Make your first instance	Skapa din första instans
+Name it and pick how you'll play. Nothing downloads until you press Play.	Ge den ett namn och välj hur du spelar. Inget laddas ner förrän du trycker på Spela.
+With mods	Med moddar
+How you'll play	Hur du spelar
+Survival	Överlevnad
+{0} is in your library	{0} finns i ditt bibliotek
+It's open beside this: have a look round.	Den är öppen här bredvid: titta runt.
+Create	Skapa
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Använd Microsoft-kontot som äger Java Edition, så är {0} redo att spela.
+Open {0}	Öppna {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Kunde inte nå Mojang för att hitta den senaste versionen. Kontrollera din internetanslutning eller skapa en senare.
+Couldn't make it: {0}	Kunde inte skapa den: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric finns inte för Minecraft {0} än.
+Your instance	Din instans
+Default	Standard
+Custom	Egen
+Choose another picture	Välj en annan bild
+Choose a picture for its icon	Välj en bild till ikonen
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Kunde inte använda den bilden. Välj en PNG-, JPEG-, WebP-, GIF- eller BMP-bild.
+Check for updates	Sök efter uppdateringar
+Modal is up to date	Modal är uppdaterat
+You're on version {0}.	Du har version {0}.
+Couldn't check for updates	Kunde inte söka efter uppdateringar
+Modal {0} is ready: restart to install it	Modal {0} är redo: starta om för att installera
+Updating to Modal {0}	Uppdaterar till Modal {0}
+Modal {0} is out	Modal {0} har släppts
+Results, and picks on Home	Resultat och förslag på Hem
+Recommendations	Rekommendationer

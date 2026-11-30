@@ -1125,3 +1125,30 @@ Add mod	Adicionar mod
 Only allow mods you trust.	Só permita mods em que você confia.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} lista um arquivo sem checksum ({1}), então não pode ser instalado com segurança.
 "{0}" isn't a usable world name.	"{0}" não é um nome de mundo utilizável.
+Make your first instance	Crie sua primeira instância
+Name it and pick how you'll play. Nothing downloads until you press Play.	Dê um nome e escolha como você vai jogar. Nada é baixado até você apertar Jogar.
+With mods	Com mods
+How you'll play	Como você vai jogar
+Survival	Sobrevivência
+{0} is in your library	{0} está na sua biblioteca
+It's open beside this: have a look round.	Ela está aberta aqui ao lado: dê uma olhada.
+Create	Criar
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Use a conta Microsoft que tem o Java Edition, e {0} estará pronta para jogar.
+Open {0}	Abrir {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Não foi possível falar com a Mojang para achar a versão mais recente. Confira sua conexão com a internet ou crie uma depois.
+Couldn't make it: {0}	Não foi possível criar: {0}
+Fabric isn't out for Minecraft {0} yet.	O Fabric ainda não saiu para o Minecraft {0}.
+Your instance	Sua instância
+Default	Padrão
+Custom	Personalizado
+Choose another picture	Escolher outra imagem
+Choose a picture for its icon	Escolha uma imagem para o ícone
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Não foi possível usar essa imagem. Escolha uma imagem PNG, JPEG, WebP, GIF ou BMP.
+Check for updates	Procurar atualizações
+Modal is up to date	O Modal está atualizado
+You're on version {0}.	Você está na versão {0}.
+Couldn't check for updates	Não foi possível procurar atualizações
+Modal {0} is ready: restart to install it	O Modal {0} está pronto: reinicie para instalar
+Updating to Modal {0}	Atualizando para o Modal {0}
+Modal {0} is out	Saiu o Modal {0}
+Results, and picks on Home	Resultados e sugestões no Início

@@ -1126,3 +1126,30 @@ Add mod	Mod hinzufügen
 Only allow mods you trust.	Erlaube nur Mods, denen du vertraust.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} enthält eine Datei ohne Prüfsumme ({1}) und kann deshalb nicht sicher installiert werden.
 "{0}" isn't a usable world name.	„{0}“ ist kein brauchbarer Weltname.
+Make your first instance	Erstelle deine erste Instanz
+Name it and pick how you'll play. Nothing downloads until you press Play.	Gib ihr einen Namen und wähle, wie du spielst. Heruntergeladen wird erst, wenn du auf Spielen drückst.
+With mods	Mit Mods
+How you'll play	Wie du spielst
+Survival	Überleben
+{0} is in your library	{0} ist in deiner Bibliothek
+It's open beside this: have a look round.	Sie ist daneben geöffnet: Sieh dich ruhig um.
+Create	Erstellen
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Nutze das Microsoft-Konto, dem Java Edition gehört, und {0} ist startklar.
+Open {0}	{0} öffnen
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Mojang war nicht erreichbar, um die neueste Version zu finden. Prüfe deine Internetverbindung oder erstelle später eine.
+Couldn't make it: {0}	Konnte sie nicht erstellen: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric gibt es für Minecraft {0} noch nicht.
+Your instance	Deine Instanz
+Default	Standard
+Custom	Eigenes
+Choose another picture	Anderes Bild wählen
+Choose a picture for its icon	Wähle ein Bild für das Symbol
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Dieses Bild ließ sich nicht verwenden. Wähle ein PNG-, JPEG-, WebP-, GIF- oder BMP-Bild.
+Check for updates	Nach Updates suchen
+Modal is up to date	Modal ist aktuell
+You're on version {0}.	Du hast Version {0}.
+Couldn't check for updates	Konnte nicht nach Updates suchen
+Modal {0} is ready: restart to install it	Modal {0} ist bereit: Starte neu, um es zu installieren
+Updating to Modal {0}	Update auf Modal {0}
+Modal {0} is out	Modal {0} ist da
+Results, and picks on Home	Ergebnisse und Vorschläge auf der Startseite

@@ -517,3 +517,31 @@ Add mod	Dodaj mod
 Only allow mods you trust.	Dovoli le mode, ki jim zaupaš.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} navaja datoteko brez kontrolne vsote ({1}), zato je ni mogoče varno namestiti.
 "{0}" isn't a usable world name.	»{0}« ni uporabno ime sveta.
+Make your first instance	Ustvari svojo prvo instanco
+Name it and pick how you'll play. Nothing downloads until you press Play.	Poimenuj jo in izberi, kako boš igral. Nič se ne prenese, dokler ne pritisneš Igraj.
+With mods	Z modi
+How you'll play	Kako boš igral
+Survival	Preživetje
+{0} is in your library	{0} je v tvoji knjižnici
+It's open beside this: have a look round.	Odprta je tukaj zraven: kar razglej se.
+Create	Ustvari
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Uporabi Microsoftov račun, ki ima Java Edition, in {0} bo pripravljena za igranje.
+Open {0}	Odpri {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Ni bilo mogoče doseči Mojanga za iskanje najnovejše različice. Preveri internetno povezavo ali jo ustvari pozneje.
+Couldn't make it: {0}	Ni je bilo mogoče ustvariti: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric za Minecraft {0} še ni izšel.
+Your instance	Tvoja instanca
+Default	Privzeta
+Custom	Lastna
+Choose another picture	Izberi drugo sliko
+Choose a picture for its icon	Izberi sliko za ikono
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Te slike ni bilo mogoče uporabiti. Izberi sliko PNG, JPEG, WebP, GIF ali BMP.
+Check for updates	Preveri posodobitve
+Modal is up to date	Modal je posodobljen
+You're on version {0}.	Imaš različico {0}.
+Couldn't check for updates	Posodobitev ni bilo mogoče preveriti
+Modal {0} is ready: restart to install it	Modal {0} je pripravljen: znova zaženi, da se namesti
+Updating to Modal {0}	Posodabljanje na Modal {0}
+Modal {0} is out	Izšel je Modal {0}
+Results, and picks on Home	Rezultati in predlogi na Domov
+Recommendations	Priporočila

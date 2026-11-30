@@ -103,13 +103,34 @@ public sealed class GameFiles
     /// <summary>Extracts legacy native libraries into <paramref name="nativesDir"/> (cleaned first).</summary>
     public static void ExtractNatives(IEnumerable<ResolvedLibrary> libraries, string nativesDir)
     {
+        // Already there from the same jars: nothing to do (a start no longer unpacks them all again).
+        var natives = libraries.Where(l => l.IsNatives && File.Exists(l.Path)).ToList();
+        var stamp = string.Join("\n", natives.Select(l => $"{l.Path}|{new FileInfo(l.Path).Length}|{string.Join(",", l.Extract?.Exclude ?? new List<string>())}"));
+        var stampFile = Path.Combine(nativesDir, ".modal-natives");
+        try
+        {
+            if (File.Exists(stampFile))
+            {
+                var lines = File.ReadAllText(stampFile).Split("\n--\n");
+                if (lines.Length == 2 && lines[0] == stamp
+                    && lines[1].Split('\n', StringSplitOptions.RemoveEmptyEntries).All(name => File.Exists(Path.Combine(nativesDir, name))))
+                    return;
+            }
+        }
+        catch (IOException)
+        {
+            // unpacked again below
+        }
+
         if (Directory.Exists(nativesDir))
         {
             try { Directory.Delete(nativesDir, recursive: true); } catch { /* files may be locked by a running game */ }
         }
         Directory.CreateDirectory(nativesDir);
 
-        foreach (var lib in libraries.Where(l => l.IsNatives && File.Exists(l.Path)))
+        var extracted = new List<string>();
+        var complete = true;
+        foreach (var lib in natives)
         {
             using var zip = ZipFile.OpenRead(lib.Path);
             var excludes = lib.Extract?.Exclude ?? new List<string> { "META-INF/" };
@@ -121,9 +142,20 @@ public sealed class GameFiles
                 var target = Path.GetFullPath(Path.Combine(nativesDir, entry.FullName));
                 if (!Security.SafePaths.IsInside(target, nativesDir)) continue; // zip-slip guard
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                try { entry.ExtractToFile(target, overwrite: true); } catch (IOException) { /* in use */ }
+                try
+                {
+                    entry.ExtractToFile(target, overwrite: true);
+                    extracted.Add(Path.GetRelativePath(nativesDir, target));
+                }
+                catch (IOException)
+                {
+                    complete = false; // in use by a running game
+                }
             }
         }
+        if (!complete) return;
+        try { File.WriteAllText(stampFile, stamp + "\n--\n" + string.Join("\n", extracted)); }
+        catch (IOException) { /* unpacked again next time */ }
     }
 
     /// <summary>Downloads the asset index and every asset object, then lays out legacy asset folders.</summary>

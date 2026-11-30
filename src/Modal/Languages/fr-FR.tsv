@@ -1126,3 +1126,30 @@ Add mod	Ajouter le mod
 Only allow mods you trust.	N'autorise que des mods en lesquels tu as confiance.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} contient un fichier sans somme de contrôle ({1}), il ne peut donc pas être installé en toute sécurité.
 "{0}" isn't a usable world name.	« {0} » n'est pas un nom de monde utilisable.
+Make your first instance	Crée ta première instance
+Name it and pick how you'll play. Nothing downloads until you press Play.	Donne-lui un nom et choisis comment tu joues. Rien n'est téléchargé avant que tu appuies sur Jouer.
+With mods	Avec des mods
+How you'll play	Comment tu joues
+Survival	Survie
+{0} is in your library	{0} est dans ta bibliothèque
+It's open beside this: have a look round.	Elle est ouverte à côté : jette un œil.
+Create	Créer
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Utilise le compte Microsoft qui possède Java Edition, et {0} sera prête à jouer.
+Open {0}	Ouvrir {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Impossible de joindre Mojang pour trouver la dernière version. Vérifie ta connexion Internet, ou crée-en une plus tard.
+Couldn't make it: {0}	Impossible de la créer : {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric n'est pas encore sorti pour Minecraft {0}.
+Your instance	Ton instance
+Default	Par défaut
+Custom	Personnalisée
+Choose another picture	Choisir une autre image
+Choose a picture for its icon	Choisis une image pour son icône
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Impossible d'utiliser cette image. Choisis une image PNG, JPEG, WebP, GIF ou BMP.
+Check for updates	Rechercher des mises à jour
+Modal is up to date	Modal est à jour
+You're on version {0}.	Tu as la version {0}.
+Couldn't check for updates	Impossible de rechercher des mises à jour
+Modal {0} is ready: restart to install it	Modal {0} est prêt : redémarre pour l'installer
+Updating to Modal {0}	Mise à jour vers Modal {0}
+Modal {0} is out	Modal {0} est sorti
+Results, and picks on Home	Résultats et suggestions sur l'accueil

@@ -153,6 +153,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
                 case OnboardingNext.Modpacks:
                     OpenDiscover(type: Core.Mods.ContentType.Modpack);
                     break;
+                case OnboardingNext.FirstInstance when tour.FirstMade is { } first:
+                    OpenInstance(first);
+                    break;
                 case OnboardingNext.NewInstance:
                     if (!ReferenceEquals(CurrentPage, Home)) OpenHome();
                     DispatcherTimer.RunOnce(() => Home.NewInstanceCommand.Execute(null), TimeSpan.FromMilliseconds(450));
@@ -235,6 +238,61 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
 
     /// <summary>Modal updating itself: the card at the bottom of the sidebar, and "Updating Modal" as it restarts.</summary>
     public UpdateStatus Update => UpdateStatus.Current;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CheckForUpdatesCommand))]
+    private bool _isCheckingForUpdates;
+
+    /// <summary>
+    /// "Check for updates" in the sidebar (blue while there's one). A downloaded one: restart to put it in. Otherwise
+    /// it looks now, and says when Modal is up to date. A copy its package manager updates opens the release page.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanCheckForUpdates))]
+    private async Task CheckForUpdatesAsync()
+    {
+        if (_services.IsDemo)
+        {
+            _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
+            return;
+        }
+        if (Update.IsReady)
+        {
+            Update.RestartNowCommand.Execute(null);
+            return;
+        }
+        if (Update.IsDownloading || Update.IsInstalling) return; // the card shows how it's going
+
+        IsCheckingForUpdates = true;
+        try
+        {
+            if (Updater.Current is { } updater)
+            {
+                switch (await updater.CheckAsync())
+                {
+                    case UpdateCheck.UpToDate:
+                        _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
+                        break;
+                    case UpdateCheck.Failed:
+                        _services.Toasts.Error("Couldn't check for updates", "Check your internet connection and try again.");
+                        break;
+                    // Found: the card at the bottom of the sidebar takes it from here.
+                }
+                return;
+            }
+
+            var newer = Update.PackageUpdate ?? await Updater.LookForPackageUpdateAsync();
+            if (newer is not null)
+                Platform.OpenUrl($"{Updater.RepositoryUrl}/releases/tag/v{newer}");
+            else
+                _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
+        }
+        finally
+        {
+            IsCheckingForUpdates = false;
+        }
+    }
+
+    private bool CanCheckForUpdates() => !IsCheckingForUpdates;
 
     public ObservableCollection<ToastViewModel> Toasts => _services.Toasts.Items;
 

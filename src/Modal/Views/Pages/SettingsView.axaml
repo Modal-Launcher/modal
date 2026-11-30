@@ -930,10 +930,10 @@
               </StackPanel>
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding TrimDescriptionBadges}" />
             </Grid>
-          </StackPanel>
 
-          <!-- Recommendations -->
-          <StackPanel Spacing="16" IsVisible="{Binding IsRecommendations}">
+            <!-- Recommendations: the picks on Home, which come from the same search -->
+            <Border Classes="divider" />
+            <TextBlock Text="Recommendations" Classes="overline" />
             <Grid Classes="setting" ColumnDefinitions="*,Auto">
               <StackPanel Spacing="4" VerticalAlignment="Center">
                 <TextBlock controls:Spell.Text="Personalized picks" FontWeight="SemiBold" />

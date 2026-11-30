@@ -19,10 +19,28 @@ public sealed class JavaRuntimeService
 
     private readonly ModalPaths _paths;
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private string? _index;
+    private DateTime _indexFetchedAt;
 
     public JavaRuntimeService(ModalPaths paths)
     {
         _paths = paths;
+    }
+
+    /// <summary>Fetches Mojang's list of Java runtimes ahead of time, so the next start doesn't wait on it.</summary>
+    public async Task WarmUpAsync(CancellationToken ct = default)
+    {
+        await _lock.WaitAsync(ct);
+        try
+        {
+            if (_index is not null && DateTime.UtcNow - _indexFetchedAt < TimeSpan.FromMinutes(15)) return;
+            _index = await ModalHttp.GetStringAsync(RuntimeIndexUrl, ct);
+            _indexFetchedAt = DateTime.UtcNow;
+        }
+        finally
+        {
+            _lock.Release();
+        }
     }
 
     /// <summary>Component used when a version file doesn't name one (very old versions): Java 8.</summary>
@@ -44,7 +62,13 @@ public sealed class JavaRuntimeService
             JsonNode? index = null;
             try
             {
-                index = JsonNode.Parse(await ModalHttp.GetStringAsync(RuntimeIndexUrl, ct));
+                // Asked again at most every 15 minutes (like the version list): a second start soon after doesn't wait on it.
+                if (_index is null || DateTime.UtcNow - _indexFetchedAt > TimeSpan.FromMinutes(15) || DateTime.UtcNow < _indexFetchedAt)
+                {
+                    _index = await ModalHttp.GetStringAsync(RuntimeIndexUrl, ct);
+                    _indexFetchedAt = DateTime.UtcNow;
+                }
+                index = JsonNode.Parse(_index);
             }
             catch (Exception) when (!ct.IsCancellationRequested && File.Exists(executable))
             {

@@ -517,3 +517,31 @@ Add mod	Pridať mod
 Only allow mods you trust.	Povoľ len mody, ktorým veríš.
 {0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} uvádza súbor bez kontrolného súčtu ({1}), takže ho nemožno bezpečne nainštalovať.
 "{0}" isn't a usable world name.	„{0}“ nie je použiteľný názov sveta.
+Make your first instance	Vytvor si prvú inštanciu
+Name it and pick how you'll play. Nothing downloads until you press Play.	Pomenuj ju a vyber, ako budeš hrať. Nič sa nestiahne, kým nestlačíš Hrať.
+With mods	S modmi
+How you'll play	Ako budeš hrať
+Survival	Prežitie
+{0} is in your library	{0} je v tvojej knižnici
+It's open beside this: have a look round.	Je otvorená vedľa: pokojne sa porozhliadni.
+Create	Vytvoriť
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Použi účet Microsoft, ktorý vlastní Java Edition, a {0} bude pripravená na hranie.
+Open {0}	Otvoriť {0}
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Nepodarilo sa spojiť s Mojangom a nájsť najnovšiu verziu. Skontroluj pripojenie na internet alebo ju vytvor neskôr.
+Couldn't make it: {0}	Nepodarilo sa ju vytvoriť: {0}
+Fabric isn't out for Minecraft {0} yet.	Fabric pre Minecraft {0} zatiaľ nevyšiel.
+Your instance	Tvoja inštancia
+Default	Predvolená
+Custom	Vlastná
+Choose another picture	Vybrať iný obrázok
+Choose a picture for its icon	Vyber obrázok pre ikonu
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Ten obrázok sa nedá použiť. Vyber obrázok PNG, JPEG, WebP, GIF alebo BMP.
+Check for updates	Skontrolovať aktualizácie
+Modal is up to date	Modal je aktuálny
+You're on version {0}.	Máš verziu {0}.
+Couldn't check for updates	Nepodarilo sa skontrolovať aktualizácie
+Modal {0} is ready: restart to install it	Modal {0} je pripravený: reštartuj ho a nainštaluje sa
+Updating to Modal {0}	Aktualizácia na Modal {0}
+Modal {0} is out	Vyšiel Modal {0}
+Results, and picks on Home	Výsledky a tipy na Domov
+Recommendations	Odporúčania
