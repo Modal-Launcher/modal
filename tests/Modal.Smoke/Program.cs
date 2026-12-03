@@ -335,7 +335,12 @@ if (loader != LoaderType.Vanilla && loaderVersion is null)
 
 var instance = instances.Create($"smoke-{mc}-{loader}", mc, loader, loaderVersion);
 Console.WriteLine($"Instance {instance.Id}: {mc} {loader} {loaderVersion}");
-var defaults = new LaunchDefaults { MemoryMb = 3072, ClientId = Guid.NewGuid().ToString("N") };
+// MODAL_SMOKE_SANDBOX: the modal-sandbox helper to start the game through (Settings › Game › Sandbox the game).
+var defaults = new LaunchDefaults
+{
+    MemoryMb = 3072, ClientId = Guid.NewGuid().ToString("N"),
+    SandboxHelper = Environment.GetEnvironmentVariable("MODAL_SMOKE_SANDBOX") is { Length: > 0 } helper ? helper : null,
+};
 
 try
 {

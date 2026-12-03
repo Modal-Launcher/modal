@@ -546,3 +546,5 @@ Modal {0} is out	Vyšiel Modal {0}
 Results, and picks on Home	Výsledky a tipy na Domov
 Recommendations	Odporúčania
 For safety, updates install once they've been out for a day.	Z bezpečnostných dôvodov sa aktualizácie inštalujú až deň po vydaní.
+Sandbox the game	Hra v sandboxe
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Módy môžu meniť iba svoju inštanciu a nemôžu čítať vaše ostatné súbory ani prihlásenie. Niektoré módy, ktoré používajú súbory inde, nemusia fungovať.

@@ -1154,3 +1154,5 @@ Updating to Modal {0}	Update auf Modal {0}
 Modal {0} is out	Modal {0} ist da
 Results, and picks on Home	Ergebnisse und Vorschläge auf der Startseite
 For safety, updates install once they've been out for a day.	Aus Sicherheitsgründen werden Updates erst einen Tag nach ihrer Veröffentlichung installiert.
+Sandbox the game	Spiel in einer Sandbox ausführen
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Mods können nur ihre Instanz ändern und weder deine anderen Dateien noch deine Anmeldung lesen. Einige Mods, die Dateien an anderen Orten nutzen, funktionieren dann eventuell nicht.

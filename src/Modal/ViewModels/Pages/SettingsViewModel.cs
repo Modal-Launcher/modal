@@ -394,6 +394,10 @@ public sealed partial class SettingsViewModel : DialogViewModel
     [ObservableProperty] private decimal? _windowWidth;
     [ObservableProperty] private decimal? _windowHeight;
     [ObservableProperty] private bool _minimizeOnLaunch;
+    [ObservableProperty] private bool _sandboxGames;
+
+    /// <summary>This build has the sandbox helper (a build from source may not).</summary>
+    public bool SandboxAvailable { get; } = Modal.Core.Launch.GameSandbox.FindHelper() is not null;
     [ObservableProperty] private bool _showSnapshots;
 
     public double MaxMemoryMb => Math.Max(2048, OsInfo.TotalMemoryMb - 1024);
@@ -431,6 +435,13 @@ public sealed partial class SettingsViewModel : DialogViewModel
         if (_loading) return;
         S.WindowWidth = UseCustomResolution ? (int?)WindowWidth : null;
         S.WindowHeight = UseCustomResolution ? (int?)WindowHeight : null;
+        Save();
+    }
+
+    partial void OnSandboxGamesChanged(bool value)
+    {
+        if (_loading) return;
+        S.SandboxGames = value;
         Save();
     }
 
@@ -606,6 +617,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         WindowWidth = S.WindowWidth ?? 1280;
         WindowHeight = S.WindowHeight ?? 720;
         MinimizeOnLaunch = S.MinimizeOnLaunch;
+        SandboxGames = S.SandboxGames;
         ShowSnapshots = S.ShowSnapshots;
         LoadDiscord();
         FilterLanguages();

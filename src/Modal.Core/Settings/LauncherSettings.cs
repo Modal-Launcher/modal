@@ -66,6 +66,9 @@ public sealed class LauncherSettings
     /// <summary>Minimize Modal while the game runs and restore it when the game closes.</summary>
     public bool MinimizeOnLaunch { get; set; }
 
+    /// <summary>Run the game in an OS sandbox (Modal.Core.Launch.GameSandbox). Off unless turned on.</summary>
+    public bool SandboxGames { get; set; }
+
     /// <summary>The welcome tour (how Modal works, then signing in) has been seen; it shows once, on the first start.</summary>
     public bool OnboardingDone { get; set; }
 

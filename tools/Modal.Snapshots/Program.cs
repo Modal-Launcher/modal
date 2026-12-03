@@ -502,6 +502,26 @@ if (args.Contains("--theme-fonts"))
     return 0;
 }
 
+// `--settings-game`: Settings › Game, scrolled to "Sandbox the game" (shown when modal-sandbox is next to this tool).
+if (args.Contains("--settings-game"))
+{
+    vm.OpenSettings();
+    Pump(600);
+    var gameSettings = (SettingsViewModel)services.Dialogs.Current!;
+    gameSettings.SelectedSection = gameSettings.Sections.First(s => s.Title == "Game");
+    Pump(600);
+    var sandboxRow = window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == "Sandbox the game");
+    Console.WriteLine($"sandbox toggle: {(sandboxRow is { IsEffectivelyVisible: true } ? "shown" : "not shown")}, on: {gameSettings.SandboxGames}");
+    sandboxRow?.BringIntoView();
+    Shot("settings-game-sandbox", 600);
+    gameSettings.SandboxGames = true;
+    Pump(300);
+    Console.WriteLine($"after turning it on: saved {services.Settings.Current.SandboxGames}, launches through {services.LaunchDefaults.SandboxHelper ?? "Java directly"}");
+    Shot("settings-game-sandbox-on", 600);
+    window.Close();
+    return 0;
+}
+
 // `--skeletons`: Home's "loading more" row at several widths: as many placeholders as cards fit across.
 if (args.Contains("--skeletons"))
 {

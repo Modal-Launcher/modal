@@ -546,3 +546,5 @@ Modal {0} is out	Излезе Modal {0}
 Results, and picks on Home	Резултати и предложения на началната страница
 Recommendations	Препоръки
 For safety, updates install once they've been out for a day.	За безопасност обновленията се инсталират, след като са излезли поне от ден.
+Sandbox the game	Играта в пясъчник
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Модовете могат да променят само своята инстанция и не могат да четат другите ви файлове или вашия вход. Някои модове, които използват файлове другаде, може да не работят.

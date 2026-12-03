@@ -266,6 +266,7 @@ public sealed class AppServices
                 WindowWidth = s.WindowWidth,
                 WindowHeight = s.WindowHeight,
                 ClientId = s.ClientId,
+                SandboxHelper = s.SandboxGames ? Modal.Core.Launch.GameSandbox.FindHelper() : null,
             };
         }
     }

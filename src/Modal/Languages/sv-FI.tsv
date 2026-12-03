@@ -548,3 +548,5 @@ Modal {0} is out	Modal {0} har släppts
 Results, and picks on Home	Resultat och förslag på Hem
 Recommendations	Rekommendationer
 For safety, updates install once they've been out for a day.	Av säkerhetsskäl installeras uppdateringar först ett dygn efter att de släppts.
+Sandbox the game	Kör spelet i en sandlåda
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Moddar kan bara ändra sin instans och kan inte läsa dina andra filer eller din inloggning. Vissa moddar som använder filer på andra ställen kanske inte fungerar.

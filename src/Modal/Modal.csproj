@@ -46,6 +46,31 @@
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
+  <!--
+    The game sandbox (Settings › Game › Sandbox the game; Modal.Core/Launch/GameSandbox.cs): publishing builds
+    native/modal-sandbox with Cargo (it needs Rust and a JDK 17+ for the Java agent its library builds) and puts it,
+    with its licence notices, next to Modal. It's built for the machine doing the build, so a publish for another OS
+    goes without it (with a warning); Modal then hides the setting. -p:ModalSandbox=false skips it.
+  -->
+  <PropertyGroup>
+    <ModalSandboxDir>$(MSBuildThisFileDirectory)..\..\native\modal-sandbox\</ModalSandboxDir>
+    <ModalSandboxExe Condition="'$(OS)' == 'Windows_NT'">modal-sandbox.exe</ModalSandboxExe>
+    <ModalSandboxExe Condition="'$(OS)' != 'Windows_NT'">modal-sandbox</ModalSandboxExe>
+    <_ModalSandboxHostMatches Condition="'$(RuntimeIdentifier)' == ''">true</_ModalSandboxHostMatches>
+    <_ModalSandboxHostMatches Condition="$(RuntimeIdentifier.StartsWith('win')) And $([MSBuild]::IsOSPlatform('Windows'))">true</_ModalSandboxHostMatches>
+    <_ModalSandboxHostMatches Condition="$(RuntimeIdentifier.StartsWith('linux')) And $([MSBuild]::IsOSPlatform('Linux'))">true</_ModalSandboxHostMatches>
+    <_ModalSandboxHostMatches Condition="$(RuntimeIdentifier.StartsWith('osx')) And $([MSBuild]::IsOSPlatform('OSX'))">true</_ModalSandboxHostMatches>
+  </PropertyGroup>
+
+  <Target Name="PublishModalSandbox" AfterTargets="Publish" Condition="'$(ModalSandbox)' != 'false'">
+    <Warning Condition="'$(_ModalSandboxHostMatches)' != 'true'"
+             Text="modal-sandbox is built for this machine's OS, not $(RuntimeIdentifier): this build goes without the game sandbox." />
+    <Exec Condition="'$(_ModalSandboxHostMatches)' == 'true'" Command="cargo build --release --locked" WorkingDirectory="$(ModalSandboxDir)" />
+    <Copy Condition="'$(_ModalSandboxHostMatches)' == 'true'" SourceFiles="$(ModalSandboxDir)target\release\$(ModalSandboxExe)" DestinationFolder="$(PublishDir)" />
+    <Copy Condition="'$(_ModalSandboxHostMatches)' == 'true'" SourceFiles="$(ModalSandboxDir)THIRD-PARTY-NOTICES.txt"
+          DestinationFiles="$(PublishDir)THIRD-PARTY-NOTICES-SANDBOX.txt" />
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\Modal.Core\Modal.Core.csproj" />
     <ProjectReference Include="..\Modal.UI\Modal.UI.csproj" />

@@ -28,11 +28,15 @@ public sealed partial class GameSession
     private readonly object _gate = new();
     private bool _inEvent;
 
-    internal GameSession(Instance instance, Process process, string secret)
+    private readonly string? _input;
+
+    /// <param name="input">A line written to the process as it starts (the sandbox helper's launch); its input is then closed.</param>
+    internal GameSession(Instance instance, Process process, string secret, string? input = null)
     {
         Instance = instance;
         _process = process;
         _secret = secret;
+        _input = input;
     }
 
     public Instance Instance { get; }
@@ -87,6 +91,18 @@ public sealed partial class GameSession
         var startedUtc = DateTime.UtcNow;
         _process.Start();
         StartedAt = DateTime.Now;
+        if (_input is not null)
+        {
+            try
+            {
+                _process.StandardInput.WriteLine(_input);
+                _process.StandardInput.Close();
+            }
+            catch (IOException)
+            {
+                // The helper has already gone; its exit says why.
+            }
+        }
         _process.BeginOutputReadLine();
         _process.BeginErrorReadLine();
         _following = Task.Run(() => FollowLogFileAsync(logFile, startedUtc, _follow.Token));

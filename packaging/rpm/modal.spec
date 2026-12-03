@@ -8,6 +8,7 @@ URL:            https://github.com/Modal-Launcher/modal
 BuildArch:      x86_64
 AutoReqProv:    no
 Requires:       glibc, libstdc++, zlib, openssl-libs, libicu, fontconfig, libX11, libICE, libSM, libXi, libXcursor, libXrandr, libXext
+Recommends:     bubblewrap
 
 # Modal is a .NET single-file bundle: stripping or post-processing it would cut off the bundled app.
 %global debug_package %{nil}

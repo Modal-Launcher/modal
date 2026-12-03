@@ -546,3 +546,5 @@ Modal {0} is out	Izšel je Modal {0}
 Results, and picks on Home	Rezultati in predlogi na Domov
 Recommendations	Priporočila
 For safety, updates install once they've been out for a day.	Zaradi varnosti se posodobitve namestijo šele dan po izidu.
+Sandbox the game	Igra v peskovniku
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Modi lahko spreminjajo samo svojo instanco in ne morejo brati vaših drugih datotek ali prijave. Nekateri modi, ki uporabljajo datoteke drugje, morda ne bodo delovali.

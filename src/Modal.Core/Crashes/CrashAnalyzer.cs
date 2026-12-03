@@ -312,6 +312,15 @@ public static partial class CrashAnalyzer
 
     private static readonly Func<Context, CrashDiagnosis?>[] Rules =
     {
+        // The sandbox couldn't start the game (it says so in its own words; Launch.GameSandbox).
+        c => c.Match(@"\[Modal sandbox\] (.+)") is { Success: true } m
+            ? new CrashDiagnosis("sandbox-failed", CrashCategory.System, "The sandbox couldn't start the game",
+                $"Modal's sandbox couldn't be set up on this computer, so the game didn't start: {m.Groups[1].Value.Trim()}",
+                new CrashFix(CrashFixKind.TurnOffSandbox, "Turn off the sandbox",
+                    "The game will start without the sandbox, as it did before. You can turn it back on in Settings › Game.", Array.Empty<string>()),
+                c.Line(m))
+            : null,
+
         // ---------------- Java and its arguments (the game didn't even start)
 
         // Java 8 told to use options it doesn't know (modern Minecraft with old Java).

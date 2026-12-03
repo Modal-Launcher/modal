@@ -1018,6 +1018,14 @@
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeOnLaunch}" />
             </Grid>
 
+            <Grid Classes="setting" ColumnDefinitions="*,Auto" IsVisible="{Binding SandboxAvailable}">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="Sandbox the game" FontWeight="SemiBold" />
+                <TextBlock Text="Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work." Classes="secondary caption wrap" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding SandboxGames}" />
+            </Grid>
+
             <Grid Classes="setting" ColumnDefinitions="*,Auto">
               <StackPanel Spacing="4" VerticalAlignment="Center">
                 <TextBlock Text="Show snapshots" FontWeight="SemiBold" />

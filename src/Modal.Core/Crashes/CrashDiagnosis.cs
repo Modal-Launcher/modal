@@ -41,6 +41,8 @@ public enum CrashFixKind
     ResetResourcePacks,
     LowerGraphics,
     DisableEarlyWindow,
+    /// <summary>Turn off Settings › Game › Sandbox the game.</summary>
+    TurnOffSandbox,
     OpenUri,
     OpenFolder,
 }

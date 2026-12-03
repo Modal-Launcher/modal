@@ -546,3 +546,5 @@ Modal {0} is out	Megjelent a Modal {0}
 Results, and picks on Home	Találatok és ajánlatok a Kezdőlapon
 Recommendations	Ajánlások
 For safety, updates install once they've been out for a day.	Biztonsági okokból a frissítések csak egy nappal a megjelenésük után települnek.
+Sandbox the game	Játék futtatása elkülönítve
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	A modok csak a saját példányukat módosíthatják, és nem olvashatják a többi fájlodat vagy a bejelentkezésedet. Néhány mod, amely máshol lévő fájlokat használ, nem biztos, hogy működik.

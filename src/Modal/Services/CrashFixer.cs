@@ -40,6 +40,11 @@ public static class CrashFixer
                 Save();
                 return "Custom Java arguments are off for this instance.";
 
+            case CrashFixKind.TurnOffSandbox:
+                services.Settings.Current.SandboxGames = false;
+                services.Settings.Save();
+                return "The sandbox is off; the game starts without it.";
+
             case CrashFixKind.UseBundledJava:
                 config.JavaPath = string.IsNullOrWhiteSpace(services.Settings.Current.JavaPath) ? null : "";
                 Save();
