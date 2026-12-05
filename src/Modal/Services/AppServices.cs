@@ -57,6 +57,7 @@ public sealed class AppServices
 
         Modrinth = new ModrinthClient();
         CurseForge = new CurseForgeClient(() => Settings.CurseForgeApiKey);
+        Downloader.CurseForgeApiKey = () => Settings.CurseForgeApiKey;
         ModInstaller = new ModInstaller(new IModProvider[] { Modrinth, CurseForge });
         ModUpdates = new ModUpdates(Modrinth, CurseForge);
 

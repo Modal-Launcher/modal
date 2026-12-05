@@ -333,6 +333,27 @@ internal static class SecuritySmoke
             }
             Check(refused && !File.Exists(Path.Combine(temp, "dl.jar")), $"download from {url} is refused");
         }
+
+        // The CurseForge key goes only to CurseForge's file servers, over HTTPS.
+        var keyBefore = Downloader.CurseForgeApiKey;
+        Downloader.CurseForgeApiKey = () => " test-key ";
+        try
+        {
+            foreach (var url in new[] { "https://edge.forgecdn.net/files/1/2/a.jar", "https://mediafilez.forgecdn.net/files/1/2/a.jar", "https://forgecdn.net/a.jar" })
+                Check(Downloader.CurseForgeKeyFor(url) == "test-key", $"the CurseForge key is sent to {url}");
+            foreach (var url in new[]
+            {
+                "http://edge.forgecdn.net/files/1/2/a.jar", "https://forgecdn.net.example.com/a.jar", "https://evilforgecdn.net/a.jar",
+                "https://cdn.modrinth.com/data/a.jar", "https://api.curseforge.com/v1/mods", "https://example.com/?u=edge.forgecdn.net",
+            })
+                Check(Downloader.CurseForgeKeyFor(url) is null, $"the CurseForge key isn't sent to {url}");
+            Downloader.CurseForgeApiKey = () => "  ";
+            Check(Downloader.CurseForgeKeyFor("https://edge.forgecdn.net/a.jar") is null, "no key header when no key is set");
+        }
+        finally
+        {
+            Downloader.CurseForgeApiKey = keyBefore;
+        }
     }
 
     private static bool Throws(Action action)
