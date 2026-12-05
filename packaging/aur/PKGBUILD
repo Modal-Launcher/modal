@@ -1,8 +1,8 @@
 # Maintainer: Modal <https://github.com/Modal-Launcher/modal>
 # pkgver, _tag and sha256sums are filled in by .github/workflows/release.yml for each release.
 pkgname=modal-bin
-pkgver=1.4.0_beta
-_tag=v1.4.0-beta
+pkgver=1.4.0_dev.2
+_tag=v1.4.0-dev.2
 pkgrel=1
 pkgdesc="Minecraft: Java Edition launcher with mods, modpacks and skins"
 arch=('x86_64')
@@ -11,7 +11,8 @@ license=('AGPL-3.0-only')
 depends=('glibc' 'gcc-libs' 'zlib' 'openssl' 'icu' 'fontconfig' 'libx11' 'libice' 'libsm'
          'libxi' 'libxcursor' 'libxrandr' 'libxext')
 optdepends=('libglvnd: hardware-accelerated rendering'
-            'bubblewrap: Settings › Game › Sandbox the game, outside Flatpak')
+            'bubblewrap: Settings › Game › Sandbox the game, outside Flatpak'
+            'xdg-dbus-proxy: Settings › Game › Sandbox the game, outside Flatpak')
 provides=('modal')
 conflicts=('modal')
 # Modal is a .NET single-file bundle: stripping it would cut off the bundled app.

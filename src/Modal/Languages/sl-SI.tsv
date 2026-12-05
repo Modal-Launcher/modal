@@ -548,3 +548,17 @@ Recommendations	Priporočila
 For safety, updates install once they've been out for a day.	Zaradi varnosti se posodobitve namestijo šele dan po izidu.
 Sandbox the game	Igra v peskovniku
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Modi lahko spreminjajo samo svojo instanco in ne morejo brati vaših drugih datotek ali prijave. Nekateri modi, ki uporabljajo datoteke drugje, morda ne bodo delovali.
+Let it reach your local network	Dovoli dostop do lokalnega omrežja
+For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way.	Za LAN svetove in strežnike na drugih računalnikih doma. Modi bi potem lahko dosegli tudi vaš usmerjevalnik in druge naprave. Pridružitev strežniku iz Modala deluje v vsakem primeru.
+This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off.	Tej kopiji Modala manjka pomožni program peskovnika, zato se igre ne bodo zagnale, dokler je to vklopljeno. Znova namestite Modal (morda ga je odstranil protivirusni program) ali to izklopite.
+The game draws through X11 here, so a mod can still see keys you press in other X11 windows (Modal's too) and type into them. On a Wayland desktop, only apps that use X11 are within reach.	Igra tukaj riše prek X11, zato lahko mod še vedno vidi tipke, ki jih pritiskate v drugih oknih X11 (tudi v Modalu), in tipka vanje. Na namizju Wayland so dosegljive le aplikacije, ki uporabljajo X11.
+The game sandbox is on, but its helper ({0}) is missing from Modal's folder, so the game didn't start. Reinstall Modal (your antivirus may have removed it), or turn the sandbox off in Settings › Game (or in this instance's settings).	Peskovnik za igro je vklopljen, vendar njegov pomožni program ({0}) manjka v Modalovi mapi, zato se igra ni zagnala. Znova namestite Modal (morda ga je odstranil protivirusni program) ali izklopite peskovnik v Nastavitve › Game (ali v nastavitvah te instance).
+The sandbox can only run a Java that sits in a Java installation's bin folder, and {0} doesn't. Pick the java file inside a Java installation's bin folder, or let Modal choose Java.	Peskovnik lahko zažene le Javo, ki je v mapi bin namestitve Jave, {0} pa ni. Izberite datoteko java v mapi bin namestitve Jave ali pustite, da Javo izbere Modal.
+{0} is already running in the game sandbox, and only one sandboxed game runs at a time (they would share their files). Close it first, or turn the sandbox off in Settings › Game.	{0} že teče v peskovniku za igro, v peskovniku pa naenkrat teče le ena igra (delili bi si datoteke). Najprej jo zaprite ali izklopite peskovnik v Nastavitve › Game.
+This isn't a screenshot file.	To ni datoteka posnetka zaslona.
+Launcher default: sandboxed	Privzeto v zaganjalniku: v peskovniku
+Launcher default: not sandboxed	Privzeto v zaganjalniku: brez peskovnika
+Sandbox this instance	To instanco zaženi v peskovniku
+Turn on the sandbox?	Vklopim peskovnik?
+The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Peskovnik za igro je še poskusen: nekateri modi v njem morda ne bodo delovali, lahko pa ima tudi še neodkrite težave. Znova ga lahko izklopite tukaj ali za posamezne instance v njihovih nastavitvah.
+Turn on	Vklopi

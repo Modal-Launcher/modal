@@ -80,12 +80,15 @@ public static class ContentFiles
     private static AddedContent CopyInto(Instance instance, string path, ContentType type)
     {
         var dir = System.IO.Path.Combine(instance.GameDirectory, ContentTypes.Folder(type));
+        // Not into a folder the game turned into a link (it could lead anywhere).
+        Util.SafeFiles.EnsureNoLink(instance.GameDirectory, dir);
         Directory.CreateDirectory(dir);
         var target = System.IO.Path.Combine(dir, System.IO.Path.GetFileName(path));
         // A file turned off in Modal has ".disabled" on the end: the new copy replaces it, turned on
         var disabled = target + InstalledModsService.DisabledSuffix;
         if (File.Exists(disabled)) File.Delete(disabled);
-        File.Copy(path, target, overwrite: true);
+        // A link there (the game's) is replaced, never written through.
+        Util.SafeFiles.CopyInto(instance.GameDirectory, path, target);
         return new AddedContent(path, type, null, target);
     }
 

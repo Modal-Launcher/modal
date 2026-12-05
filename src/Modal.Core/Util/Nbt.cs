@@ -45,13 +45,35 @@ public static class Nbt
     private const byte End = 0, Byte = 1, Short = 2, Int = 3, Long = 4, Float = 5, Double = 6, ByteArray = 7,
         String = 8, List = 9, Compound = 10, IntArray = 11, LongArray = 12;
 
+    /// <summary>How deep tags may nest (Minecraft's own limit): deeper is a broken or hostile file, not a world.</summary>
+    private const int MaxDepth = 512;
+
+    /// <summary>How many tags one file may hold, so a small file can't make Modal build millions of objects.</summary>
+    private const int MaxTags = 4_000_000;
+
+    /// <summary>
+    /// Reads NBT. Files come from game folders, which the game (and its mods) write: a file nesting too deep, holding
+    /// too many tags or claiming more data than it has is refused with <see cref="InvalidDataException"/>.
+    /// </summary>
     public static NbtCompound Read(Stream stream)
     {
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         var type = reader.ReadByte();
         if (type != Compound) throw new InvalidDataException("NBT data must start with a compound tag.");
         ReadString(reader); // root name, usually empty
-        return (NbtCompound)ReadPayload(reader, Compound);
+        var tags = 0;
+        return (NbtCompound)ReadPayload(reader, Compound, 0, ref tags);
+    }
+
+    /// <summary>A length read from the file, checked against what's left of it (each item taking <paramref name="size"/> bytes).</summary>
+    private static int ReadLength(BinaryReader r, int size)
+    {
+        var length = ReadInt(r);
+        if (length < 0) throw new InvalidDataException("Negative NBT length.");
+        var stream = r.BaseStream;
+        if (stream.CanSeek && (long)length * size > stream.Length - stream.Position)
+            throw new InvalidDataException("NBT length past the end of the data.");
+        return length;
     }
 
     public static void Write(Stream stream, NbtCompound root)
@@ -79,8 +101,10 @@ public static class Nbt
         _ => throw new ArgumentException($"{value.GetType().Name} can't be stored in NBT."),
     };
 
-    private static object ReadPayload(BinaryReader r, byte type)
+    private static object ReadPayload(BinaryReader r, byte type, int depth, ref int tags)
     {
+        if (depth > MaxDepth) throw new InvalidDataException("NBT nested too deep.");
+        if (++tags > MaxTags) throw new InvalidDataException("Too many NBT tags.");
         switch (type)
         {
             case Byte: return r.ReadByte();
@@ -89,14 +113,14 @@ public static class Nbt
             case Long: return BinaryPrimitives.ReadInt64BigEndian(r.ReadBytes(8));
             case Float: return BinaryPrimitives.ReadSingleBigEndian(r.ReadBytes(4));
             case Double: return BinaryPrimitives.ReadDoubleBigEndian(r.ReadBytes(8));
-            case ByteArray: return r.ReadBytes(ReadInt(r));
+            case ByteArray: return r.ReadBytes(ReadLength(r, 1));
             case String: return ReadString(r);
             case List:
             {
                 var elementType = r.ReadByte();
-                var count = ReadInt(r);
+                var count = ReadLength(r, elementType == End ? 0 : 1);
                 var list = new NbtList(elementType);
-                for (var i = 0; i < count; i++) list.Add(ReadPayload(r, elementType));
+                for (var i = 0; i < count; i++) list.Add(ReadPayload(r, elementType, depth + 1, ref tags));
                 return list;
             }
             case Compound:
@@ -107,18 +131,18 @@ public static class Nbt
                     var childType = r.ReadByte();
                     if (childType == End) return compound;
                     var name = ReadString(r);
-                    compound.Add(new(name, ReadPayload(r, childType)));
+                    compound.Add(new(name, ReadPayload(r, childType, depth + 1, ref tags)));
                 }
             }
             case IntArray:
             {
-                var values = new int[ReadInt(r)];
+                var values = new int[ReadLength(r, 4)];
                 for (var i = 0; i < values.Length; i++) values[i] = ReadInt(r);
                 return values;
             }
             case LongArray:
             {
-                var values = new long[ReadInt(r)];
+                var values = new long[ReadLength(r, 8)];
                 for (var i = 0; i < values.Length; i++) values[i] = BinaryPrimitives.ReadInt64BigEndian(r.ReadBytes(8));
                 return values;
             }

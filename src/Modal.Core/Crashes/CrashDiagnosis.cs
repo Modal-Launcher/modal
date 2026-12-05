@@ -43,6 +43,8 @@ public enum CrashFixKind
     DisableEarlyWindow,
     /// <summary>Turn off Settings › Game › Sandbox the game.</summary>
     TurnOffSandbox,
+    /// <summary>Delete the instance's home folder in the sandbox (GameSandbox.DeleteHome).</summary>
+    ResetSandboxHome,
     OpenUri,
     OpenFolder,
 }
@@ -95,4 +97,10 @@ public sealed class CrashInput
 
     /// <summary>The Java chosen by the player instead of the one Modal downloads, if any.</summary>
     public string? CustomJavaPath { get; init; }
+
+    /// <summary>
+    /// Why the game sandbox couldn't start the game, as its helper said it (Launch.GameSession.SandboxError): never
+    /// read from the game's output or files, which a mod writes.
+    /// </summary>
+    public string? SandboxError { get; init; }
 }

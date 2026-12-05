@@ -103,11 +103,11 @@ public sealed partial class FileEditorViewModel : ObservableObject
 
     public void Load()
     {
-        NotShownReason = TextFile.WhyNotText(FilePath);
+        NotShownReason = TextFile.WhyNotText(_owner.Root, FilePath);
         if (NotShownReason is not null) return;
         try
         {
-            _file = TextFile.Read(FilePath);
+            _file = TextFile.Read(_owner.Root, FilePath);
         }
         catch (Exception ex)
         {

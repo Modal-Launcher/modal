@@ -98,16 +98,17 @@ public static class InstanceContentService
             if (Directory.Exists(folderOrZip))
             {
                 var file = System.IO.Path.Combine(folderOrZip, name);
-                return File.Exists(file) && new FileInfo(file).Length <= max ? File.ReadAllBytes(file) : null;
+                // Counted as read (a link to /dev/zero claims to be empty), and never through a link or from a pipe.
+                return File.Exists(file) ? Util.SafeFiles.ReadAllBytes(folderOrZip, file, max) : null;
             }
-            using var zip = System.IO.Compression.ZipFile.OpenRead(folderOrZip);
+            using var zip = new System.IO.Compression.ZipArchive(
+                Util.SafeFiles.OpenRead(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(folderOrZip))!, folderOrZip)
+                ?? throw new IOException("Not a plain file."), System.IO.Compression.ZipArchiveMode.Read);
             var entry = zip.GetEntry(name)
                         ?? zip.Entries.FirstOrDefault(e => e.FullName.Count(c => c == '/') == 1 && e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (entry is null || entry.Length > max) return null;
             using var stream = entry.Open();
-            using var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
-            return buffer.ToArray();
+            return Util.SafeFiles.ReadCapped(stream, max);
         }
         catch
         {

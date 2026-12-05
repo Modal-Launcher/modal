@@ -52,16 +52,25 @@ public static class WorldReader
         var levelDat = Path.Combine(directory, "level.dat");
         if (!File.Exists(levelDat)) return null;
         var icon = Path.Combine(directory, "icon.png");
-        var iconPath = File.Exists(icon) ? icon : null;
+        var iconPath = File.Exists(icon) && Util.SafeFiles.IsPlainFile(directory, icon) ? icon : null;
         var fallbackTime = new DateTimeOffset(File.GetLastWriteTime(levelDat));
         try
         {
             NbtCompound root;
-            using (var file = new FileStream(levelDat, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            // A plain file in the world's folder: not through a link, and not a pipe (which would never end).
+            using (var file = Util.SafeFiles.OpenRead(directory, levelDat) ?? throw new IOException("level.dat isn't a plain file."))
             using (var gzip = new GZipStream(file, CompressionMode.Decompress))
             using (var buffer = new MemoryStream())
             {
-                gzip.CopyTo(buffer);
+                // A world's level.dat is a few KB: one that unpacks to more is broken or made to fill memory.
+                const int maxUnpacked = 16 * 1024 * 1024;
+                var chunk = new byte[81920];
+                int read;
+                while ((read = gzip.Read(chunk, 0, chunk.Length)) > 0)
+                {
+                    if (buffer.Length + read > maxUnpacked) throw new InvalidDataException("level.dat is too big.");
+                    buffer.Write(chunk, 0, read);
+                }
                 buffer.Position = 0;
                 root = Nbt.Read(buffer);
             }

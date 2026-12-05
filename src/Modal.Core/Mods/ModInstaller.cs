@@ -263,6 +263,9 @@ public sealed class ModInstaller
                 queue.Enqueue((dep.ProjectId, dep.VersionId, false));
         }
 
+        // Not into a mods folder the game turned into a link (it could lead anywhere). Downloads land under a random
+        // name and are renamed into place, so a file link at a mod's name is replaced, not written through.
+        Util.SafeFiles.EnsureNoLink(instance.GameDirectory, instance.ModsDirectory);
         Directory.CreateDirectory(instance.ModsDirectory);
         // A dependency can already be there under another platform's project id (a CurseForge pack's mod, needed by a
         // Modrinth one) or added by hand, with no record Modal knows it by: its jar's mod id tells. A second copy would
@@ -477,6 +480,8 @@ public sealed class ModInstaller
                 ? Path.Combine("saves", worldFolder!, "datapacks")
                 : ContentTypes.Folder(type);
             var directory = Path.Combine(instance.GameDirectory, folder);
+            // Not into a folder the game linked elsewhere (Sync's own links to shared folders are fine).
+            Util.SafeFiles.EnsureNoLink(instance.GameDirectory, directory, Path.GetDirectoryName(Path.GetDirectoryName(instance.Directory)));
             Directory.CreateDirectory(directory);
             var identity = $"{file.Source}|{file.ProjectId}|{file.Sha1}|{file.DownloadUrl}";
             var name = DownloadName(instance, directory, folder, file.FileName, file.Source, file.ProjectId, identity, isMod: false);

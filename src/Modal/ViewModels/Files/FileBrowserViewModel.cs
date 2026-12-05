@@ -210,8 +210,14 @@ public sealed partial class FileBrowserViewModel : ObservableObject
                 try
                 {
                     var target = Path.Combine(folder, Path.GetFileName(source));
-                    if (Directory.Exists(source)) FolderCopy.Copy(source, target);
-                    else File.Copy(source, target, overwrite: true);
+                    // Not into a folder the game linked elsewhere; a file link the game left there is replaced, never
+                    // written through.
+                    if (Directory.Exists(source))
+                    {
+                        SafeFiles.EnsureNoLink(Root, target);
+                        FolderCopy.Copy(source, target);
+                    }
+                    else SafeFiles.CopyInto(Root, source, target);
                     added.Add(Path.GetFileName(source) ?? "");
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

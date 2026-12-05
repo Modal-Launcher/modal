@@ -186,7 +186,7 @@ jobs:
           Priority: optional
           Homepage: https://github.com/Modal-Launcher/modal
           Depends: libc6, libgcc-s1, libstdc++6, zlib1g, libssl3 | libssl3t64 | libssl1.1, libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67 | libicu66, libx11-6, libice6, libsm6, libfontconfig1, libxi6, libxcursor1, libxrandr2, libxext6
-          Recommends: libgl1, bubblewrap
+          Recommends: libgl1, bubblewrap, xdg-dbus-proxy
           Description: Minecraft: Java Edition launcher
            Modal is a launcher for Minecraft: Java Edition. Play with mods,
            modpacks and your own skins.

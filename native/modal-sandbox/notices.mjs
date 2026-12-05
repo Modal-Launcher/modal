@@ -30,14 +30,17 @@ const out = [
   "(https://github.com/modrinth/code/tree/main/packages/modrinth-sandbox), used under the MIT License (one of its",
   "two licences, MIT OR Apache-2.0), and on the works below, each under the terms of its own licence. Where a work",
   "offers a choice of licences, it is used under the MIT License, or else the Apache License 2.0. The source code of",
-  "each work, the MPL-2.0 one (option-ext) included, is available unmodified at its Source address.",
+  "each work, the MPL-2.0 one (option-ext) included, is available unmodified at its Source address, except",
+  "modrinth-sandbox: Modal ships it with security changes of its own, listed in native/modal-sandbox/vendor/",
+  "modrinth-sandbox/MODAL-CHANGES.md in Modal's source code, which holds the changed copy.",
   "",
 ];
 
 for (const p of packages) {
   out.push(rule, `${p.name} ${p.version}`);
   if (p.authors?.length) out.push(`Authors: ${p.authors.join(", ")}`);
-  if (p.name === "modrinth-sandbox") out.push("Copyright 2026 Modrinth", "Source: https://github.com/modrinth/code/tree/7824492ad43c4dfdc131f89323708c8b42037a98/packages/modrinth-sandbox");
+  if (p.name === "modrinth-sandbox") out.push("Copyright 2026 Modrinth", "Source: https://github.com/modrinth/code/tree/7824492ad43c4dfdc131f89323708c8b42037a98/packages/modrinth-sandbox",
+    "Changed by Modal: see native/modal-sandbox/vendor/modrinth-sandbox/MODAL-CHANGES.md in Modal's source code");
   if (p.repository) out.push(`Source: ${p.repository}`);
   out.push(`Licence: ${p.license ?? p.license_file ?? "see below"}`, rule, "");
   const dir = dirname(p.manifest_path);

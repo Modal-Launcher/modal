@@ -253,11 +253,14 @@ public sealed class AppServices
 
     public ILoaderProvider Loader(LoaderType type) => Loaders.First(l => l.Type == type);
 
-    public LaunchDefaults LaunchDefaults
+    public LaunchDefaults LaunchDefaults => LaunchDefaultsFor(null);
+
+    /// <summary>The defaults for starting <paramref name="instance"/>: its own sandbox choice, when it has one.</summary>
+    public LaunchDefaults LaunchDefaultsFor(Modal.Core.Instances.Instance? instance)
     {
-        get
         {
             var s = Settings.Current;
+            var sandbox = instance?.Config.Sandbox ?? s.SandboxGames;
             return new LaunchDefaults
             {
                 MemoryMb = s.MemoryMb,
@@ -266,7 +269,9 @@ public sealed class AppServices
                 WindowWidth = s.WindowWidth,
                 WindowHeight = s.WindowHeight,
                 ClientId = s.ClientId,
-                SandboxHelper = s.SandboxGames ? Modal.Core.Launch.GameSandbox.FindHelper() : null,
+                Sandbox = sandbox,
+                SandboxHelper = sandbox ? Modal.Core.Launch.GameSandbox.FindHelper() : null,
+                SandboxLocalNetwork = s.SandboxLocalNetwork,
             };
         }
     }

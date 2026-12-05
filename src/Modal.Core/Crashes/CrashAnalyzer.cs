@@ -312,13 +312,30 @@ public static partial class CrashAnalyzer
 
     private static readonly Func<Context, CrashDiagnosis?>[] Rules =
     {
-        // The sandbox couldn't start the game (it says so in its own words; Launch.GameSandbox).
-        c => c.Match(@"\[Modal sandbox\] (.+)") is { Success: true } m
+        // The sandbox couldn't start the game: only when its helper said so itself (a line with the launch's secret tag)
+        // and exited with its own code. The game's output and files can't be trusted with this, as the fix turns the
+        // sandbox off: a mod could otherwise fake the failure to get out. Only the helper's "can't run on this computer"
+        // offers that; the game's own files (which a mod could break on purpose) are repaired by the helper, or reset.
+        c => c.Input.SandboxError is { Length: > 0 } && c.Input.ExitCode == Launch.GameSandbox.SandboxBusyExitCode
+            ? new CrashDiagnosis("sandbox-busy", CrashCategory.System, "Another game is in the sandbox",
+                "Another game is still running in Modal's sandbox (perhaps one started before Modal was closed or updated), "
+                + "and only one runs in it at a time. Close that game, then start this one again.",
+                CrashFix.None, null)
+            : null,
+        c => c.Input.SandboxError is { Length: > 0 } why && c.Input.ExitCode == Launch.GameSandbox.LaunchFilesFailedExitCode
+            ? new CrashDiagnosis("sandbox-files", CrashCategory.System, "The sandbox couldn't prepare this instance",
+                $"The files this instance's game keeps in the sandbox couldn't be prepared: {(why.Length > 300 ? why[..300] + "…" : why)}",
+                new CrashFix(CrashFixKind.ResetSandboxHome, "Reset its sandbox files",
+                    "Deletes the settings and caches mods keep outside the instance folder for this instance (its worlds, mods and configs stay).",
+                    Array.Empty<string>()),
+                null)
+            : null,
+        c => c.Input.SandboxError is { Length: > 0 } why && c.Input.ExitCode == Launch.GameSandbox.SandboxFailedExitCode
             ? new CrashDiagnosis("sandbox-failed", CrashCategory.System, "The sandbox couldn't start the game",
-                $"Modal's sandbox couldn't be set up on this computer, so the game didn't start: {m.Groups[1].Value.Trim()}",
+                $"Modal's sandbox couldn't be set up on this computer, so the game didn't start: {(why.Length > 300 ? why[..300] + "…" : why)}",
                 new CrashFix(CrashFixKind.TurnOffSandbox, "Turn off the sandbox",
                     "The game will start without the sandbox, as it did before. You can turn it back on in Settings › Game.", Array.Empty<string>()),
-                c.Line(m))
+                null)
             : null,
 
         // ---------------- Java and its arguments (the game didn't even start)

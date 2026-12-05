@@ -221,9 +221,12 @@ public sealed partial class ModpackInstaller
                 // Everything that goes waits to one side until the end, so it can all come back.
                 var aside = Path.Combine(staging, "old");
                 Directory.CreateDirectory(aside);
+                // Never through a link the game made in its folder (it could lead to any file of the player's).
+                var modalRoot = Path.GetDirectoryName(Path.GetDirectoryName(instance.Directory));
                 void MoveAside(string full)
                 {
                     if (!File.Exists(full)) return;
+                    Util.SafeFiles.EnsureNoLink(root, full, modalRoot);
                     var saved = Path.Combine(aside, Guid.NewGuid().ToString("N"));
                     File.Move(full, saved);
                     undo.Push(() => File.Move(saved, full, overwrite: true));
@@ -232,7 +235,7 @@ public sealed partial class ModpackInstaller
                 void KeepCopy(string full)
                 {
                     var saved = Path.Combine(aside, Guid.NewGuid().ToString("N"));
-                    if (File.Exists(full))
+                    if (File.Exists(full) && !Util.SafeFiles.IsLink(full))
                     {
                         File.Copy(full, saved);
                         undo.Push(() => File.Move(saved, full, overwrite: true));
@@ -258,6 +261,7 @@ public sealed partial class ModpackInstaller
                     // A mod turned off before the update stays off in its new version.
                     var place = disabledBefore.Contains(FolderOf(file.Path) + "/" + KeyName(file.Path)) ? final + ".disabled" : final;
                     MoveAside(place);
+                    Util.SafeFiles.EnsureNoLink(root, Path.GetDirectoryName(place)!, modalRoot);
                     Directory.CreateDirectory(Path.GetDirectoryName(place)!);
                     File.Move(staged, place);
                     Placed(place);
@@ -357,7 +361,10 @@ public sealed partial class ModpackInstaller
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             replacing(target);
-            entry.ExtractToFile(target, overwrite: true);
+            // A new file renamed into place: never written through a link the game left in its folder (and never into
+            // a folder it linked elsewhere, which throws and so undoes the update).
+            using var from = entry.Open();
+            Util.SafeFiles.Write(root, target, to => from.CopyTo(to));
         });
     }
 

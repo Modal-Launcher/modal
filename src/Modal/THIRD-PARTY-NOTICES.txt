@@ -1645,8 +1645,9 @@ modrinth-sandbox
 Author: Modrinth
 Source: https://github.com/modrinth/code/tree/main/packages/modrinth-sandbox
 Licence: MIT License (the crate is licensed under MIT OR Apache-2.0; Modal uses it under the MIT License)
-Used for: the game sandbox (Settings › Game › Sandbox the game), in the modal-sandbox helper next to Modal. It is
-used unmodified. Modal uses none of Modrinth's branding (its logo or other brand assets). The helper also
+Used for: the game sandbox (Settings › Game › Sandbox the game), in the modal-sandbox helper next to Modal. Modal
+ships it with security changes of its own (from commit 7824492ad43c4dfdc131f89323708c8b42037a98), listed in
+native/modal-sandbox/vendor/modrinth-sandbox/MODAL-CHANGES.md in Modal's source code. Modal uses none of Modrinth's branding (its logo or other brand assets). The helper also
 contains the works listed in THIRD-PARTY-NOTICES-SANDBOX.txt (next to Modal), with their licences.
 ================================================================================
 

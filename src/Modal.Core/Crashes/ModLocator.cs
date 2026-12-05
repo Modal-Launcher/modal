@@ -136,7 +136,9 @@ public sealed partial class ModLocator
         {
             try
             {
-                using var zip = ZipFile.OpenRead(jar.FilePath);
+                // A plain file only: a pipe named like a jar would keep Modal waiting forever.
+                using var zip = new ZipArchive(Util.SafeFiles.OpenRead(Path.GetDirectoryName(Path.GetFullPath(jar.FilePath))!, jar.FilePath)
+                    ?? throw new IOException("Not a plain file."), ZipArchiveMode.Read);
                 if (zip.GetEntry(entry) is not null) return jar;
             }
             catch
@@ -185,7 +187,9 @@ public sealed partial class ModLocator
         var loaders = new HashSet<LoaderType>();
         try
         {
-            using var zip = ZipFile.OpenRead(path);
+            // A plain file only: a pipe named like a jar would keep Modal waiting forever.
+            using var zip = new ZipArchive(Util.SafeFiles.OpenRead(Path.GetDirectoryName(Path.GetFullPath(path))!, path)
+                ?? throw new IOException("Not a plain file."), ZipArchiveMode.Read);
             if (zip.GetEntry("fabric.mod.json") is { } fabric)
             {
                 loaders.Add(LoaderType.Fabric);
@@ -287,9 +291,11 @@ public sealed partial class ModLocator
         catch { return null; }
     }
 
+    /// <summary>A text file in a jar, at most 1 MB unpacked (metadata is a few KB; more is a zip bomb).</summary>
     private static string ReadText(ZipArchiveEntry entry)
     {
-        using var reader = new StreamReader(entry.Open());
+        using var stream = entry.Open();
+        using var reader = new StreamReader(new MemoryStream(Util.SafeFiles.ReadCapped(stream, 1024 * 1024)));
         return reader.ReadToEnd();
     }
 

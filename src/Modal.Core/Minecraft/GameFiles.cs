@@ -193,9 +193,13 @@ public sealed class GameFiles
                 var source = Path.Combine(_paths.AssetObjects, obj.Hash[..2], obj.Hash);
                 var target = Path.Combine(targetRoot, name.Replace('/', Path.DirectorySeparatorChar));
                 if (!Security.SafePaths.IsInside(target, targetRoot)) continue;
+                // Not through a link the game made in its folder (it could aim one at any file of the player's).
+                if (assets.MapToResources && Util.SafeFiles.PassesThroughLink(gameDirectory, target)) continue;
                 if (File.Exists(target) && new FileInfo(target).Length == obj.Size) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(source, target, overwrite: true);
+                // In the game folder: a new file renamed into place, so a link swapped in meanwhile isn't written through.
+                if (assets.MapToResources) Util.SafeFiles.CopyInto(gameDirectory, source, target);
+                else File.Copy(source, target, overwrite: true);
             }
         }
 

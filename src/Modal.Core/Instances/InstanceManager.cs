@@ -57,6 +57,9 @@ public sealed class InstanceManager
 
         var dir = UniqueDirectory(config.Name);
         var instance = new Instance(dir, config);
+        // A sandbox home left by an instance of the same folder name (one deleted while its home couldn't be) isn't
+        // this one's: what a mod left there would carry over.
+        Launch.GameSandbox.DeleteHome(_paths, instance);
         Directory.CreateDirectory(instance.GameDirectory);
         if (instance.SupportsMods) Directory.CreateDirectory(instance.ModsDirectory);
         Save(instance);
@@ -75,12 +78,16 @@ public sealed class InstanceManager
         // is removed (and Windows refuses to delete a junction as part of a whole folder).
         InstanceSync.RemoveLinks(instance.Directory);
         Directory.Delete(instance.Directory, recursive: true);
+        // Its home folder in the game sandbox goes with it (and if it can't now, a new instance of the same name
+        // clears it before use).
+        Launch.GameSandbox.DeleteHome(_paths, instance);
     }
 
     /// <summary>Copies an instance (worlds, mods, config and all) under a new name.</summary>
     public Instance Duplicate(Instance source, string newName)
     {
         var dir = UniqueDirectory(newName);
+        Launch.GameSandbox.DeleteHome(_paths, new Instance(dir, source.Config));
         CopyDirectory(source.Directory, dir);
         var config = ModalJson.Deserialize<InstanceConfig>(ModalJson.Serialize(source.Config))!;
         config.Name = newName;
@@ -115,12 +122,15 @@ public sealed class InstanceManager
     /// Copies a folder and everything in it, except folder links: a folder shared through Sync belongs to the instance
     /// it's synced from, and the copy shares it too once it starts (a copy of it would come back as duplicates).
     /// </summary>
-    private static void CopyDirectory(string source, string target)
+    private static void CopyDirectory(string source, string target) => CopyDirectory(source, source, target, target);
+
+    private static void CopyDirectory(string sourceRoot, string source, string targetRoot, string target)
     {
         Directory.CreateDirectory(target);
-        foreach (var file in Directory.EnumerateFiles(source))
-            File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
+        // Never a link's target: the game can point one at a file of Modal's (Util.SafeFiles). Nor a pipe.
+        foreach (var file in Util.SafeFiles.FilesIn(source, recursive: false))
+            Util.SafeFiles.CopyBetween(sourceRoot, file, targetRoot, Path.Combine(target, Path.GetFileName(file)));
         foreach (var dir in Directory.EnumerateDirectories(source))
-            if (!InstanceSync.IsLink(dir)) CopyDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
+            if (!Util.SafeFiles.IsLink(dir)) CopyDirectory(sourceRoot, dir, targetRoot, Path.Combine(target, Path.GetFileName(dir)));
     }
 }

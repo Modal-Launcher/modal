@@ -8,6 +8,13 @@
 //! The game never sees the account's access token: it gets a stand-in, and the sandbox's local service puts the real
 //! one on the requests that need it (joining servers, skins and so on).
 //!
+//! When the sandbox itself fails, this says so on standard error as `[Modal sandbox <tag>] <why>` and exits with
+//! 87 when the sandbox can't run on this computer, 88 when another game is already running in the same sandbox, or
+//! 89 when this launch's files couldn't be prepared. The tag is a random one Modal sends with the launch: the game
+//! never sees it, so a mod can't pass its own words off as the sandbox failing (and get Modal to offer turning the
+//! sandbox off). Files the game can change (its home folder) are repaired before use, so a mod can't make the
+//! sandbox fail either.
+//!
 //! The same executable is the sandbox's setup helper (`--modrinth-sandbox-helper`), which may be started with
 //! administrator rights once, to let the sandbox reach servers on this computer (localhost).
 
@@ -17,12 +24,12 @@ use std::{
     net::{Ipv4Addr, TcpListener},
     path::PathBuf,
     process::ExitCode,
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use modrinth_sandbox::{
-    SandboxArg, SandboxEnv, SandboxStdio,
+    PathRule, SandboxArg, SandboxEnv, SandboxStdio,
     api::{SandboxApiLauncher, SandboxApiService},
     minecraft::{MinecraftCommand, MinecraftLoggingConfig, setup_minecraft_command},
 };
@@ -41,7 +48,7 @@ struct Launch {
     assets: PathBuf,
     /// The instance's game folder: the only place the game can change.
     instance: PathBuf,
-    /// The game's home folder (shared by all sandboxed instances).
+    /// The game's home folder (the instance's own).
     home: PathBuf,
     /// Where this writes the sandbox's Java agent. The game can't write here.
     launcher_files: PathBuf,
@@ -58,6 +65,52 @@ struct Launch {
     token_placeholder: String,
     account_uuid: String,
     access_token: String,
+    /// Marks this helper's own error lines (see the top of this file).
+    #[serde(default)]
+    error_tag: String,
+    /// The sandbox's name: the AppContainer on Windows (one for every instance, so one game at a time), the app id
+    /// on Linux (one per instance). Only one game runs under a name at a time.
+    #[serde(default)]
+    container_name: String,
+    /// Let the game reach servers on this computer and the local network (Windows; Linux always can).
+    #[serde(default)]
+    allow_local_network: bool,
+    /// Files the game may never be given, not even by the player picking them in a file dialog (Modal's own logins
+    /// and settings).
+    #[serde(default)]
+    blocked: Vec<PathBuf>,
+    /// Folders the game can't be given once it runs (Modal's own folder); what it starts with may be inside.
+    #[serde(default)]
+    soft_blocked: Vec<PathBuf>,
+}
+
+static ERROR_TAG: OnceLock<String> = OnceLock::new();
+
+/// The sandbox can't run on this computer (or the launch couldn't be read).
+const SANDBOX_FAILED: u8 = 87;
+/// Another game is already running under the same sandbox name.
+const SANDBOX_BUSY: u8 = 88;
+/// This launch's files couldn't be prepared.
+const LAUNCH_FILES_FAILED: u8 = 89;
+
+struct Failure(u8, anyhow::Error);
+
+trait Stage<T> {
+    fn stage(self, code: u8, what: &'static str) -> Result<T, Failure>;
+}
+
+impl<T, E: Into<anyhow::Error>> Stage<T> for Result<T, E> {
+    fn stage(self, code: u8, what: &'static str) -> Result<T, Failure> {
+        self.map_err(|err| Failure(code, err.into().context(what)))
+    }
+}
+
+/// The AppContainer's name: letters, digits, dots and dashes, at most 64 characters (Windows' limit).
+fn container_name(wanted: &str) -> String {
+    let ok = !wanted.is_empty()
+        && wanted.len() <= 64
+        && wanted.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+    if ok { wanted.to_owned() } else { "ModalMinecraftSandbox".to_owned() }
 }
 
 struct Account {
@@ -86,23 +139,34 @@ fn main() -> ExitCode {
             runtime.shutdown_timeout(std::time::Duration::from_secs(1));
             std::process::exit(code)
         }
-        Err(err) => {
-            // Modal looks for this prefix to tell the sandbox failing apart from the game failing.
-            eprintln!("[Modal sandbox] {err:#}");
-            ExitCode::from(87)
+        Err(Failure(code, err)) => {
+            // Modal looks for this prefix (with its tag) to tell the sandbox failing apart from the game failing.
+            match ERROR_TAG.get() {
+                Some(tag) => eprintln!("[Modal sandbox {tag}] {err:#}"),
+                None => eprintln!("[Modal sandbox] {err:#}"),
+            }
+            ExitCode::from(code)
         }
     }
 }
 
-async fn run() -> Result<i32> {
+async fn run() -> Result<i32, Failure> {
     let mut line = String::new();
-    tokio::io::BufReader::new(tokio::io::stdin()).read_line(&mut line).await.context("reading the launch")?;
-    let launch: Launch = serde_json::from_str(&line).context("reading the launch")?;
+    tokio::io::BufReader::new(tokio::io::stdin()).read_line(&mut line).await.stage(SANDBOX_FAILED, "reading the launch")?;
+    let launch: Launch = serde_json::from_str(&line).stage(SANDBOX_FAILED, "reading the launch")?;
+    if !launch.error_tag.is_empty() {
+        _ = ERROR_TAG.set(launch.error_tag.clone());
+    }
+    let container = container_name(&launch.container_name);
 
-    let env = SandboxEnv::new().await.context("setting up the sandbox")?;
+    // Held until this process ends (and the game with it). Modal checks for a running game itself, but not across
+    // restarts of Modal or a second copy of it; this does.
+    let _lock = hold_lock(&launch.launcher_files, &container)?;
+
+    let env = SandboxEnv::new().await.stage(SANDBOX_FAILED, "setting up the sandbox")?;
 
     let uuid = Uuid::parse_str(&launch.account_uuid).unwrap_or_default();
-    let port = free_port().context("finding a port for the sandbox service")?;
+    let port = free_port().stage(SANDBOX_FAILED, "finding a port for the sandbox service")?;
     let api = SandboxApiService::new(port, Arc::new(Account { token: launch.access_token.into() })).start(uuid);
     let stand_in = api.get_dummy_access_token();
 
@@ -120,6 +184,13 @@ async fn run() -> Result<i32> {
         command.logging_config = Some(MinecraftLoggingConfig { path, argument });
     }
     command.allow_network = true;
+    command.allow_local_network = launch.allow_local_network;
+    command.path_rules = launch
+        .soft_blocked
+        .into_iter()
+        .map(PathRule::SoftBlock)
+        .chain(launch.blocked.into_iter().map(PathRule::HardBlock))
+        .collect();
     command.jvm_args = launch.jvm_args.into_iter().map(SandboxArg::from).collect();
     command.main_class = launch.main_class.into();
     command.main_class_args = launch
@@ -132,19 +203,41 @@ async fn run() -> Result<i32> {
     command.stdout = SandboxStdio::Pipe;
     command.stderr = SandboxStdio::Pipe;
 
-    let mut command = setup_minecraft_command(command).await.context("preparing the game for the sandbox")?;
-    // Modal's own AppContainer, separate from the Modrinth App's.
-    command.app_container_name = "ModalMinecraftSandbox".into();
+    let mut command =
+        setup_minecraft_command(command).await.stage(LAUNCH_FILES_FAILED, "preparing the game's files for the sandbox")?;
+    // Modal's own sandbox, separate from the Modrinth App's.
+    command.app_container_name = container.into();
     command.app_container_description = "Sandbox for Minecraft started by the Modal launcher".into();
 
-    let mut child = env.spawn(command).await.context("starting the game in the sandbox")?;
+    let mut child = env.spawn(command).await.stage(SANDBOX_FAILED, "starting the game in the sandbox")?;
     let out = forward(child.stdout.take(), || Box::new(std::io::stdout()));
     let err = forward(child.stderr.take(), || Box::new(std::io::stderr()));
-    let status = child.wait().await.context("waiting for the game")?;
+    let status = child.wait().await.stage(SANDBOX_FAILED, "waiting for the game")?;
     for task in [out, err].into_iter().flatten() {
         _ = task.await;
     }
     Ok(status.code().unwrap_or(1))
+}
+
+/// An exclusive lock on `<Modal>/sandbox/running-<name>.lock` (next to the launcher files folder, out of the game's
+/// reach), or [`SANDBOX_BUSY`] when another game holds it.
+fn hold_lock(launcher_files: &std::path::Path, container: &str) -> Result<std::fs::File, Failure> {
+    let folder = launcher_files.parent().unwrap_or(launcher_files);
+    std::fs::create_dir_all(folder).stage(SANDBOX_FAILED, "creating the sandbox folder")?;
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(folder.join(format!("running-{container}.lock")))
+        .stage(SANDBOX_FAILED, "opening the sandbox's lock")?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => Err(Failure(
+            SANDBOX_BUSY,
+            anyhow::anyhow!("another game is already running in the sandbox"),
+        )),
+        Err(std::fs::TryLockError::Error(err)) => Err(err).stage(SANDBOX_FAILED, "locking the sandbox"),
+    }
 }
 
 fn free_port() -> std::io::Result<u16> {

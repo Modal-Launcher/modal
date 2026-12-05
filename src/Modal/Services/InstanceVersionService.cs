@@ -197,7 +197,7 @@ public sealed class InstanceVersionService(AppServices services)
             }
             var prepared = InstanceVersions.Prepare(source, choice.Key, game, loader, loaderVersion, null);
             CopyPlayersFiles(source, prepared);
-            CopyFolder(Path.Combine(source.GameDirectory, "config"), Path.Combine(prepared.GameDirectory, "config"));
+            CopyFolder(source.GameDirectory, Path.Combine(source.GameDirectory, "config"), prepared.GameDirectory, Path.Combine(prepared.GameDirectory, "config"));
 
             // Hand-added packs (not from a platform) come as they are; Minecraft says if one is for another version.
             var contentIndex = ModInstaller.LoadContentIndex(source);
@@ -207,12 +207,14 @@ public sealed class InstanceVersionService(AppServices services)
                 if (!Directory.Exists(from)) continue;
                 foreach (var entry in Directory.EnumerateFileSystemEntries(from))
                 {
+                // Never through a link the game made (Core.Util.SafeFiles); Sync puts its own back at the next start.
+                if (Core.Util.SafeFiles.IsLink(entry)) continue;
                 // Content records are keyed with the platform's own separator (ModInstaller: Path.Combine)
                 if (contentIndex.ContainsKey(Path.Combine(folder, Path.GetFileName(entry))) || contentIndex.ContainsKey($"{folder}/{Path.GetFileName(entry)}")) continue;
                     var to = Path.Combine(prepared.GameDirectory, folder, Path.GetFileName(entry));
                     Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-                    if (Directory.Exists(entry)) CopyFolder(entry, to);
-                    else File.Copy(entry, to, overwrite: true);
+                    if (Directory.Exists(entry)) CopyFolder(source.GameDirectory, entry, prepared.GameDirectory, to);
+                    else Core.Util.SafeFiles.CopyBetween(source.GameDirectory, entry, prepared.GameDirectory, to);
                 }
             }
 
@@ -304,17 +306,21 @@ public sealed class InstanceVersionService(AppServices services)
         foreach (var name in new[] { "options.txt", "servers.dat" })
         {
             var file = Path.Combine(from.GameDirectory, name);
-            try { if (File.Exists(file)) File.Copy(file, Path.Combine(to.GameDirectory, name), overwrite: true); } catch (IOException) { /* not essential */ }
+            // Read only as a plain file of the old version's folder, written only into the new one's (never through a
+            // link either game left).
+            try { if (File.Exists(file)) Core.Util.SafeFiles.CopyBetween(from.GameDirectory, file, to.GameDirectory, Path.Combine(to.GameDirectory, name)); }
+            catch (IOException) { /* not essential */ }
         }
     }
 
-    private static void CopyFolder(string from, string to)
+    private static void CopyFolder(string fromRoot, string from, string toRoot, string to)
     {
-        if (!Directory.Exists(from)) return;
-        foreach (var dir in Directory.EnumerateDirectories(from, "*", SearchOption.AllDirectories))
+        if (!Directory.Exists(from) || Core.Util.SafeFiles.IsLink(from)) return;
+        Core.Util.SafeFiles.EnsureNoLink(toRoot, to);
+        foreach (var dir in Core.Util.SafeFiles.FoldersIn(from, recursive: true))
             Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, dir)));
         Directory.CreateDirectory(to);
-        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
-            File.Copy(file, Path.Combine(to, Path.GetRelativePath(from, file)), overwrite: true);
+        foreach (var file in Core.Util.SafeFiles.FilesIn(from, recursive: true))
+            Core.Util.SafeFiles.CopyBetween(fromRoot, file, toRoot, Path.Combine(to, Path.GetRelativePath(from, file)));
     }
 }

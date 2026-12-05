@@ -549,3 +549,17 @@ Recommendations	Rekommendationer
 For safety, updates install once they've been out for a day.	Av säkerhetsskäl installeras uppdateringar först ett dygn efter att de släppts.
 Sandbox the game	Kör spelet i en sandlåda
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Moddar kan bara ändra sin instans och kan inte läsa dina andra filer eller din inloggning. Vissa moddar som använder filer på andra ställen kanske inte fungerar.
+Let it reach your local network	Låt det nå ditt lokala nätverk
+For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way.	För LAN-världar och servrar på andra datorer hemma. Moddar kan då också nå din router och andra enheter. Att gå med i en server från Modal fungerar i vilket fall som helst.
+This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off.	Den här kopian av Modal saknar sandlådans hjälpprogram, så inga spel startar medan det här är på. Installera om Modal (ditt antivirus kan ha tagit bort det) eller stäng av det här.
+The game draws through X11 here, so a mod can still see keys you press in other X11 windows (Modal's too) and type into them. On a Wayland desktop, only apps that use X11 are within reach.	Spelet ritar via X11 här, så en modd kan fortfarande se vilka tangenter du trycker i andra X11-fönster (även i Modal) och skriva i dem. På ett Wayland-skrivbord når den bara appar som använder X11.
+The game sandbox is on, but its helper ({0}) is missing from Modal's folder, so the game didn't start. Reinstall Modal (your antivirus may have removed it), or turn the sandbox off in Settings › Game (or in this instance's settings).	Spelets sandlåda är på, men dess hjälpprogram ({0}) saknas i Modals mapp, så spelet startade inte. Installera om Modal (ditt antivirus kan ha tagit bort det) eller stäng av sandlådan i Inställningar › Game (eller i den här instansens inställningar).
+The sandbox can only run a Java that sits in a Java installation's bin folder, and {0} doesn't. Pick the java file inside a Java installation's bin folder, or let Modal choose Java.	Sandlådan kan bara köra en Java som ligger i bin-mappen i en Java-installation, och det gör inte {0}. Välj java-filen i bin-mappen i en Java-installation eller låt Modal välja Java.
+{0} is already running in the game sandbox, and only one sandboxed game runs at a time (they would share their files). Close it first, or turn the sandbox off in Settings › Game.	{0} körs redan i spelets sandlåda, och bara ett spel i taget körs i sandlådan (de skulle dela sina filer). Stäng det först eller stäng av sandlådan i Inställningar › Game.
+This isn't a screenshot file.	Det här är ingen skärmbildsfil.
+Launcher default: sandboxed	Launcherns standard: i sandlåda
+Launcher default: not sandboxed	Launcherns standard: utan sandlåda
+Sandbox this instance	Kör den här instansen i en sandlåda
+Turn on the sandbox?	Slå på sandlådan?
+The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Spelets sandlåda är fortfarande experimentell: vissa moddar kanske inte fungerar i den, och den kan ha problem som inte har hittats än. Du kan stänga av den här igen, eller för enskilda instanser i deras inställningar.
+Turn on	Slå på

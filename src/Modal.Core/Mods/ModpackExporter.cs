@@ -30,12 +30,15 @@ public static class ModpackExporter
     {
         var root = instance.GameDirectory;
         var config = instance.Config;
+        // Nothing through a link the game made: it could aim one at Modal's logins, which would then be in the pack
+        // (Util.SafeFiles). Sync's own folder links are followed.
+        var modalRoot = Path.GetDirectoryName(Path.GetDirectoryName(instance.Directory)) ?? root;
 
         progress?.Report(("Looking up files", 0));
         var candidates = Linkable
             .Select(folder => Path.Combine(root, folder))
-            .Where(Directory.Exists)
-            .SelectMany(folder => Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly))
+            .Where(folder => Directory.Exists(folder) && !Util.SafeFiles.PassesThroughLink(root, folder, modalRoot))
+            .SelectMany(folder => Util.SafeFiles.FilesIn(folder, recursive: false))
             .Where(path => path.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
                 || path.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
             .ToList();
@@ -43,7 +46,7 @@ public static class ModpackExporter
         foreach (var path in candidates)
         {
             ct.ThrowIfCancellationRequested();
-            hashes[path] = await Sha1Async(path, ct);
+            if (await Sha1Async(root, path, modalRoot, ct) is { } hash) hashes[path] = hash;
         }
         var links = await modrinth.GetFileLinksAsync(hashes.Values.ToList(), ct);
 
@@ -51,6 +54,7 @@ public static class ModpackExporter
         var included = new List<string>();
         foreach (var path in candidates)
         {
+            if (!hashes.ContainsKey(path)) continue; // not a plain file, or behind a link
             var relative = Relative(root, path);
             if (links.TryGetValue(hashes[path], out var link))
             {
@@ -66,8 +70,9 @@ public static class ModpackExporter
         }
         foreach (var item in Along.Select(a => Path.Combine(root, a)))
         {
+            if (Util.SafeFiles.PassesThroughLink(root, item, modalRoot)) continue;
             if (File.Exists(item)) included.Add(item);
-            else if (Directory.Exists(item)) included.AddRange(Directory.EnumerateFiles(item, "*", SearchOption.AllDirectories));
+            else if (Directory.Exists(item)) included.AddRange(Util.SafeFiles.FilesIn(item, recursive: true));
         }
 
         var dependencies = new JsonObject { ["minecraft"] = config.GameVersion };
@@ -101,7 +106,9 @@ public static class ModpackExporter
                     var file = included[i];
                     try
                     {
-                        await using var source = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                        // Checked again as it's opened: the game may be running, and swap a file for a link meanwhile.
+                        await using var source = Util.SafeFiles.OpenRead(root, file, modalRoot);
+                        if (source is null) continue;
                         var packed = zip.CreateEntry("overrides/" + Relative(root, file), CompressionLevel.Optimal);
                         await using var into = packed.Open();
                         await source.CopyToAsync(into, ct);
@@ -133,9 +140,10 @@ public static class ModpackExporter
 
     private static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 
-    private static async Task<string> Sha1Async(string path, CancellationToken ct)
+    private static async Task<string?> Sha1Async(string root, string path, string modalRoot, CancellationToken ct)
     {
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        await using var stream = Util.SafeFiles.OpenRead(root, path, modalRoot);
+        if (stream is null) return null;
         return Convert.ToHexString(await SHA1.HashDataAsync(stream, ct)).ToLowerInvariant();
     }
 }

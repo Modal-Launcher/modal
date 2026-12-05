@@ -548,3 +548,17 @@ Recommendations	Doporučení
 For safety, updates install once they've been out for a day.	Z bezpečnostních důvodů se aktualizace instalují až den po vydání.
 Sandbox the game	Hra v sandboxu
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Módy mohou měnit jen svou instanci a nemohou číst vaše ostatní soubory ani přihlášení. Některé módy, které používají soubory jinde, nemusí fungovat.
+Let it reach your local network	Povolit přístup do místní sítě
+For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way.	Pro LAN světy a servery na jiných počítačích doma. Módy by pak mohly dosáhnout i na váš router a další zařízení. Připojení k serveru z Modalu funguje tak jako tak.
+This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off.	V této kopii Modalu chybí pomocný program sandboxu, takže dokud je tohle zapnuté, hry se nespustí. Přeinstalujte Modal (možná ho odstranil antivirus), nebo tohle vypněte.
+The game draws through X11 here, so a mod can still see keys you press in other X11 windows (Modal's too) and type into them. On a Wayland desktop, only apps that use X11 are within reach.	Hra tu kreslí přes X11, takže mód stále může vidět klávesy, které mačkáte v jiných oknech X11 (i v Modalu), a psát do nich. Na ploše Wayland jsou na dosah jen aplikace, které používají X11.
+The game sandbox is on, but its helper ({0}) is missing from Modal's folder, so the game didn't start. Reinstall Modal (your antivirus may have removed it), or turn the sandbox off in Settings › Game (or in this instance's settings).	Sandbox hry je zapnutý, ale jeho pomocný program ({0}) ve složce Modalu chybí, takže se hra nespustila. Přeinstalujte Modal (možná ho odstranil antivirus), nebo sandbox vypněte v Nastavení › Game (nebo v nastavení této instance).
+The sandbox can only run a Java that sits in a Java installation's bin folder, and {0} doesn't. Pick the java file inside a Java installation's bin folder, or let Modal choose Java.	Sandbox umí spustit jen Javu, která je ve složce bin instalace Javy, a {0} tam není. Vyberte soubor java ve složce bin instalace Javy, nebo nechte Javu vybrat Modal.
+{0} is already running in the game sandbox, and only one sandboxed game runs at a time (they would share their files). Close it first, or turn the sandbox off in Settings › Game.	{0} už běží v sandboxu hry a v sandboxu běží vždy jen jedna hra (sdílely by soubory). Nejdřív ji zavřete, nebo sandbox vypněte v Nastavení › Game.
+This isn't a screenshot file.	Tohle není soubor snímku obrazovky.
+Launcher default: sandboxed	Výchozí nastavení launcheru: v sandboxu
+Launcher default: not sandboxed	Výchozí nastavení launcheru: bez sandboxu
+Sandbox this instance	Spouštět tuto instanci v sandboxu
+Turn on the sandbox?	Zapnout sandbox?
+The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Sandbox pro hru je zatím experimentální: některé módy v něm nemusí fungovat a může mít problémy, které ještě nikdo neodhalil. Znovu ho můžete vypnout tady, nebo pro jednotlivé instance v jejich nastavení.
+Turn on	Zapnout

@@ -43,6 +43,9 @@ public sealed class InstanceConfig
     public int? MemoryMb { get; set; }
     public string? JvmArguments { get; set; }
     public string? JavaPath { get; set; }
+
+    /// <summary>Whether this instance's game runs in the sandbox; null follows Settings › Game › Sandbox the game.</summary>
+    public bool? Sandbox { get; set; }
     public int? WindowWidth { get; set; }
     public int? WindowHeight { get; set; }
 
