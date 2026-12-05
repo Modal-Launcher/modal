@@ -30,7 +30,10 @@ public sealed record ModpackPlan(
     IReadOnlyList<ModpackFile> Files,
     ModSource Source = ModSource.Modrinth,
     IReadOnlyList<string>? OverrideFolders = null,
-    IReadOnlyList<string>? Blocked = null);
+    IReadOnlyList<BlockedModpackFile>? Blocked = null);
+
+/// <summary>A pack's file Modal couldn't download: its CurseForge page, and the folder it belongs in.</summary>
+public sealed record BlockedModpackFile(string Title, string WebUrl, string Folder);
 
 /// <summary>
 /// Installs modpacks as new instances, from Modrinth (<c>.mrpack</c>) or CurseForge (a zip with a <c>manifest.json</c>):
@@ -190,15 +193,10 @@ public sealed partial class ModpackInstaller
                     projects[hit.ProjectId] = hit;
 
             var planned = new List<ModpackFile>();
-            var blocked = new List<string>();
+            var blocked = new List<BlockedModpackFile>();
             foreach (var f in files)
             {
                 projects.TryGetValue(f.ProjectId, out var project);
-                if (f.DownloadUrl is null || !IsSafeUrl(f.DownloadUrl))
-                {
-                    blocked.Add(project?.Title ?? f.FileName);
-                    continue;
-                }
                 var folder = project?.Type switch
                 {
                     ContentType.ResourcePack => "resourcepacks",
@@ -207,6 +205,15 @@ public sealed partial class ModpackInstaller
                     ContentType.DataPack => "datapacks",
                     _ => "mods",
                 };
+                if (f.DownloadUrl is null || !IsSafeUrl(f.DownloadUrl))
+                {
+                    // The exact file the pack wants, like single installs link to; by project id when the lookup missed it.
+                    var page = project?.WebUrl is { } projectUrl
+                        ? $"{projectUrl}/files/{f.FileId}"
+                        : $"https://www.curseforge.com/projects/{f.ProjectId}";
+                    blocked.Add(new BlockedModpackFile(project?.Title ?? f.FileName, page, folder));
+                    continue;
+                }
                 if (!IsSafeRelativePath(f.FileName) || f.FileName.Contains('/') || f.FileName.Contains('\\')) continue;
                 planned.Add(new ModpackFile($"{folder}/{f.FileName}", f.DownloadUrl, f.Sha1, f.Size, Optional: false,
                     f.ProjectId, f.FileId, project?.Title, project?.IconUrl, project?.WebUrl));

@@ -19,10 +19,17 @@ public static class ModalHttp
 
     public static HttpClient Client { get; } = Create();
 
-    private static HttpClient Create()
+    /// <summary>
+    /// Like <see cref="Client"/>, but returns redirects instead of following them: for requests carrying a key that only
+    /// one host may see (a redirect would otherwise take the key's header along to wherever it points).
+    /// </summary>
+    public static HttpClient NoRedirectClient { get; } = Create(allowRedirects: false);
+
+    private static HttpClient Create(bool allowRedirects = true)
     {
         var handler = new SocketsHttpHandler
         {
+            AllowAutoRedirect = allowRedirects,
             AutomaticDecompression = DecompressionMethods.All,
             MaxConnectionsPerServer = 24,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),

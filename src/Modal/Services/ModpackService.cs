@@ -117,10 +117,22 @@ public sealed class ModpackService
             if (plan.Blocked is { Count: > 0 } blocked)
             {
                 // Their authors only allow CurseForge's own site to hand them out: the player adds them by hand.
-                var names = string.Join(", ", blocked.Take(4)) + (blocked.Count > 4 ? $" and {blocked.Count - 4} more" : "");
+                // The button opens each file's CurseForge page, like single installs do, and the folder they go in.
+                var names = string.Join(", ", blocked.Take(4).Select(b => b.Title)) + (blocked.Count > 4 ? $" and {blocked.Count - 4} more" : "");
+                var folders = blocked.Select(b => b.Folder).Distinct().ToList();
+                var where = folders.Count == 1 ? $"the instance's {folders[0]} folder" : "the instance's folders";
                 _services.Toasts.Show(ToastKind.Warning, $"Installed {plan.Title}, but {blocked.Count} {(blocked.Count == 1 ? "file needs" : "files need")} downloading by hand",
-                    $"{names}: their authors only allow downloads from CurseForge's website. Put them in the instance's mods folder.",
-                    "Open folder", () => Platform.OpenFolder(Path.Combine(instance.GameDirectory, "mods")));
+                    $"{names}: their authors only allow downloads from CurseForge's website. Download {(blocked.Count == 1 ? "it" : "them")} from {(blocked.Count == 1 ? "its page" : "their pages")} and put {(blocked.Count == 1 ? "it" : "them")} in {where}.",
+                    blocked.Count == 1 ? "Open page" : "Open pages", () =>
+                    {
+                        foreach (var file in blocked) Platform.OpenUrl(file.WebUrl);
+                        foreach (var folder in folders)
+                        {
+                            var path = Path.Combine(instance.GameDirectory, folder);
+                            Directory.CreateDirectory(path);
+                            Platform.OpenFolder(path);
+                        }
+                    });
             }
             else
             {
