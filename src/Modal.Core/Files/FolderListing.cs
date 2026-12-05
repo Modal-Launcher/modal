@@ -44,12 +44,16 @@ public sealed class TextFile
     };
 
     public required string Path { get; init; }
+
+    /// <summary>The folder it was opened from (the file browser's); it's written back only inside it, not through a link.</summary>
+    public required string Root { get; init; }
+
     public required string Text { get; init; }
     public bool HasBom { get; init; }
     public string Newline { get; init; } = "\n";
 
     /// <summary>Why it can't be opened as text (too big, or not text), or null when it can.</summary>
-    public static string? WhyNotText(string path)
+    public static string? WhyNotText(string root, string path)
     {
         var name = System.IO.Path.GetFileName(path).ToLowerInvariant();
         if (BinaryExtensions.Any(name.EndsWith)) return "This isn't a text file.";
@@ -57,7 +61,9 @@ public sealed class TextFile
         {
             var length = new FileInfo(path).Length;
             if (length > MaxSize) return $"It's too big to open here ({length / 1048576.0:0.#} MB).";
-            using var stream = File.OpenRead(path);
+            // Not through a link, and not a pipe (which would keep the app waiting).
+            using var stream = Util.SafeFiles.OpenRead(root, path);
+            if (stream is null) return "It's reached through a link or isn't a plain file, so it isn't opened here.";
             var head = new byte[Math.Min(8192, length)];
             var read = stream.Read(head, 0, head.Length);
             // Text has no zero bytes (UTF-16 has, but configs aren't written in it).
@@ -69,12 +75,14 @@ public sealed class TextFile
         }
     }
 
-    public static TextFile Read(string path)
+    public static TextFile Read(string root, string path)
     {
-        var bytes = File.ReadAllBytes(path);
+        // A plain file under the root, at most MaxSize as read (not as claimed), never through a link or from a pipe.
+        var bytes = Util.SafeFiles.ReadAllBytes(root, path, MaxSize)
+            ?? throw new IOException("It's reached through a link or isn't a plain file.");
         var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
         var text = new UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
-        return new TextFile { Path = path, Text = text, HasBom = bom, Newline = text.Contains("\r\n") ? "\r\n" : "\n" };
+        return new TextFile { Path = path, Root = root, Text = text, HasBom = bom, Newline = text.Contains("\r\n") ? "\r\n" : "\n" };
     }
 
     /// <summary>
@@ -85,8 +93,7 @@ public sealed class TextFile
     {
         var normalized = text.Replace("\r\n", "\n");
         if (Newline == "\r\n") normalized = normalized.Replace("\n", "\r\n");
-        var temp = Path + ".modal-saving";
-        File.WriteAllText(temp, normalized, new UTF8Encoding(HasBom));
-        File.Move(temp, Path, overwrite: true);
+        // A new file of its own, then renamed over this one: never written through a link the game left here.
+        Util.SafeFiles.WriteAllText(Root, Path, normalized, new UTF8Encoding(HasBom));
     }
 }

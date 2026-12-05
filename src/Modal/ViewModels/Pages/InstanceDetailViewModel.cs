@@ -895,6 +895,19 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     [ObservableProperty] private string? _jvmArguments;
     [ObservableProperty] private string? _javaPath;
     [ObservableProperty] private bool _useCustomResolution;
+
+    /// <summary>
+    /// Whether this instance's game is sandboxed: Settings › Game's choice until it's switched here. Switched to the
+    /// same as Modal's, it follows Modal's again.
+    /// </summary>
+    [ObservableProperty] private bool _sandboxInstance;
+
+    /// <summary>Where this build has the sandbox's helper, or this instance already has its own choice (to undo it).</summary>
+    public bool ShowSandboxSetting => SandboxAvailable || Instance.Model.Config.Sandbox is not null;
+
+    private static readonly bool SandboxAvailable = Modal.Core.Launch.GameSandbox.FindHelper() is not null;
+
+    public string DefaultSandboxText => _services.Settings.Current.SandboxGames ? "Launcher default: sandboxed" : "Launcher default: not sandboxed";
     [ObservableProperty] private decimal? _windowWidth;
     [ObservableProperty] private decimal? _windowHeight;
 
@@ -1005,6 +1018,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     partial void OnJvmArgumentsChanged(string? value) => ScheduleSave();
     partial void OnJavaPathChanged(string? value) => ScheduleSave();
     partial void OnUseCustomResolutionChanged(bool value) => ScheduleSave();
+    partial void OnSandboxInstanceChanged(bool value) => ScheduleSave();
     partial void OnWindowWidthChanged(decimal? value) => ScheduleSave();
     partial void OnWindowHeightChanged(decimal? value) => ScheduleSave();
 
@@ -1018,6 +1032,8 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         JvmArguments = c.JvmArguments;
         JavaPath = c.JavaPath;
         UseCustomResolution = c.WindowWidth is not null;
+        SandboxInstance = c.Sandbox ?? _services.Settings.Current.SandboxGames;
+        OnPropertyChanged(nameof(DefaultSandboxText));
         WindowWidth = c.WindowWidth ?? 1280;
         WindowHeight = c.WindowHeight ?? 720;
         _loadingSettings = false;
@@ -1066,6 +1082,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         c.JavaPath = string.IsNullOrWhiteSpace(JavaPath) ? null : JavaPath.Trim();
         c.WindowWidth = UseCustomResolution && WindowWidth is { } w ? (int)w : null;
         c.WindowHeight = UseCustomResolution && WindowHeight is { } h ? (int)h : null;
+        c.Sandbox = SandboxInstance == _services.Settings.Current.SandboxGames ? null : SandboxInstance;
         try
         {
             _services.Instances.Save(Instance.Model);

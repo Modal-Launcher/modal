@@ -643,6 +643,20 @@
           </ui:SquircleBorder>
           <Border Classes="divider section-rule lines-only" />
 
+          <ui:SquircleBorder Classes="section" IsVisible="{Binding ShowSandboxSetting}">
+            <StackPanel Spacing="16">
+              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="Sandbox this instance" Classes="h3" />
+                  <TextBlock Text="Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work." Classes="secondary caption wrap" />
+                  <TextBlock Text="{Binding DefaultSandboxText}" Classes="secondary caption" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding SandboxInstance}" />
+              </Grid>
+            </StackPanel>
+          </ui:SquircleBorder>
+          <Border Classes="divider section-rule lines-only" IsVisible="{Binding ShowSandboxSetting}" />
+
           <ui:SquircleBorder Classes="section">
             <StackPanel Spacing="16">
               <TextBlock Text="Maintenance" Classes="h3" />

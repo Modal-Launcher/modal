@@ -51,7 +51,23 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      # The game sandbox helper (native/modal-sandbox) is built as Modal is published: Rust (the version in its
+      # rust-toolchain.toml, which rustup installs), a JDK 17 for the Java agent its library builds, and libseccomp,
+      # linked in statically so the helper runs on any distribution.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Sandbox build tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y libseccomp-dev
+          rustup show active-toolchain || rustup toolchain install 1.95.0 --profile minimal
+
       - name: Publish Modal
+        env:
+          LIBSECCOMP_LINK_TYPE: static
+          # Static linking needs to be told where libseccomp-dev put libseccomp.a
+          LIBSECCOMP_LIB_PATH: /usr/lib/x86_64-linux-gnu
         run: |
           dotnet publish src/Modal/Modal.csproj \
             -c Release -r linux-x64 --self-contained true \
@@ -66,6 +82,7 @@ jobs:
       - name: Pack Modal-linux-x64.tar.gz
         run: |
           chmod 755 out/Modal/Modal
+          test -x out/Modal/modal-sandbox || { echo "The sandbox helper is missing"; exit 1; }
           cp packaging/linux/modal.desktop out/Modal/modal.desktop
           cp build/linux/modal.png out/Modal/modal.png
           cp LICENSE out/Modal/LICENSE
@@ -169,7 +186,7 @@ jobs:
           Priority: optional
           Homepage: https://github.com/Modal-Launcher/modal
           Depends: libc6, libgcc-s1, libstdc++6, zlib1g, libssl3 | libssl3t64 | libssl1.1, libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67 | libicu66, libx11-6, libice6, libsm6, libfontconfig1, libxi6, libxcursor1, libxrandr2, libxext6
-          Recommends: libgl1
+          Recommends: libgl1, bubblewrap, xdg-dbus-proxy
           Description: Minecraft: Java Edition launcher
            Modal is a launcher for Minecraft: Java Edition. Play with mods,
            modpacks and your own skins.

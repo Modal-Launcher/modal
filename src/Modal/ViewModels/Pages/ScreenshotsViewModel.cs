@@ -87,6 +87,8 @@ public sealed partial class ScreenshotItemViewModel(ScreenshotsViewModel owner, 
         if (file is null || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(file) is not { } target) return;
         try
         {
+            // Never a link's target: the game can make one look like a screenshot and point it at any file.
+            if (Core.Util.SafeFiles.IsLink(Path)) throw new IOException("This isn't a screenshot file.");
             if (!SafePaths.SameFile(target, Path))
                 await Task.Run(() => File.Copy(Path, target, overwrite: true));
             owner.Services.Toasts.Show(ToastKind.Success, "Saved the screenshot", null, "Show in folder", () => Platform.RevealFile(target));

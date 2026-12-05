@@ -394,6 +394,26 @@ public sealed partial class SettingsViewModel : DialogViewModel
     [ObservableProperty] private decimal? _windowWidth;
     [ObservableProperty] private decimal? _windowHeight;
     [ObservableProperty] private bool _minimizeOnLaunch;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSandbox), nameof(SandboxMissing), nameof(ShowSandboxLocalNetwork), nameof(ShowSandboxX11Warning))]
+    private bool _sandboxGames;
+
+    [ObservableProperty] private bool _sandboxLocalNetwork;
+
+    /// <summary>This build has the sandbox helper (a build from source may not).</summary>
+    public bool SandboxAvailable { get; } = Modal.Core.Launch.GameSandbox.FindHelper() is not null;
+
+    /// <summary>The setting shows where the helper is, and wherever it's on (so it can be turned off again).</summary>
+    public bool ShowSandbox => SandboxAvailable || SandboxGames;
+
+    /// <summary>On, but the helper has gone (an antivirus, a broken update): games won't start until one or the other changes.</summary>
+    public bool SandboxMissing => SandboxGames && !SandboxAvailable;
+
+    /// <summary>Only Windows keeps the sandbox off this computer's servers and the local network.</summary>
+    public bool ShowSandboxLocalNetwork => SandboxGames && OperatingSystem.IsWindows();
+
+    /// <summary>On an X11 desktop the sandbox can't keep a mod from other windows (<see cref="Modal.Core.Launch.GameSandbox.SharesX11Desktop"/>).</summary>
+    public bool ShowSandboxX11Warning => SandboxGames && Modal.Core.Launch.GameSandbox.SharesX11Desktop();
     [ObservableProperty] private bool _showSnapshots;
 
     public double MaxMemoryMb => Math.Max(2048, OsInfo.TotalMemoryMb - 1024);
@@ -431,6 +451,45 @@ public sealed partial class SettingsViewModel : DialogViewModel
         if (_loading) return;
         S.WindowWidth = UseCustomResolution ? (int?)WindowWidth : null;
         S.WindowHeight = UseCustomResolution ? (int?)WindowHeight : null;
+        Save();
+    }
+
+    partial void OnSandboxGamesChanged(bool value)
+    {
+        if (_loading) return;
+        if (value && !S.SandboxGames)
+        {
+            // Only turned on once the player has read that it's still experimental: the switch stays off meanwhile.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => SetSandboxSwitch(false));
+            _ = ConfirmSandboxAsync();
+            return;
+        }
+        S.SandboxGames = value;
+        Save();
+    }
+
+    private async Task ConfirmSandboxAsync()
+    {
+        var turnOn = await Dialogs.ConfirmViewModel.ShowAsync(_services, "Turn on the sandbox?",
+            "The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. "
+            + "You can turn it off again here, or for single instances in their settings.", "Turn on");
+        if (!turnOn) return;
+        S.SandboxGames = true;
+        Save();
+        SetSandboxSwitch(true);
+    }
+
+    private void SetSandboxSwitch(bool on)
+    {
+        _loading = true;
+        SandboxGames = on;
+        _loading = false;
+    }
+
+    partial void OnSandboxLocalNetworkChanged(bool value)
+    {
+        if (_loading) return;
+        S.SandboxLocalNetwork = value;
         Save();
     }
 
@@ -606,6 +665,8 @@ public sealed partial class SettingsViewModel : DialogViewModel
         WindowWidth = S.WindowWidth ?? 1280;
         WindowHeight = S.WindowHeight ?? 720;
         MinimizeOnLaunch = S.MinimizeOnLaunch;
+        SandboxGames = S.SandboxGames;
+        SandboxLocalNetwork = S.SandboxLocalNetwork;
         ShowSnapshots = S.ShowSnapshots;
         LoadDiscord();
         FilterLanguages();

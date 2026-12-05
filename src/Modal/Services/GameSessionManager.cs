@@ -99,6 +99,9 @@ public sealed class GameSessionManager
 
             vm.Report(new LaunchProgress("Starting Minecraft"));
             vm.AppendLog($"Java: {prepared.Java.ExecutablePath} ({prepared.Java.Source})");
+            var defaults = _services.LaunchDefaultsFor(vm.Model);
+            vm.AppendLog(!defaults.Sandbox ? "Sandbox: off"
+                : defaults.SandboxLocalNetwork ? "Sandbox: on (local network allowed)" : "Sandbox: on");
 
             if (joinServer is not null) vm.AppendLog($"Joining {joinServer} once the game has loaded");
             if (joinWorld is not null)
@@ -115,7 +118,13 @@ public sealed class GameSessionManager
             }
             // Cancel pressed while syncing or as the look changed: the game doesn't start.
             cts.Token.ThrowIfCancellationRequested();
-            var session = _services.Launcher.Start(prepared, launchAccount, _services.LaunchDefaults, joinServer, joinWorld);
+            // One sandboxed game at a time on Windows: they share one sandbox, so two would reach each other's files.
+            // (The helper also refuses, which covers games started by an earlier Modal or another copy of it.)
+            if (defaults.Sandbox && OperatingSystem.IsWindows() && _sessions.Values.FirstOrDefault(s => s.Sandboxed && !s.HasExited) is { } other)
+                throw new InvalidOperationException(
+                    $"{other.Instance.Config.Name} is already running in the game sandbox, and only one sandboxed game runs at a time "
+                    + "(they would share their files). Close it first, or turn the sandbox off in Settings › Game.");
+            var session = _services.Launcher.Start(prepared, launchAccount, defaults, joinServer, joinWorld);
             _sessions[vm.Id] = session;
             started = true;
             session.LogReceived += line => vm.AppendLog(line.Text, line.Level);
@@ -338,11 +347,12 @@ public sealed class GameSessionManager
         {
             diagnosis = await Task.Run(() =>
             {
-                var report = ReadSafely(reportPath, 2_000_000);
-                var jvm = ReadSafely(NewestFile(vm.Model.GameDirectory, "hs_err_pid*.log", session.StartedAt), 400_000);
+                var game = vm.Model.GameDirectory;
+                var report = ReadSafely(game, reportPath, 2_000_000);
+                var jvm = ReadSafely(game, NewestFile(vm.Model.GameDirectory, "hs_err_pid*.log", session.StartedAt), 400_000);
                 // The game's own log file has what scrolled out of the list (it keeps the newest lines only).
                 var latest = Path.Combine(vm.Model.GameDirectory, "logs", "latest.log");
-                var file = File.Exists(latest) && File.GetLastWriteTime(latest) >= session.StartedAt ? ReadSafely(latest, 6_000_000) : null;
+                var file = File.Exists(latest) && File.GetLastWriteTime(latest) >= session.StartedAt ? ReadSafely(game, latest, 6_000_000) : null;
                 var text = string.Join("\n\n", new[] { logText, file, report, jvm }.Where(t => !string.IsNullOrEmpty(t)));
                 clues = text;
                 return CrashAnalyzer.Analyze(new CrashInput
@@ -356,6 +366,7 @@ public sealed class GameSessionManager
                     SystemMemoryMb = (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024)),
                     JvmArguments = config.JvmArguments ?? settings.JvmArguments,
                     CustomJavaPath = string.IsNullOrWhiteSpace(config.JavaPath ?? settings.JavaPath) ? null : config.JavaPath ?? settings.JavaPath,
+                    SandboxError = session.SandboxError,
                 });
             });
         }
@@ -406,20 +417,34 @@ public sealed class GameSessionManager
         }
     }
 
-    /// <summary>A text file (its end, if it's long), or null.</summary>
-    private static string? ReadSafely(string? path, int maxChars)
+    /// <summary>
+    /// A text file the game wrote (its start and end, if it's long), or null. Only what's needed is read, however big
+    /// the file, and never through a link: the game could point one at a file of Modal's.
+    /// </summary>
+    private static string? ReadSafely(string root, string? path, int maxChars)
     {
         if (path is null || !File.Exists(path)) return null;
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream);
-            var text = reader.ReadToEnd();
-            return text.Length > maxChars ? text[..(maxChars / 3)] + "\n…\n" + text[^(maxChars * 2 / 3)..] : text;
+            // A plain file in the game folder, not through a link (or a pipe, which would never end).
+            using var stream = Core.Util.SafeFiles.OpenRead(root, path);
+            if (stream is null) return null;
+            if (stream.Length <= maxChars) return ReadText(stream, 0, maxChars);
+            var head = ReadText(stream, 0, maxChars / 3);
+            var tail = ReadText(stream, stream.Length - maxChars * 2 / 3, maxChars * 2 / 3);
+            return head + "\n…\n" + tail;
         }
         catch
         {
             return null;
+        }
+
+        static string ReadText(Stream stream, long from, int count)
+        {
+            stream.Position = Math.Max(0, from);
+            var bytes = new byte[count];
+            var read = stream.ReadAtLeast(bytes, count, throwOnEndOfStream: false);
+            return System.Text.Encoding.UTF8.GetString(bytes, 0, read);
         }
     }
 

@@ -1153,3 +1153,19 @@ Updating to Modal {0}	Mise à jour vers Modal {0}
 Modal {0} is out	Modal {0} est sorti
 Results, and picks on Home	Résultats et suggestions sur l'accueil
 For safety, updates install once they've been out for a day.	Par sécurité, les mises à jour s’installent un jour après leur publication.
+Sandbox the game	Isoler le jeu
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Les mods peuvent seulement modifier leur instance et ne peuvent pas lire tes autres fichiers ni ta connexion. Certains mods qui utilisent des fichiers ailleurs pourraient ne pas fonctionner.
+Let it reach your local network	Autoriser l'accès à votre réseau local
+For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way.	Pour les mondes LAN et les serveurs sur d'autres ordinateurs chez vous. Les mods pourraient alors aussi atteindre votre routeur et vos autres appareils. Rejoindre un serveur depuis Modal fonctionne dans tous les cas.
+This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off.	Il manque à cette copie de Modal l'assistant de l'isolation : aucun jeu ne démarrera tant que ceci est activé. Réinstallez Modal (votre antivirus l'a peut-être supprimé) ou désactivez ceci.
+The game draws through X11 here, so a mod can still see keys you press in other X11 windows (Modal's too) and type into them. On a Wayland desktop, only apps that use X11 are within reach.	Ici, le jeu s'affiche via X11 : un mod peut donc quand même voir les touches que vous appuyez dans d'autres fenêtres X11 (y compris Modal) et y taper. Sur un bureau Wayland, seules les applications qui utilisent X11 sont à sa portée.
+The game sandbox is on, but its helper ({0}) is missing from Modal's folder, so the game didn't start. Reinstall Modal (your antivirus may have removed it), or turn the sandbox off in Settings › Game (or in this instance's settings).	L'isolation du jeu est activée, mais son assistant ({0}) manque dans le dossier de Modal : le jeu n'a pas démarré. Réinstallez Modal (votre antivirus l'a peut-être supprimé) ou désactivez l'isolation dans Paramètres › Jeu (ou dans les paramètres de cette instance).
+The sandbox can only run a Java that sits in a Java installation's bin folder, and {0} doesn't. Pick the java file inside a Java installation's bin folder, or let Modal choose Java.	L'isolation ne peut lancer qu'un Java situé dans le dossier bin d'une installation de Java, et {0} ne l'est pas. Choisissez le fichier java dans le dossier bin d'une installation de Java, ou laissez Modal choisir Java.
+{0} is already running in the game sandbox, and only one sandboxed game runs at a time (they would share their files). Close it first, or turn the sandbox off in Settings › Game.	{0} tourne déjà de façon isolée, et un seul jeu isolé tourne à la fois (ils partageraient leurs fichiers). Fermez-le d'abord ou désactivez l'isolation dans Paramètres › Jeu.
+This isn't a screenshot file.	Ce n'est pas un fichier de capture d'écran.
+Launcher default: sandboxed	Par défaut du launcher : isolé
+Launcher default: not sandboxed	Par défaut du launcher : non isolé
+Sandbox this instance	Isoler cette instance
+Turn on the sandbox?	Activer l'isolation?
+The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	L'isolation du jeu est encore expérimentale : certains mods peuvent ne pas y fonctionner, et elle peut avoir des problèmes encore inconnus. Vous pouvez la désactiver à nouveau ici, ou pour certaines instances dans leurs paramètres.
+Turn on	Activer

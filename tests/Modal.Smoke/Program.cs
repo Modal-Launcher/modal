@@ -335,7 +335,13 @@ if (loader != LoaderType.Vanilla && loaderVersion is null)
 
 var instance = instances.Create($"smoke-{mc}-{loader}", mc, loader, loaderVersion);
 Console.WriteLine($"Instance {instance.Id}: {mc} {loader} {loaderVersion}");
-var defaults = new LaunchDefaults { MemoryMb = 3072, ClientId = Guid.NewGuid().ToString("N") };
+// MODAL_SMOKE_SANDBOX: the modal-sandbox helper to start the game through (Settings › Game › Sandbox the game).
+var defaults = new LaunchDefaults
+{
+    MemoryMb = 3072, ClientId = Guid.NewGuid().ToString("N"),
+    Sandbox = Environment.GetEnvironmentVariable("MODAL_SMOKE_SANDBOX") is { Length: > 0 },
+    SandboxHelper = Environment.GetEnvironmentVariable("MODAL_SMOKE_SANDBOX") is { Length: > 0 } helper ? helper : null,
+};
 
 try
 {
@@ -360,12 +366,15 @@ try
     var ready = new TaskCompletionSource<string>();
     var tail = new Queue<string>();
     var dump = Environment.GetEnvironmentVariable("MODAL_SMOKE_LOG");
+    // MODAL_SMOKE_UNTIL: wait for this line instead (to get further into loading, e.g. "Sound engine started").
+    var until = Environment.GetEnvironmentVariable("MODAL_SMOKE_UNTIL");
     session.LogReceived += line =>
     {
         if (dump is not null) lock (tail) File.AppendAllText(dump, $"{line.Level}|{line.Text}{Environment.NewLine}");
         lock (tail) { tail.Enqueue(line.Text); if (tail.Count > 40) tail.Dequeue(); }
         // These appear once the game window is up and resources are loading.
-        if (line.Text.Contains("Backend library:") || line.Text.Contains("Sound engine started") ||
+        if (until is { Length: > 0 } ? line.Text.Contains(until) :
+            line.Text.Contains("Backend library:") || line.Text.Contains("Sound engine started") ||
             line.Text.Contains("Created: ") || line.Text.Contains("Reloading ResourceManager"))
             ready.TrySetResult(line.Text);
     };

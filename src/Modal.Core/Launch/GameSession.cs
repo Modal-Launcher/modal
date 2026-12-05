@@ -28,12 +28,34 @@ public sealed partial class GameSession
     private readonly object _gate = new();
     private bool _inEvent;
 
-    internal GameSession(Instance instance, Process process, string secret)
+    private readonly string? _input;
+    private readonly string? _errorTag;
+
+    /// <summary>Longest line kept from the game's output or log file; the rest of a longer one is dropped.</summary>
+    private const int MaxLine = 16 * 1024;
+
+    /// <summary>Longest log4j event kept (a mod could otherwise open one and never close it).</summary>
+    private const int MaxEvent = 1024 * 1024;
+
+    /// <param name="input">A line written to the process as it starts (the sandbox helper's launch); its input is then closed.</param>
+    /// <param name="errorTag">The sandbox helper's tag for its own error lines (<see cref="GameSandbox.HelperError"/>).</param>
+    internal GameSession(Instance instance, Process process, string secret, string? input = null, string? errorTag = null)
     {
         Instance = instance;
         _process = process;
         _secret = secret;
+        _input = input;
+        _errorTag = errorTag;
     }
+
+    /// <summary>Ran in the game sandbox.</summary>
+    public bool Sandboxed => _errorTag is not null;
+
+    /// <summary>
+    /// Why the sandbox couldn't start the game, in the helper's own words (from a line with this launch's tag, which
+    /// the game never sees); null when it didn't say so.
+    /// </summary>
+    public string? SandboxError { get; private set; }
 
     public Instance Instance { get; }
 
@@ -69,14 +91,20 @@ public sealed partial class GameSession
 
     public event Action<GameSession>? Exited;
 
+    private Task[]? _readers;
+
     internal void Start()
     {
-        _process.OutputDataReceived += (_, e) => { if (e.Data is not null) OnLine(e.Data, isError: false); };
-        _process.ErrorDataReceived += (_, e) => { if (e.Data is not null) OnLine(e.Data, isError: true); };
         _process.Exited += (_, _) =>
         {
-            // Let the async readers drain before announcing the exit.
-            try { _process.WaitForExit(); } catch { /* ignore */ }
+            // Let the readers drain before announcing the exit (not forever: a process the game started may still
+            // hold its output open).
+            try
+            {
+                SpinWait.SpinUntil(() => Volatile.Read(ref _readers) is not null, TimeSpan.FromSeconds(2));
+                if (Volatile.Read(ref _readers) is { } readers) Task.WaitAll(readers, TimeSpan.FromSeconds(5));
+            }
+            catch { /* ignore */ }
             // ...and the log file's last lines, so they come before the exit.
             StopFollowingFile();
             try { _following?.Wait(TimeSpan.FromSeconds(2)); } catch { /* ignore */ }
@@ -87,12 +115,64 @@ public sealed partial class GameSession
         var startedUtc = DateTime.UtcNow;
         _process.Start();
         StartedAt = DateTime.Now;
-        _process.BeginOutputReadLine();
-        _process.BeginErrorReadLine();
+        if (_input is not null)
+        {
+            try
+            {
+                _process.StandardInput.WriteLine(_input);
+                _process.StandardInput.Close();
+            }
+            catch (IOException)
+            {
+                // The helper has already gone; its exit says why.
+            }
+        }
+        Volatile.Write(ref _readers, new[]
+        {
+            Task.Run(() => ReadLinesAsync(_process.StandardOutput, isError: false)),
+            Task.Run(() => ReadLinesAsync(_process.StandardError, isError: true)),
+        });
         _following = Task.Run(() => FollowLogFileAsync(logFile, startedUtc, _follow.Token));
     }
 
     private Task? _following;
+
+    /// <summary>The game's output, line by line, with each line kept to <see cref="MaxLine"/> characters.</summary>
+    private async Task ReadLinesAsync(StreamReader reader, bool isError)
+    {
+        var buffer = new char[8192];
+        var line = new StringBuilder();
+        var cut = false;
+        try
+        {
+            int read;
+            while ((read = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
+            {
+                for (var i = 0; i < read; i++)
+                {
+                    var c = buffer[i];
+                    if (c == '\n') { Flush(); continue; }
+                    if (line.Length < MaxLine) line.Append(c);
+                    else cut = true;
+                }
+            }
+            if (line.Length > 0) Flush();
+        }
+        catch
+        {
+            // The output closed (the game is gone); its exit says the rest.
+        }
+
+        void Flush()
+        {
+            var text = line.ToString().TrimEnd('\r');
+            if (cut) text += " …";
+            line.Clear();
+            cut = false;
+            // Whatever a listener does, reading goes on: a reader that stopped would leave the game blocked on a full pipe.
+            try { OnLine(text, isError); } catch { /* the line is lost, not the game */ }
+        }
+    }
 
     // ------------------------------------------------------------ latest.log fallback
 
@@ -132,16 +212,23 @@ public sealed partial class GameSession
                 // Only this run's file: log4j rolls the previous one away when the game starts. It's opened for each
                 // read and closed straight after, so it never stands in the way of the game writing or rolling it.
                 var info = new FileInfo(path);
-                if (info.Exists && info.LastWriteTimeUtc >= startedUtc.AddSeconds(-1))
+                // Never through a link: the game could point one at a file of Modal's.
+                if (info.Exists && info.LinkTarget is null && info.LastWriteTimeUtc >= startedUtc.AddSeconds(-1))
                 {
-                    try { stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
-                    catch (IOException) { }
-                    catch (UnauthorizedAccessException) { }
+                    // Checked again once open (the game may swap the file for a link in between), and never a pipe.
+                    stream = Util.SafeFiles.OpenRead(Instance.GameDirectory, path);
                 }
 
                 if (stream is not null)
                 {
                     if (stream.Length < position) { position = 0; remainder = ""; decoder.Reset(); }
+                    // A file growing faster than anyone could read (or a huge sparse one): skip to its last MB.
+                    if (stream.Length - position > 4L * 1024 * 1024)
+                    {
+                        position = stream.Length - 1024 * 1024;
+                        remainder = "";
+                        decoder.Reset();
+                    }
                     stream.Position = position;
                     int read;
                     var text = new StringBuilder(remainder);
@@ -156,6 +243,7 @@ public sealed partial class GameSession
                     var all = text.ToString();
                     var end = all.LastIndexOf('\n');
                     remainder = end < 0 ? all : all[(end + 1)..];
+                    if (remainder.Length > MaxLine) remainder = remainder[..MaxLine];
                     if (stopping && remainder.Length > 0) { all += "\n"; end = all.Length - 1; remainder = ""; }
                     if (end >= 0)
                     {
@@ -163,6 +251,7 @@ public sealed partial class GameSession
                         {
                             var line = raw.TrimEnd('\r');
                             if (line.Length == 0) continue;
+                            if (line.Length > MaxLine) line = line[..MaxLine] + " …";
                             firstFileLine ??= DateTime.UtcNow;
                             var parsed = ParseFileLine(line);
                             lock (_gate)
@@ -240,6 +329,14 @@ public sealed partial class GameSession
     {
         lock (_gate)
         {
+            // The sandbox helper's own error (only it knows the tag): kept for the crash popup, shown without the tag.
+            if (_errorTag is not null && GameSandbox.HelperError(line, _errorTag) is { } why)
+            {
+                SandboxError = why;
+                EmitLocked(new GameLogLine(DateTime.Now, LogLevel.Error, "[Modal sandbox] " + why));
+                return;
+            }
+
             if (!_inEvent && line.TrimStart().StartsWith("<log4j:Event", StringComparison.Ordinal))
             {
                 _inEvent = true;
@@ -248,6 +345,14 @@ public sealed partial class GameSession
 
             if (_inEvent)
             {
+                if (_event.Length > MaxEvent)
+                {
+                    // Never closed: show what there is and go back to plain lines.
+                    _inEvent = false;
+                    EmitLocked(new GameLogLine(DateTime.Now, LogLevel.Info, _event.ToString(0, MaxLine) + " …"));
+                    _event.Clear();
+                    return;
+                }
                 _event.AppendLine(line);
                 if (line.Contains("</log4j:Event>", StringComparison.Ordinal))
                 {

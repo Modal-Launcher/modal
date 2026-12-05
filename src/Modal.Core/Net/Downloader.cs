@@ -22,6 +22,14 @@ public static class Downloader
 
     public static int DefaultParallelism { get; set; } = 16;
 
+    /// <summary>
+    /// The player's CurseForge API key, sent as x-api-key on downloads from CurseForge's file servers (*.forgecdn.net),
+    /// which need one since 16 July 2026. No other host ever gets it.
+    /// </summary>
+    public static Func<string?>? CurseForgeApiKey { get; set; }
+
+    private const int MaxRedirects = 5;
+
     public static bool IsValid(string path, string? sha1, long? size)
     {
         var info = new FileInfo(path);
@@ -118,7 +126,7 @@ public static class Downloader
             long received = 0;
             try
             {
-                using var response = await ModalHttp.Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+                using var response = await GetAsync(url, ct);
                 await ModalHttp.EnsureSuccessAsync(response, ct);
 
                 using var sha1 = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
@@ -161,6 +169,43 @@ public static class Downloader
         }
 
         throw new IOException($"Failed to download {item.Url}: {lastError?.Message}", lastError);
+    }
+
+    /// <summary>
+    /// Fetches a file, adding the CurseForge key on CurseForge's file servers. Those requests follow redirects by hand, so
+    /// the key only goes to a forgecdn.net host and every hop stays on HTTPS.
+    /// </summary>
+    private static async Task<HttpResponseMessage> GetAsync(string url, CancellationToken ct)
+    {
+        for (var hop = 0; hop <= MaxRedirects; hop++)
+        {
+            var key = CurseForgeKeyFor(url);
+            if (key is null)
+                return await ModalHttp.Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Add("x-api-key", key);
+            var response = await ModalHttp.NoRedirectClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
+            {
+                response.Dispose();
+                url = SecureUrl(new Uri(new Uri(url), location).AbsoluteUri);
+                continue;
+            }
+            return response;
+        }
+        throw new IOException($"Too many redirects for {System.IO.Path.GetFileName(url)}.");
+    }
+
+    /// <summary>The key to send to <paramref name="url"/>: only over HTTPS to forgecdn.net or one of its subdomains.</summary>
+    public static string? CurseForgeKeyFor(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
+        var host = uri.IdnHost.TrimEnd('.');
+        if (!host.Equals("forgecdn.net", StringComparison.OrdinalIgnoreCase)
+            && !host.EndsWith(".forgecdn.net", StringComparison.OrdinalIgnoreCase)) return null;
+        var key = CurseForgeApiKey?.Invoke()?.Trim();
+        return string.IsNullOrEmpty(key) ? null : key;
     }
 
     private static void TryDelete(string path)

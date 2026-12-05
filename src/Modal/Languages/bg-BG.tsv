@@ -546,3 +546,19 @@ Modal {0} is out	Излезе Modal {0}
 Results, and picks on Home	Резултати и предложения на началната страница
 Recommendations	Препоръки
 For safety, updates install once they've been out for a day.	За безопасност обновленията се инсталират, след като са излезли поне от ден.
+Sandbox the game	Играта в пясъчник
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Модовете могат да променят само своята инстанция и не могат да четат другите ви файлове или вашия вход. Някои модове, които използват файлове другаде, може да не работят.
+Let it reach your local network	Достъп до локалната ви мрежа
+For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way.	За LAN светове и сървъри на други компютри у дома. Тогава модовете биха могли да достигнат и рутера ви, и други устройства. Присъединяването към сървър от Modal работи и така, и така.
+This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off.	В това копие на Modal липсва помощната програма на пясъчника, затова игрите няма да стартират, докато това е включено. Инсталирайте Modal отново (антивирусната ви програма може да я е премахнала) или изключете това.
+The game draws through X11 here, so a mod can still see keys you press in other X11 windows (Modal's too) and type into them. On a Wayland desktop, only apps that use X11 are within reach.	Тук играта рисува чрез X11, така че модът все пак може да вижда клавишите, които натискате в други X11 прозорци (и в Modal), и да пише в тях. На Wayland работен плот са достъпни само приложения, които използват X11.
+The game sandbox is on, but its helper ({0}) is missing from Modal's folder, so the game didn't start. Reinstall Modal (your antivirus may have removed it), or turn the sandbox off in Settings › Game (or in this instance's settings).	Пясъчникът за играта е включен, но помощната му програма ({0}) липсва в папката на Modal, затова играта не стартира. Инсталирайте Modal отново (антивирусната ви програма може да я е премахнала) или изключете пясъчника в Настройки › Game (или в настройките на тази инстанция).
+The sandbox can only run a Java that sits in a Java installation's bin folder, and {0} doesn't. Pick the java file inside a Java installation's bin folder, or let Modal choose Java.	Пясъчникът може да стартира само Java, която е в папката bin на инсталация на Java, а {0} не е. Изберете файла java в папката bin на инсталация на Java или оставете Modal да избере Java.
+{0} is already running in the game sandbox, and only one sandboxed game runs at a time (they would share their files). Close it first, or turn the sandbox off in Settings › Game.	{0} вече работи в пясъчника за играта, а в пясъчника работи само една игра наведнъж (иначе биха споделяли файловете си). Първо я затворете или изключете пясъчника в Настройки › Game.
+This isn't a screenshot file.	Това не е файл с екранна снимка.
+Launcher default: sandboxed	По подразбиране в лаунчера: в пясъчник
+Launcher default: not sandboxed	По подразбиране в лаунчера: без пясъчник
+Sandbox this instance	Тази инстанция в пясъчник
+Turn on the sandbox?	Да се включи ли пясъчникът?
+The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Пясъчникът за играта все още е експериментален: някои модове може да не работят в него и може да има проблеми, които още не са открити. Можете да го изключите отново тук или за отделни инстанции в техните настройки.
+Turn on	Включи

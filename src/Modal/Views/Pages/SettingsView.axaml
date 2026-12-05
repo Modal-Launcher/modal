@@ -1018,6 +1018,26 @@
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeOnLaunch}" />
             </Grid>
 
+            <Grid Classes="setting" ColumnDefinitions="*,Auto" IsVisible="{Binding ShowSandbox}">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="Sandbox the game" FontWeight="SemiBold" />
+                <TextBlock Text="Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work." Classes="secondary caption wrap" />
+                <TextBlock IsVisible="{Binding SandboxMissing}" Classes="caption wrap" Foreground="{DynamicResource ModalDangerBrush}"
+                           Text="This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off." />
+                <TextBlock IsVisible="{Binding ShowSandboxX11Warning}" Classes="caption wrap" Foreground="{DynamicResource ModalWarningBrush}"
+                           Text="The game draws through X11 here, so a mod can still see keys you press in other X11 windows (Modal's too) and type into them. On a Wayland desktop, only apps that use X11 are within reach." />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding SandboxGames}" />
+            </Grid>
+
+            <Grid Classes="setting" ColumnDefinitions="*,Auto" IsVisible="{Binding ShowSandboxLocalNetwork}">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="Let it reach your local network" FontWeight="SemiBold" />
+                <TextBlock Text="For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way." Classes="secondary caption wrap" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding SandboxLocalNetwork}" />
+            </Grid>
+
             <Grid Classes="setting" ColumnDefinitions="*,Auto">
               <StackPanel Spacing="4" VerticalAlignment="Center">
                 <TextBlock Text="Show snapshots" FontWeight="SemiBold" />

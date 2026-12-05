@@ -66,6 +66,16 @@ public sealed class LauncherSettings
     /// <summary>Minimize Modal while the game runs and restore it when the game closes.</summary>
     public bool MinimizeOnLaunch { get; set; }
 
+    /// <summary>Run the game in an OS sandbox (Modal.Core.Launch.GameSandbox). Off unless turned on.</summary>
+    public bool SandboxGames { get; set; }
+
+    /// <summary>
+    /// Sandboxed games may reach other devices on the local network and accept connections (LAN worlds, servers on
+    /// the network). Off: the internet and this computer only, plus a network server Modal itself is told to join.
+    /// Windows only; elsewhere the sandbox shares the network.
+    /// </summary>
+    public bool SandboxLocalNetwork { get; set; }
+
     /// <summary>The welcome tour (how Modal works, then signing in) has been seen; it shows once, on the first start.</summary>
     public bool OnboardingDone { get; set; }
 

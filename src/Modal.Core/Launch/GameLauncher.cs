@@ -23,6 +23,15 @@ public sealed class LaunchDefaults
 
     /// <summary>A stable, random id for this installation, passed as <c>${clientid}</c>.</summary>
     public string ClientId { get; init; } = "";
+
+    /// <summary>Settings › Game › Sandbox the game is on: the game starts only through <see cref="SandboxHelper"/>.</summary>
+    public bool Sandbox { get; init; }
+
+    /// <summary>The sandbox helper to start the game through (<see cref="GameSandbox"/>); null when this copy of Modal lacks it.</summary>
+    public string? SandboxHelper { get; init; }
+
+    /// <summary>Sandboxed games may reach the local network and accept connections (otherwise the internet and this computer).</summary>
+    public bool SandboxLocalNetwork { get; init; }
 }
 
 /// <summary>Everything needed to start the game, produced by <see cref="GameLauncher.PrepareAsync"/>.</summary>
@@ -193,6 +202,11 @@ public sealed class GameLauncher
     /// <param name="joinWorld">A singleplayer world (its folder name) to open right after the game starts.</param>
     public List<string> BuildArguments(PreparedGame game, LaunchAccount account, LaunchDefaults defaults, string? joinServer = null,
         string? joinWorld = null)
+        => BuildArguments(game, account, defaults, joinServer, joinWorld, out _);
+
+    /// <param name="mainClassAt">Where the main class is in the list: JVM options before it, the game's after.</param>
+    private List<string> BuildArguments(PreparedGame game, LaunchAccount account, LaunchDefaults defaults, string? joinServer,
+        string? joinWorld, out int mainClassAt)
     {
         var config = game.Instance.Config;
         var version = game.Version.Merged;
@@ -287,6 +301,7 @@ public sealed class GameLauncher
         if (game.FreeTypeLibrary is { } freeType)
             args.Add($"-D{FreeTypePatch.LibraryProperty}={freeType}");
 
+        mainClassAt = args.Count;
         args.Add(version.MainClass ?? throw new InvalidDataException("The version file has no main class."));
 
         // Game arguments
@@ -336,6 +351,16 @@ public sealed class GameLauncher
     public GameSession Start(PreparedGame game, LaunchAccount account, LaunchDefaults defaults, string? joinServer = null,
         string? joinWorld = null)
     {
+        if (defaults.Sandbox)
+        {
+            // Never quietly without it: the player counts on the sandbox, and without it the game gets the real token.
+            var helper = defaults.SandboxHelper ?? throw new InvalidOperationException(
+                "The game sandbox is on, but its helper (" + (OperatingSystem.IsWindows() ? "modal-sandbox.exe" : "modal-sandbox")
+                + ") is missing from Modal's folder, so the game didn't start. Reinstall Modal (your antivirus may have removed it), "
+                + "or turn the sandbox off in Settings › Game (or in this instance's settings).");
+            return StartSandboxed(helper, game, account, defaults, joinServer, joinWorld);
+        }
+
         var args = BuildArguments(game, account, defaults, joinServer, joinWorld);
 
         var psi = new ProcessStartInfo(game.Java.ExecutablePath)
@@ -379,6 +404,111 @@ public sealed class GameLauncher
             if (argFile is not null) TryDelete(argFile);
             throw;
         }
+        return session;
+    }
+
+    /// <summary>
+    /// Starts the game through <c>modal-sandbox</c> (<see cref="GameSandbox"/>), which runs Java in an OS sandbox: the
+    /// game can change only its instance folder and its own home folder, and only reads what it needs to run. The
+    /// launch goes to the helper on its standard input, so the access token isn't on any command line; the game
+    /// itself gets a stand-in token (the helper signs it in to servers with the real one).
+    /// </summary>
+    private GameSession StartSandboxed(string helper, PreparedGame game, LaunchAccount account, LaunchDefaults defaults,
+        string? joinServer, string? joinWorld)
+    {
+        var placeholder = "modal-token-" + Guid.NewGuid().ToString("N");
+        var args = BuildArguments(game, account with { AccessToken = placeholder }, defaults, joinServer, joinWorld,
+            out var mainClassAt);
+
+        // The sandbox sets the classpath, native library path and logging config itself, at paths it has opened up.
+        var logArgument = game.LoggingConfigPath is not null ? game.Version.Merged.Logging?.Client?.Argument : null;
+        var expandedLogArgument = logArgument?.Replace("${path}", game.LoggingConfigPath);
+        // Native libraries unpacked as the game starts (JNA, LWJGL, Netty) go where Mojang points them, the natives
+        // folder, which the game can only read in the sandbox: they, and Java's temporary files, go to a folder in the
+        // sandbox's home instead. (On Linux the sandbox points them at its own /tmp.)
+        var home = GameSandbox.HomeDirectory(_paths, game.Instance);
+        GameSandbox.DeleteOldSharedHome(_paths);
+        var temp = Path.Combine(home, "tmp");
+        Directory.CreateDirectory(temp);
+        string[] unpackTo = { "-Djna.tmpdir=", "-Dorg.lwjgl.system.SharedLibraryExtractPath=", "-Dio.netty.native.workdir=" };
+        var jvm = new List<string>();
+        for (var i = 0; i < mainClassAt; i++)
+        {
+            var a = args[i];
+            if (a is "-cp" or "-classpath" or "--class-path") { i++; continue; }
+            if (a.StartsWith("-Djava.library.path=", StringComparison.Ordinal)) continue;
+            if (expandedLogArgument is not null && a == expandedLogArgument) continue;
+            if (!OperatingSystem.IsLinux())
+            {
+                if (unpackTo.FirstOrDefault(p => a.StartsWith(p, StringComparison.Ordinal)) is { } property) a = property + temp;
+                if (a.StartsWith("-Djava.io.tmpdir=", StringComparison.Ordinal)) continue;
+            }
+            jvm.Add(a);
+        }
+        if (!OperatingSystem.IsLinux()) jvm.Insert(0, "-Djava.io.tmpdir=" + temp);
+
+        // The game caches skins in its assets folder, which every instance shares: it gets a view of it with a skins
+        // folder of its own (the rest are links to Modal's, which it can read), so one instance's mods can't leave
+        // crafted pictures for another's game to load.
+        var assets = GameSandbox.AssetsView(_paths, game.Instance);
+        var readOnly = new List<string> { _paths.Libraries, _paths.Versions, _paths.Assets };
+        if (game.FreeTypeLibrary is { } freeType) readOnly.Add(freeType);
+        var gameArgs = args.Skip(mainClassAt + 1)
+            .Select(a => string.Equals(Path.TrimEndingDirectorySeparator(a), Path.TrimEndingDirectorySeparator(_paths.Assets),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) ? assets : a)
+            .ToList();
+
+        // Other devices on the local network only when the player allows it. (Servers joined from Modal are public
+        // ones from Discover.)
+        var localNetwork = defaults.SandboxLocalNetwork;
+        var launch = new GameSandbox.Launch
+        {
+            JavaHome = GameSandbox.JavaHome(game.Java.ExecutablePath) ?? throw new InvalidOperationException(
+                $"The sandbox can only run a Java that sits in a Java installation's bin folder, and {game.Java.ExecutablePath} doesn't. "
+                + "Pick the java file inside a Java installation's bin folder, or let Modal choose Java."),
+            Classpath = game.Classpath.ToList(),
+            Natives = game.NativesDirectory,
+            Assets = assets,
+            Instance = game.Instance.GameDirectory,
+            Home = home,
+            LauncherFiles = GameSandbox.LauncherFilesDirectory(_paths),
+            LoggingConfig = logArgument is null ? null : game.LoggingConfigPath,
+            LoggingArgument = logArgument,
+            ReadOnly = readOnly,
+            JvmArgs = jvm,
+            MainClass = args[mainClassAt],
+            GameArgs = gameArgs,
+            TokenPlaceholder = placeholder,
+            AccountUuid = account.Uuid,
+            AccessToken = account.AccessToken,
+            ErrorTag = GameSandbox.NewErrorTag(),
+            ContainerName = GameSandbox.ContainerName(game.Instance),
+            AllowLocalNetwork = localNetwork,
+            Blocked = new List<string> { _paths.AccountsFile, _paths.SettingsFile },
+            SoftBlocked = new List<string> { _paths.Root },
+        };
+        Directory.CreateDirectory(game.Instance.GameDirectory);
+
+        var psi = new ProcessStartInfo(helper)
+        {
+            // Not the instance folder: the game can write there, and Windows looks for missing DLLs in the working
+            // folder last.
+            WorkingDirectory = AppContext.BaseDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(false),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+        psi.Environment.Remove("_JAVA_OPTIONS");
+        psi.Environment.Remove("JAVA_TOOL_OPTIONS");
+
+        var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        var session = new GameSession(game.Instance, process, account.AccessToken, GameSandbox.Serialize(launch), launch.ErrorTag);
+        session.Start();
         return session;
     }
 

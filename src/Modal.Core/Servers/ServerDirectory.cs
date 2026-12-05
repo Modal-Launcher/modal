@@ -166,6 +166,9 @@ public static class ServerDirectory
             new[] { "Minigames", "Survival" }),
     };
 
+    /// <summary>A server list larger than this is broken or hostile (thousands of servers with icons stay well under).</summary>
+    private const long MaxServersFile = 16 * 1024 * 1024;
+
     public static string ServersFile(Instance instance) => Path.Combine(instance.GameDirectory, "servers.dat");
 
     /// <summary>Server addresses already in the instance's multiplayer list.</summary>
@@ -175,7 +178,9 @@ public static class ServerDirectory
         if (!File.Exists(path)) return Array.Empty<(string, string)>();
         try
         {
-            using var stream = File.OpenRead(path);
+            var bytes = Util.SafeFiles.ReadAllBytes(instance.GameDirectory, path, MaxServersFile);
+            if (bytes is null) return Array.Empty<(string, string)>();
+            using var stream = new MemoryStream(bytes);
             var root = Nbt.Read(stream);
             return (root["servers"] as NbtList ?? new NbtList(10))
                 .OfType<NbtCompound>()
@@ -206,7 +211,10 @@ public static class ServerDirectory
         }
         else
         {
-            using var stream = File.OpenRead(path);
+            // The game writes this file: a plain one in its folder only, and not a huge one.
+            var bytes = Util.SafeFiles.ReadAllBytes(instance.GameDirectory, path, MaxServersFile)
+                ?? throw new IOException("The server list is behind a link or isn't a plain file, so Modal leaves it alone.");
+            using var stream = new MemoryStream(bytes);
             root = Nbt.Read(stream);
         }
 
@@ -228,10 +236,9 @@ public static class ServerDirectory
         servers.ElementType = 10;
         servers.Insert(0, entry);
 
-        // Write to a temp file first so a crash can't leave the player with a broken server list.
-        var temp = path + ".tmp";
-        using (var stream = File.Create(temp)) Nbt.Write(stream, root);
-        File.Move(temp, path, overwrite: true);
+        // Through a new file of its own that then replaces the list: a crash can't leave the player with a broken one,
+        // and a link the game left in its place (or at a temporary name) is replaced, never written through.
+        Util.SafeFiles.Write(instance.GameDirectory, path, stream => Nbt.Write(stream, root));
         return true;
     }
 }

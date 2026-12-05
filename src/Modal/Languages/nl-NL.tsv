@@ -546,3 +546,19 @@ Modal {0} is out	Modal {0} is uit
 Results, and picks on Home	Resultaten en suggesties op Home
 Recommendations	Aanbevelingen
 For safety, updates install once they've been out for a day.	Voor de veiligheid worden updates pas een dag na verschijnen geïnstalleerd.
+Sandbox the game	Spel in een sandbox draaien
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Mods kunnen alleen hun eigen instantie wijzigen en je andere bestanden of je login niet lezen. Sommige mods die bestanden elders gebruiken, werken dan misschien niet.
+Let it reach your local network	Toegang tot je lokale netwerk toestaan
+For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way.	Voor LAN-werelden en servers op andere computers in huis. Mods kunnen dan ook je router en andere apparaten bereiken. Een server joinen vanuit Modal werkt hoe dan ook.
+This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off.	Deze kopie van Modal mist het hulpprogramma van de sandbox, dus spellen starten niet zolang dit aanstaat. Installeer Modal opnieuw (je virusscanner heeft het misschien verwijderd) of zet dit uit.
+The game draws through X11 here, so a mod can still see keys you press in other X11 windows (Modal's too) and type into them. On a Wayland desktop, only apps that use X11 are within reach.	Het spel tekent hier via X11, dus een mod kan nog steeds zien welke toetsen je in andere X11-vensters indrukt (ook in Modal) en erin typen. Op een Wayland-bureaublad zijn alleen apps die X11 gebruiken binnen bereik.
+The game sandbox is on, but its helper ({0}) is missing from Modal's folder, so the game didn't start. Reinstall Modal (your antivirus may have removed it), or turn the sandbox off in Settings › Game (or in this instance's settings).	De spelsandbox staat aan, maar het hulpprogramma ({0}) ontbreekt in de map van Modal, dus het spel is niet gestart. Installeer Modal opnieuw (je virusscanner heeft het misschien verwijderd) of zet de sandbox uit in Instellingen › Game (of in de instellingen van deze instantie).
+The sandbox can only run a Java that sits in a Java installation's bin folder, and {0} doesn't. Pick the java file inside a Java installation's bin folder, or let Modal choose Java.	De sandbox kan alleen een Java draaien dat in de bin-map van een Java-installatie staat, en {0} staat daar niet. Kies het java-bestand in de bin-map van een Java-installatie, of laat Modal Java kiezen.
+{0} is already running in the game sandbox, and only one sandboxed game runs at a time (they would share their files). Close it first, or turn the sandbox off in Settings › Game.	{0} draait al in de spelsandbox, en er draait maar één spel tegelijk in de sandbox (ze zouden hun bestanden delen). Sluit het eerst, of zet de sandbox uit in Instellingen › Game.
+This isn't a screenshot file.	Dit is geen screenshotbestand.
+Launcher default: sandboxed	Launcher-standaard: in een sandbox
+Launcher default: not sandboxed	Launcher-standaard: zonder sandbox
+Sandbox this instance	Deze instantie in een sandbox draaien
+Turn on the sandbox?	Sandbox inschakelen?
+The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	De sandbox voor het spel is nog experimenteel: sommige mods werken er misschien niet in, en er kunnen problemen zijn die nog niet gevonden zijn. Je kunt hem hier weer uitzetten, of voor losse instanties in hun instellingen.
+Turn on	Inschakelen

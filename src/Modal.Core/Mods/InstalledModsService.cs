@@ -161,7 +161,9 @@ public static class InstalledModsService
     {
         try
         {
-            using var zip = ZipFile.OpenRead(jarPath);
+            // A plain file only: a pipe named like a jar would keep Modal waiting forever.
+            using var zip = new ZipArchive(Util.SafeFiles.OpenRead(Path.GetDirectoryName(Path.GetFullPath(jarPath))!, jarPath)
+                ?? throw new IOException("Not a plain file."), ZipArchiveMode.Read);
 
             if (zip.GetEntry("fabric.mod.json") is { } fabric)
             {
@@ -246,9 +248,11 @@ public static class InstalledModsService
         return ms.ToArray();
     }
 
+    /// <summary>A text file in a jar, at most 1 MB unpacked (metadata is a few KB; more is a zip bomb).</summary>
     private static string ReadText(ZipArchiveEntry entry)
     {
-        using var reader = new StreamReader(entry.Open());
+        using var stream = entry.Open();
+        using var reader = new StreamReader(new MemoryStream(Util.SafeFiles.ReadCapped(stream, 1024 * 1024)));
         return reader.ReadToEnd();
     }
 }

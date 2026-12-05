@@ -323,7 +323,7 @@ public static class InstanceSync
     /// A folder link. On Windows a junction (mklink /J needs no administrator rights, unlike a symbolic link); the paths
     /// go to cmd through the environment, so no name can break out of its quotes.
     /// </summary>
-    private static void CreateLink(string path, string target)
+    internal static void CreateLink(string path, string target)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -352,14 +352,16 @@ public static class InstanceSync
 
     private static long Stamp(string file) => File.GetLastWriteTimeUtc(file).Ticks;
 
-    /// <summary>Copies over a file through a temporary one, so a reader never sees half of it.</summary>
+    /// <summary>
+    /// Copies over a file through a temporary one, so a reader never sees half of it. Never from a link: the game can
+    /// point one at a file of Modal's (Util.SafeFiles). One at <paramref name="to"/> is replaced, not written through.
+    /// </summary>
     private static void CopyOver(string from, string to)
     {
+        // Synced files sit at the top of a game folder: read only as a plain file there (not a link, nor a pipe that
+        // would never end), written as a new file renamed into place.
         Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-        var temp = $"{to}.{Guid.NewGuid():N}.modal-sync";
-        File.Copy(from, temp, overwrite: true);
-        File.SetLastWriteTimeUtc(temp, File.GetLastWriteTimeUtc(from));
-        File.Move(temp, to, overwrite: true);
+        Util.SafeFiles.CopyBetween(Path.GetDirectoryName(from)!, from, Path.GetDirectoryName(to)!, to);
     }
 
     /// <summary>When each synced file was last copied, per instance (beside its instance.json, not in the game's folder).</summary>

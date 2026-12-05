@@ -40,6 +40,16 @@ public static class CrashFixer
                 Save();
                 return "Custom Java arguments are off for this instance.";
 
+            case CrashFixKind.TurnOffSandbox:
+                services.Settings.Current.SandboxGames = false;
+                services.Settings.Save();
+                return "The sandbox is off; the game starts without it.";
+
+            case CrashFixKind.ResetSandboxHome:
+                return Core.Launch.GameSandbox.DeleteHome(services.Paths, instance)
+                    ? "This instance's sandbox files were reset; mods make them again."
+                    : throw new IOException("Its sandbox files couldn't all be deleted. Close anything using them and try again.");
+
             case CrashFixKind.UseBundledJava:
                 config.JavaPath = string.IsNullOrWhiteSpace(services.Settings.Current.JavaPath) ? null : "";
                 Save();
@@ -73,6 +83,8 @@ public static class CrashFixer
                 var mods = ModLocator.Load(instance);
                 foreach (var path in fix.Targets.Where(File.Exists))
                 {
+                    // The paths come from the crash log: only files in the game folder, not reached through a link.
+                    Core.Util.SafeFiles.EnsureNoLink(game, path);
                     File.Move(path, path + InstalledModsService.DisabledSuffix, overwrite: true);
                     turnedOff.Add(NameOf(mods, path));
                     changes.Add((path, "Turned off"));
@@ -88,7 +100,7 @@ public static class CrashFixer
                 var mods = ModLocator.Load(instance);
                 foreach (var path in fix.Targets)
                 {
-                    if (TurnOn(path) is not { } on) continue;
+                    if (TurnOn(game, path) is not { } on) continue;
                     turnedOn.Add(NameOf(mods, path));
                     changes.Add((on, "Turned on"));
                 }
@@ -107,7 +119,7 @@ public static class CrashFixer
                     var known = resolved?.GetValueOrDefault(id);
                     // Already there but turned off: it only needs turning on.
                     var mods = ModLocator.Load(instance);
-                    if (mods.TurnedOff(id) is { } off && TurnOn(off.FilePath) is { } on)
+                    if (mods.TurnedOff(id) is { } off && TurnOn(game, off.FilePath) is { } on)
                     {
                         done.Add($"turned {off.DisplayName} back on");
                         changes.Add((on, "Turned on"));
@@ -179,11 +191,11 @@ public static class CrashFixer
 
             case CrashFixKind.ResetConfigFiles:
                 foreach (var path in fix.Targets.Where(p => File.Exists(p) && IsInside(p, game)))
-                    SetAside(path);
+                    SetAside(game, path);
                 return "Set the broken settings file aside; the mod makes a fresh one.";
 
             case CrashFixKind.ResetOptions:
-                SetAside(Path.Combine(game, "options.txt"));
+                SetAside(game, Path.Combine(game, "options.txt"));
                 return "Game settings were reset (the old file is kept as options.txt.broken).";
 
             case CrashFixKind.DisableShaders:
@@ -208,12 +220,11 @@ public static class CrashFixer
             case CrashFixKind.DisableEarlyWindow:
             {
                 var path = Path.Combine(game, "config", "fml.toml");
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+                var lines = File.Exists(path) ? ReadLines(game, path) : new List<string>();
                 var index = lines.FindIndex(l => l.TrimStart().StartsWith("earlyWindowControl", StringComparison.Ordinal));
                 if (index >= 0) lines[index] = "earlyWindowControl = false";
                 else lines.Add("earlyWindowControl = false");
-                await File.WriteAllLinesAsync(path, lines, ct);
+                await Task.Run(() => Core.Util.SafeFiles.WriteAllLines(game, path, lines), ct);
                 return "The early loading screen is off.";
             }
 
@@ -372,9 +383,10 @@ public static class CrashFixer
     }
 
     /// <summary>Turns a mod back on (drops ".disabled"). Its path when on, or null when there was nothing to do.</summary>
-    private static string? TurnOn(string path)
+    private static string? TurnOn(string game, string path)
     {
         if (!path.EndsWith(InstalledModsService.DisabledSuffix, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
+        Core.Util.SafeFiles.EnsureNoLink(game, path);
         var on = path[..^InstalledModsService.DisabledSuffix.Length];
         File.Move(path, on, overwrite: true);
         return on;
@@ -399,19 +411,33 @@ public static class CrashFixer
         {
             var path = Path.Combine(game, file);
             if (!File.Exists(path)) continue;
-            var lines = File.ReadAllLines(path).Select(l => l.TrimStart().StartsWith("enableShaders", StringComparison.Ordinal) ? "enableShaders=false" : l).ToList();
-            File.WriteAllLines(path, lines);
+            var lines = ReadLines(game, path).Select(l => l.TrimStart().StartsWith("enableShaders", StringComparison.Ordinal) ? "enableShaders=false" : l).ToList();
+            Core.Util.SafeFiles.WriteAllLines(game, path, lines);
         }
         var optifine = Path.Combine(game, "optionsshaders.txt");
         if (File.Exists(optifine))
-            File.WriteAllLines(optifine, File.ReadAllLines(optifine).Select(l => l.StartsWith("shaderPack=", StringComparison.Ordinal) ? "shaderPack=OFF" : l));
+            Core.Util.SafeFiles.WriteAllLines(game, optifine, ReadLines(game, optifine).Select(l => l.StartsWith("shaderPack=", StringComparison.Ordinal) ? "shaderPack=OFF" : l).ToList());
+    }
+
+    /// <summary>
+    /// A settings file's lines. The game (and its mods) wrote it, so it's read only when it's a plain file in the game
+    /// folder, not through a link (which would have Modal copy another file into it) and not over 4 MB.
+    /// </summary>
+    private static List<string> ReadLines(string game, string path)
+    {
+        var text = Core.Util.SafeFiles.ReadAllText(game, path, 4 * 1024 * 1024)
+                   ?? throw new IOException($"{Path.GetFileName(path)} is reached through a link or isn't a plain file, so Modal leaves it alone.");
+        var lines = new List<string>();
+        using var reader = new StringReader(text);
+        while (reader.ReadLine() is { } line) lines.Add(line);
+        return lines;
     }
 
     private static void EditOptions(string game, Func<IEnumerable<string>, IEnumerable<string>> change)
     {
         var path = Path.Combine(game, "options.txt");
         if (!File.Exists(path)) return;
-        File.WriteAllLines(path, change(File.ReadAllLines(path)).ToList());
+        Core.Util.SafeFiles.WriteAllLines(game, path, change(ReadLines(game, path)).ToList());
     }
 
     /// <summary>The built-in packs of a pack list (["vanilla","file/x.zip","fabric"] → ["vanilla","fabric"]).</summary>
@@ -430,9 +456,11 @@ public static class CrashFixer
         }
     }
 
-    private static void SetAside(string path)
+    private static void SetAside(string game, string path)
     {
         if (!File.Exists(path)) return;
+        // Renamed in place: not a file somewhere else that a link in the game folder leads to.
+        Core.Util.SafeFiles.EnsureNoLink(game, path);
         var target = path + ".broken";
         if (File.Exists(target)) target = path + $".broken-{DateTime.Now:yyyyMMdd-HHmmss}";
         File.Move(path, target);

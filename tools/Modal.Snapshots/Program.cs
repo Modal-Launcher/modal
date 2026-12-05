@@ -502,6 +502,52 @@ if (args.Contains("--theme-fonts"))
     return 0;
 }
 
+// `--settings-game`: Settings › Game, scrolled to "Sandbox the game" (shown when modal-sandbox is next to this tool).
+if (args.Contains("--settings-game"))
+{
+    vm.OpenSettings();
+    Pump(600);
+    var gameSettings = (SettingsViewModel)services.Dialogs.Current!;
+    gameSettings.SelectedSection = gameSettings.Sections.First(s => s.Title == "Game");
+    Pump(600);
+    var sandboxRow = window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == "Sandbox the game");
+    Console.WriteLine($"sandbox toggle: {(sandboxRow is { IsEffectivelyVisible: true } ? "shown" : "not shown")}, on: {gameSettings.SandboxGames}");
+    sandboxRow?.BringIntoView();
+    Shot("settings-game-sandbox", 600);
+    gameSettings.SandboxGames = true;
+    Pump(600);
+    // Turning it on asks first (it's experimental): nothing changes until the player agrees.
+    var warning = services.Dialogs.Current as Modal.ViewModels.Dialogs.ConfirmViewModel;
+    Console.WriteLine($"asked first: {warning is not null}, switch while asking: {gameSettings.SandboxGames}, saved: {services.Settings.Current.SandboxGames}");
+    Shot("settings-game-sandbox-warning", 300);
+    warning?.ConfirmCommand.Execute(null);
+    Pump(600);
+    Console.WriteLine($"after agreeing: switch {gameSettings.SandboxGames}, saved {services.Settings.Current.SandboxGames}, launches through {services.LaunchDefaults.SandboxHelper ?? "Java directly"}");
+    Shot("settings-game-sandbox-on", 600);
+    services.Dialogs.Current?.Dismiss();
+    Pump(600);
+
+    // An instance's own choice, in its Settings tab.
+    var own = services.InstanceStore.All.First();
+    vm.OpenInstance(own, InstanceTab.Settings);
+    Pump(1500);
+    var ownRow = window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == "Sandbox this instance");
+    Console.WriteLine($"instance sandbox row: {(ownRow is { IsEffectivelyVisible: true } ? "shown" : "not shown")}");
+    ownRow?.BringIntoView();
+    Shot("instance-sandbox", 600);
+    if (window.GetVisualDescendants().OfType<Control>().Select(c => c.DataContext).OfType<InstanceDetailViewModel>().FirstOrDefault() is { } detail)
+    {
+        detail.SandboxInstance = false;
+        Pump(1200);
+        Console.WriteLine($"instance's own choice saved: {own.Model.Config.Sandbox?.ToString() ?? "none"}; launches sandboxed: {services.LaunchDefaultsFor(own.Model).Sandbox}");
+        if (ownRow?.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault() is { } scroller)
+            scroller.Offset = new Vector(0, scroller.Extent.Height);
+        Shot("instance-sandbox-own", 600);
+    }
+    window.Close();
+    return 0;
+}
+
 // `--skeletons`: Home's "loading more" row at several widths: as many placeholders as cards fit across.
 if (args.Contains("--skeletons"))
 {

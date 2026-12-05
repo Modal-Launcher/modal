@@ -22,6 +22,7 @@ internal static class SecuritySmoke
             Versions(temp);
             Backups(temp);
             Downloads(temp).GetAwaiter().GetResult();
+            Sandbox(temp);
         }
         finally
         {
@@ -34,6 +35,210 @@ internal static class SecuritySmoke
     {
         Console.WriteLine($"  {(ok ? "ok  " : "FAIL")} {what}");
         if (!ok) _failures++;
+    }
+
+    /// <summary>The game sandbox's fixes: what a mod in it could otherwise do to get out, or to get at Modal's files.</summary>
+    private static void Sandbox(string temp)
+    {
+        // The crash popup's "Turn off the sandbox" only for the helper's own error, never for words in the game's output.
+        var tag = Modal.Core.Launch.GameSandbox.NewErrorTag();
+        Check(Modal.Core.Launch.GameSandbox.HelperError($"[Modal sandbox {tag}] couldn't make the AppContainer", tag) == "couldn't make the AppContainer",
+            "the helper's tagged error is read");
+        Check(Modal.Core.Launch.GameSandbox.HelperError("[Modal sandbox] AppContainer creation failed", tag) is null,
+            "an untagged \"[Modal sandbox]\" line (a mod's) isn't");
+        Check(Modal.Core.Launch.GameSandbox.HelperError($"[Modal sandbox {Modal.Core.Launch.GameSandbox.NewErrorTag()}] x", tag) is null,
+            "a line with another tag isn't");
+        var instance = new Modal.Core.Instances.Instance(Path.Combine(temp, "instances", "sandboxed"), new Modal.Core.Instances.InstanceConfig { Name = "Sandboxed" });
+        Directory.CreateDirectory(instance.GameDirectory);
+        var faked = Modal.Core.Crashes.CrashAnalyzer.Analyze(new Modal.Core.Crashes.CrashInput
+        {
+            Instance = instance, Text = "[Modal sandbox] AppContainer creation failed: Access is denied", ExitCode = 87,
+        });
+        Check(faked?.Id != "sandbox-failed", "a mod printing the sandbox's words doesn't get \"Turn off the sandbox\" offered");
+        var real = Modal.Core.Crashes.CrashAnalyzer.Analyze(new Modal.Core.Crashes.CrashInput
+        {
+            Instance = instance, Text = "", ExitCode = 87, SandboxError = "couldn't make the AppContainer",
+        });
+        Check(real?.Id == "sandbox-failed", "the helper's own error does");
+        var wrongCode = Modal.Core.Crashes.CrashAnalyzer.Analyze(new Modal.Core.Crashes.CrashInput
+        {
+            Instance = instance, Text = "", ExitCode = 1, SandboxError = "couldn't make the AppContainer",
+        });
+        Check(wrongCode?.Id != "sandbox-failed", "...only with the helper's exit code");
+
+        // Each instance its own home folder (one AppContainer for all, one game at a time: GameSessionManager).
+        var other = new Modal.Core.Instances.Instance(Path.Combine(temp, "instances", "other"), new Modal.Core.Instances.InstanceConfig { Name = "Other" });
+        var paths = new ModalPaths(temp);
+        Check(Modal.Core.Launch.GameSandbox.HomeDirectory(paths, instance) != Modal.Core.Launch.GameSandbox.HomeDirectory(paths, other), "two instances get two home folders");
+
+        // Windows: one AppContainer (one game at a time). Elsewhere one sandbox name per instance.
+        var name = Modal.Core.Launch.GameSandbox.ContainerName(instance);
+        var otherName = Modal.Core.Launch.GameSandbox.ContainerName(other);
+        Check(OperatingSystem.IsWindows() ? name == otherName : name != otherName && name.All(char.IsAsciiLetterOrDigit),
+            "the sandbox's name is the one container on Windows, one per instance elsewhere");
+
+        // The helper's other failures: another game in the sandbox, and this launch's files.
+        var busy = Modal.Core.Crashes.CrashAnalyzer.Analyze(new Modal.Core.Crashes.CrashInput
+        {
+            Instance = instance, Text = "", ExitCode = 88, SandboxError = "another game is already running in the sandbox",
+        });
+        Check(busy?.Id == "sandbox-busy" && busy.Fix.Kind == Modal.Core.Crashes.CrashFixKind.None, "another game in the sandbox is said, with no fix offered");
+        var files = Modal.Core.Crashes.CrashAnalyzer.Analyze(new Modal.Core.Crashes.CrashInput
+        {
+            Instance = instance, Text = "", ExitCode = 89, SandboxError = "preparing the game's home folder",
+        });
+        Check(files?.Id == "sandbox-files" && files.Fix.Kind == Modal.Core.Crashes.CrashFixKind.ResetSandboxHome,
+            "this launch's files failing offers resetting them, never turning the sandbox off");
+
+        // Java: only a real Java installation in its bin folder, never a whole drive, profile or other folder.
+        var jdk = Path.Combine(temp, "jdk");
+        var exe = OperatingSystem.IsWindows() ? "java.exe" : "java";
+        Directory.CreateDirectory(Path.Combine(jdk, "bin"));
+        Directory.CreateDirectory(Path.Combine(jdk, "lib"));
+        File.WriteAllText(Path.Combine(jdk, "bin", exe), "");
+        File.WriteAllText(Path.Combine(temp, exe), "");
+        var notJava = Path.Combine(temp, "stuff");
+        Directory.CreateDirectory(Path.Combine(notJava, "bin"));
+        File.WriteAllText(Path.Combine(notJava, "bin", exe), "");
+        Check(Modal.Core.Launch.GameSandbox.JavaHome(Path.Combine(jdk, "bin", exe)) is null, "a bin folder without a Java installation around it is refused");
+        File.WriteAllText(Path.Combine(jdk, "release"), "JAVA_VERSION=21");
+        File.WriteAllText(Path.Combine(jdk, "lib", "modules"), "");
+        Check(Modal.Core.Launch.GameSandbox.JavaHome(Path.Combine(jdk, "bin", exe)) == jdk, "a Java installation opens up that Java's folder");
+        Check(Modal.Core.Launch.GameSandbox.JavaHome(Path.Combine(temp, exe)) is null, "a Java outside a bin folder is refused (it would open up its grandparent)");
+        Check(Modal.Core.Launch.GameSandbox.JavaHome(Path.Combine(notJava, "bin", exe)) is null, "a java file in any other bin folder is refused (Documents/bin would open up Documents)");
+
+        // A missing helper with the sandbox on: no game, and never quietly without the sandbox.
+        try
+        {
+            new Modal.Core.Launch.GameLauncher(paths, null!, null!, Array.Empty<Modal.Core.Loaders.ILoaderProvider>())
+                .Start(null!, null!, new Modal.Core.Launch.LaunchDefaults { Sandbox = true, SandboxHelper = null });
+            Check(false, "a missing helper stops the launch");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Check(ex.Message.Contains("helper"), "a missing helper stops the launch, saying why");
+        }
+
+        // NBT a mod could leave in a world: too deep, or claiming more than it holds.
+        var deep = new MemoryStream();
+        deep.WriteByte(10); deep.Write(new byte[2]); // root compound, no name
+        for (var i = 0; i < 100_000; i++) { deep.WriteByte(9); deep.Write(new byte[2]); deep.WriteByte(9); deep.Write(new byte[] { 0, 0, 0, 1 }); }
+        deep.Position = 0;
+        Check(Throws<InvalidDataException>(() => Modal.Core.Util.Nbt.Read(deep)), "NBT nested 100,000 deep is refused (no stack overflow)");
+        var huge = new MemoryStream(new byte[] { 10, 0, 0, 7, 0, 1, (byte)'x', 0x7f, 0xff, 0xff, 0xff, 0 });
+        Check(Throws<InvalidDataException>(() => Modal.Core.Util.Nbt.Read(huge)), "an NBT array claiming 2 GB is refused before it's made");
+
+        // Links the game makes in its folder: copies and exports never go through them.
+        var game = Path.Combine(temp, "game");
+        var secret = Path.Combine(temp, "accounts.json");
+        File.WriteAllText(secret, "refresh token");
+        Directory.CreateDirectory(Path.Combine(game, "config"));
+        File.WriteAllText(Path.Combine(game, "config", "real.txt"), "settings");
+        var linked = false;
+        try
+        {
+            File.CreateSymbolicLink(Path.Combine(game, "config", "x.txt"), secret);
+            linked = true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine("  (skipped the file link checks: this account can't make symbolic links)");
+        }
+        if (linked)
+        {
+            Check(Modal.Core.Util.SafeFiles.IsLink(Path.Combine(game, "config", "x.txt")), "a file link is seen as one");
+            var copy = Path.Combine(temp, "copy");
+            Modal.Core.Util.FolderCopy.Copy(game, copy);
+            Check(File.Exists(Path.Combine(copy, "config", "real.txt")) && !File.Exists(Path.Combine(copy, "config", "x.txt")),
+                "copying a game folder leaves the link to Modal's logins behind");
+            Check(!Modal.Core.Util.SafeFiles.FilesIn(game, recursive: true).Any(f => f.EndsWith("x.txt")), "listing a game folder's files leaves links out");
+        }
+        var junction = Path.Combine(game, "saves");
+        if (TryJunction(junction, temp))
+        {
+            Check(Modal.Core.Util.SafeFiles.PassesThroughLink(game, Path.Combine(junction, "accounts.json")), "a path through a folder link the game made is seen");
+            Check(!Modal.Core.Util.SafeFiles.FilesIn(game, recursive: true).Any(f => f.EndsWith("accounts.json")), "listing a game folder doesn't go into a linked folder");
+            Directory.Delete(junction);
+        }
+        var shared = Path.Combine(temp, "shared", "saves");
+        Directory.CreateDirectory(shared);
+        if (TryJunction(junction, shared))
+        {
+            Check(!Modal.Core.Util.SafeFiles.PassesThroughLink(game, Path.Combine(junction, "level.dat"), temp), "Sync's own link to a shared pool is still followed");
+            Directory.Delete(junction);
+        }
+        // A link that looks like Sync's but leads on through another link (to Modal's own folder).
+        var hop = Path.Combine(temp, "instances", "a", "minecraft", "y");
+        Directory.CreateDirectory(Path.GetDirectoryName(hop)!);
+        if (TryJunction(hop, temp) && TryJunction(junction, hop))
+        {
+            Check(!Modal.Core.Util.SafeFiles.IsSyncLink(junction, temp), "a link into another instance that leads on elsewhere isn't Sync's");
+            Check(Modal.Core.Util.SafeFiles.PassesThroughLink(game, Path.Combine(junction, "accounts.json"), temp), "...so a path through it is seen as a link");
+            Check(Modal.Core.Util.SafeFiles.OpenRead(game, Path.Combine(junction, "accounts.json"), temp) is null, "...and nothing is read through it");
+            Directory.Delete(junction);
+        }
+        if (Directory.Exists(hop)) Directory.Delete(hop); // a link back up: Windows won't delete it with the whole folder
+        var pool = Path.Combine(temp, "instances", "b", "minecraft", "saves");
+        Directory.CreateDirectory(pool);
+        if (TryJunction(junction, pool))
+        {
+            Check(Modal.Core.Util.SafeFiles.IsSyncLink(junction, temp), "a link to another instance's same folder is Sync's");
+            Directory.Delete(junction);
+        }
+
+        // Writing in a game folder: never into a folder the game linked elsewhere, and never through a file link.
+        var linkedConfig = Path.Combine(game, "defaultconfigs");
+        var outside = Path.Combine(temp, "outside");
+        Directory.CreateDirectory(outside);
+        if (TryJunction(linkedConfig, outside))
+        {
+            Check(Throws<IOException>(() => Modal.Core.Util.SafeFiles.WriteAllText(game, Path.Combine(linkedConfig, "a.txt"), "x")) && !File.Exists(Path.Combine(outside, "a.txt")),
+                "nothing is written into a folder the game linked elsewhere");
+            Directory.Delete(linkedConfig);
+        }
+        Modal.Core.Util.SafeFiles.WriteAllText(game, Path.Combine(game, "options.txt"), "fov:70");
+        Check(File.ReadAllText(Path.Combine(game, "options.txt")) == "fov:70" && !Directory.EnumerateFiles(game, "*.modal-tmp").Any(),
+            "a game file is written whole, with no temporary file left");
+        if (linked)
+        {
+            var linkFile = Path.Combine(game, "servers.dat");
+            File.CreateSymbolicLink(linkFile, secret);
+            Modal.Core.Util.SafeFiles.WriteAllText(game, linkFile, "servers");
+            Check(File.ReadAllText(secret) == "refresh token" && !Modal.Core.Util.SafeFiles.IsLink(linkFile) && File.ReadAllText(linkFile) == "servers",
+                "a link the game left where Modal writes is replaced, not written through");
+            Check(Modal.Core.Util.SafeFiles.OpenRead(game, Path.Combine(game, "config", "x.txt")) is null, "a file link isn't opened for reading");
+        }
+        var big = Path.Combine(game, "big.txt");
+        File.WriteAllBytes(big, new byte[2048]);
+        Check(Throws<InvalidDataException>(() => Modal.Core.Util.SafeFiles.ReadAllBytes(game, big, 1024)), "a game file larger than allowed is refused as it's read");
+        Check(Modal.Core.Util.SafeFiles.ReadAllBytes(game, big, 4096)?.Length == 2048, "...and read whole when it fits");
+    }
+
+    private static bool TryJunction(string link, string target)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                using var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
+                    { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+                mklink.WaitForExit();
+                return mklink.ExitCode == 0;
+            }
+            Directory.CreateSymbolicLink(link, target);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool Throws<T>(Action action) where T : Exception
+    {
+        try { action(); return false; }
+        catch (T) { return true; }
+        catch { return false; }
     }
 
     private static void Paths(string temp)
@@ -127,6 +332,27 @@ internal static class SecuritySmoke
                 refused = true;
             }
             Check(refused && !File.Exists(Path.Combine(temp, "dl.jar")), $"download from {url} is refused");
+        }
+
+        // The CurseForge key goes only to CurseForge's file servers, over HTTPS.
+        var keyBefore = Downloader.CurseForgeApiKey;
+        Downloader.CurseForgeApiKey = () => " test-key ";
+        try
+        {
+            foreach (var url in new[] { "https://edge.forgecdn.net/files/1/2/a.jar", "https://mediafilez.forgecdn.net/files/1/2/a.jar", "https://forgecdn.net/a.jar" })
+                Check(Downloader.CurseForgeKeyFor(url) == "test-key", $"the CurseForge key is sent to {url}");
+            foreach (var url in new[]
+            {
+                "http://edge.forgecdn.net/files/1/2/a.jar", "https://forgecdn.net.example.com/a.jar", "https://evilforgecdn.net/a.jar",
+                "https://cdn.modrinth.com/data/a.jar", "https://api.curseforge.com/v1/mods", "https://example.com/?u=edge.forgecdn.net",
+            })
+                Check(Downloader.CurseForgeKeyFor(url) is null, $"the CurseForge key isn't sent to {url}");
+            Downloader.CurseForgeApiKey = () => "  ";
+            Check(Downloader.CurseForgeKeyFor("https://edge.forgecdn.net/a.jar") is null, "no key header when no key is set");
+        }
+        finally
+        {
+            Downloader.CurseForgeApiKey = keyBefore;
         }
     }
 
