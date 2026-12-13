@@ -560,6 +560,9 @@ Launcher default: sandboxed	По подразбиране в лаунчера: �
 Launcher default: not sandboxed	По подразбиране в лаунчера: без пясъчник
 Sandbox this instance	Тази инстанция в пясъчник
 Turn on the sandbox?	Да се включи ли пясъчникът?
+Sandboxing	Пясъчник
+The sandbox is on	Пясъчникът е включен
+Minecraft now starts in the sandbox, so mods can change only their own instance.	Minecraft вече се стартира в пясъчника, така че модовете могат да променят само собствената си инсталация.
 The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Пясъчникът за играта все още е експериментален: някои модове може да не работят в него и може да има проблеми, които още не са открити. Можете да го изключите отново тук или за отделни инстанции в техните настройки.
 Turn on	Включи
 Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	Игрите в пясъчника също могат да променят споделеното от своя екземпляр, така че мод в един екземпляр може да достигне световете и пакетите, които използват всички споделящи екземпляри.

@@ -1168,6 +1168,9 @@ Launcher default: sandboxed	Predeterminado del launcher: aislado
 Launcher default: not sandboxed	Predeterminado del launcher: sin aislar
 Sandbox this instance	Aislar esta instancia
 Turn on the sandbox?	¿Activar el aislamiento?
+Sandboxing	Aislamiento
+The sandbox is on	El aislamiento está activado
+Minecraft now starts in the sandbox, so mods can change only their own instance.	Minecraft ahora se inicia aislado, así que los mods solo pueden cambiar su propia instancia.
 The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	El aislamiento del juego aún es experimental: puede que algunos mods no funcionen y que tenga problemas que aún no se han encontrado. Puedes volver a desactivarlo aquí, o para instancias concretas en sus ajustes.
 Turn on	Activar
 Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	Los juegos en el entorno aislado también pueden cambiar lo que comparte su instancia, así que un mod de una instancia puede llegar a los mundos y paquetes que usan todas las instancias que los comparten.

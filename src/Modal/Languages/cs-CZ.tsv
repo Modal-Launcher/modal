@@ -560,6 +560,9 @@ Launcher default: sandboxed	Výchozí nastavení launcheru: v sandboxu
 Launcher default: not sandboxed	Výchozí nastavení launcheru: bez sandboxu
 Sandbox this instance	Spouštět tuto instanci v sandboxu
 Turn on the sandbox?	Zapnout sandbox?
+Sandboxing	Sandbox
+The sandbox is on	Sandbox je zapnutý
+Minecraft now starts in the sandbox, so mods can change only their own instance.	Minecraft se teď spouští v sandboxu, takže módy můžou měnit jen svou vlastní instanci.
 The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Sandbox pro hru je zatím experimentální: některé módy v něm nemusí fungovat a může mít problémy, které ještě nikdo neodhalil. Znovu ho můžete vypnout tady, nebo pro jednotlivé instance v jejich nastavení.
 Turn on	Zapnout
 Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	Hry v sandboxu mohou měnit i to, co jejich instance sdílí, takže mod v jedné instanci se dostane ke světům a balíčkům, které používají všechny sdílející instance.

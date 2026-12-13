@@ -470,13 +470,21 @@ public sealed partial class SettingsViewModel : DialogViewModel
 
     private async Task ConfirmSandboxAsync()
     {
-        var turnOn = await Dialogs.ConfirmViewModel.ShowAsync(_services, "Turn on the sandbox?",
-            "The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. "
-            + "You can turn it off again here, or for single instances in their settings.", "Turn on");
-        if (!turnOn) return;
-        S.SandboxGames = true;
-        Save();
-        SetSandboxSwitch(true);
+        var sealedIt = await Dialogs.SandboxIntroViewModel.ShowAsync(_services, () =>
+        {
+            S.SandboxGames = true;
+            Save();
+            SetSandboxSwitch(true);
+        }, () =>
+        {
+            S.SandboxGames = false;
+            Save();
+            SetSandboxSwitch(false);
+        });
+        if (_services.Dialogs.Current is not null) return;
+        // Sealed: done, straight to Home. Cancelled: the question took Settings' place, so back to it.
+        if (sealedIt is true) _services.Navigator?.OpenHome();
+        else _ = _services.Dialogs.ShowAsync(this);
     }
 
     private void SetSandboxSwitch(bool on)
