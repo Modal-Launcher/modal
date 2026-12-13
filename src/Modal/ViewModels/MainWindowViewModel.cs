@@ -108,6 +108,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
         _selectedNav = NavItems.First(n => n.Page == Home);
 
         services.Dialogs.CurrentChanged += OnCurrentDialogChanged;
+        services.Sessions.SandboxedGamesChanged += () => OnPropertyChanged(nameof(IsLockedForSandbox));
         services.Accounts.Changed += () => Dispatcher.UIThread.Post(RefreshAccount);
         services.Settings.Changed += _ => UpdateMotion();
         services.InstanceStore.All.CollectionChanged += OnInstancesChanged;
@@ -238,6 +239,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
 
     /// <summary>Modal updating itself: the card at the bottom of the sidebar, and "Updating Modal" as it restarts.</summary>
     public UpdateStatus Update => UpdateStatus.Current;
+
+    /// <summary>
+    /// A sandboxed game is running on an X11 display, which it shares with Modal's window: X11 lets any program click
+    /// and type in other windows, so a mod could use Modal to turn the sandbox off or set up its own way out. Modal's
+    /// window is locked (everything in it disabled, so faked keys and clicks reach nothing) until the game ends.
+    /// </summary>
+    public bool IsLockedForSandbox => Modal.Core.Launch.GameSandbox.SharesX11Desktop() && _services.Sessions.SandboxedGameRunning;
+
+    [RelayCommand]
+    private void StopSandboxedGame() => _services.Sessions.StopSandboxed();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CheckForUpdatesCommand))]

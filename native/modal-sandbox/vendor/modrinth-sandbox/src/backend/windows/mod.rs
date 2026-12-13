@@ -29,7 +29,11 @@ use windows::{
             },
             JobObjects::{
                 CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                JOB_OBJECT_UILIMIT_DESKTOP, JOB_OBJECT_UILIMIT_EXITWINDOWS,
+                JOB_OBJECT_UILIMIT_SYSTEMPARAMETERS,
+                JOBOBJECT_BASIC_UI_RESTRICTIONS,
                 JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+                JobObjectBasicUIRestrictions,
                 JobObjectExtendedLimitInformation, SetInformationJobObject,
             },
             Threading::{
@@ -602,6 +606,22 @@ pub fn create_job_object() -> Result<HANDLE> {
             JobObjectExtendedLimitInformation,
             &info as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION as _,
             size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )?
+    }
+    // Modal: the game may not log the player off or shut Windows down, change system-wide settings (the mouse,
+    // the wallpaper, accessibility), or make and switch desktops. The clipboard, display modes (fullscreen) and
+    // other windows' handles stay, since games use them.
+    let ui = JOBOBJECT_BASIC_UI_RESTRICTIONS {
+        UIRestrictionsClass: JOB_OBJECT_UILIMIT_EXITWINDOWS
+            | JOB_OBJECT_UILIMIT_SYSTEMPARAMETERS
+            | JOB_OBJECT_UILIMIT_DESKTOP,
+    };
+    unsafe {
+        SetInformationJobObject(
+            job_handle,
+            JobObjectBasicUIRestrictions,
+            &ui as *const JOBOBJECT_BASIC_UI_RESTRICTIONS as _,
+            size_of::<JOBOBJECT_BASIC_UI_RESTRICTIONS>() as u32,
         )?
     }
     Ok(job_handle)

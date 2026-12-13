@@ -64,6 +64,137 @@ const HARD_BLOCKED_IN_HOME: &[&str] = &[
     "_netrc", // Windows equivalent of .netrc
     "snap/discord",
     "snap/firefox",
+    // Modal: more of the same, found missing.
+    // Shell and session startup files: what's in them runs as the user.
+    ".bash_aliases",
+    ".cshrc",
+    ".kshrc",
+    ".login",
+    ".logout",
+    ".mkshrc",
+    ".pam_environment",
+    ".tcshrc",
+    ".xinitrc",
+    ".xprofile",
+    ".xsession",
+    ".xsessionrc",
+    ".zlogin",
+    ".zlogout",
+    // Editors and tools that run commands from their settings.
+    ".emacs",
+    ".emacs.d",
+    ".gdbinit",
+    ".screenrc",
+    ".tmux.conf",
+    ".vim",
+    ".vimrc",
+    ".gradle/init.gradle",
+    ".gradle/init.gradle.kts",
+    // Keys to the display, the session bus and the sound server.
+    ".ICEauthority",
+    ".Xauthority",
+    ".dbus",
+    ".esd_auth",
+    ".pulse-cookie",
+    // Histories, which hold commands and passwords typed into them.
+    ".local/share/fish",
+    ".local/share/recently-used.xbel",
+    ".mysql_history",
+    ".node_repl_history",
+    ".psql_history",
+    ".python_history",
+    ".sqlite_history",
+    // Credentials of other programs.
+    ".boto",
+    ".electrum",
+    ".bitcoin",
+    ".local/share/ModrinthApp/app.db",
+    ".local/share/PolyMC/accounts.json",
+    ".local/share/Steam",
+    ".my.cnf",
+    ".nuget/NuGet",
+    ".pgpass",
+    ".pki", // Certificates the browser trusts
+    ".s3cfg",
+    ".steam",
+    ".terraform.d",
+    ".vault-token",
+    ".yarnrc",
+    ".yarnrc.yml",
+    ".var/app/com.brave.Browser",
+    ".var/app/com.microsoft.Edge",
+    ".var/app/com.valvesoftware.Steam",
+    ".var/app/com.vivaldi.Vivaldi",
+    ".var/app/io.gitlab.librewolf-community",
+    ".var/app/org.chromium.Chromium",
+    ".var/app/org.signal.Signal",
+    ".var/app/org.telegram.desktop",
+    ".var/app/org.torproject.torbrowser-launcher",
+    ".librewolf",
+    ".waterfox",
+    "snap/brave",
+    "snap/chromium",
+    "snap/telegram-desktop",
+];
+
+/// Modal: folders whose files other programs run or load when they start (so the game may read but never change
+/// them): language package folders, shell plugin managers, editor extensions, desktop shell extensions and menus.
+const HARD_BLOCKED_WRITE_IN_HOME: &[&str] = &[
+    ".bun",
+    ".cargo/bin",
+    ".cursor",
+    ".deno",
+    ".local/lib", // Python's user packages: a .pth file there runs with every Python program
+    ".local/share/flatpak", // Overrides that give Flatpak apps more access
+    ".local/share/gnome-shell",
+    ".local/share/kio",
+    ".local/share/konsole",
+    ".local/share/kservices5",
+    ".local/share/kservices6",
+    ".local/share/kwin",
+    ".local/share/mime",
+    ".local/share/nautilus",
+    ".local/share/nautilus-python",
+    ".local/share/nemo",
+    ".local/share/plasma",
+    ".local/share/xfce4",
+    ".nvm",
+    ".oh-my-zsh",
+    ".pyenv",
+    ".rbenv",
+    ".rustup",
+    ".sdkman",
+    ".volta",
+    ".vscode",
+    ".vscode-insiders",
+    ".vscode-oss",
+    "bin",
+    "go/bin",
+];
+
+/// Modal: sockets and devices on Linux. Through any of them a program reaches something outside the sandbox (the
+/// system bus, Docker, the user's own services, smart cards), and a file dialog or a link could otherwise hand one
+/// over. The sandbox shows the game what it needs from these itself.
+#[cfg(target_os = "linux")]
+const HARD_BLOCKED_SYSTEM: &[&str] = &[
+    "/dev",
+    "/run/containerd",
+    "/run/cups",
+    "/run/dbus",
+    "/run/docker",
+    "/run/docker.sock",
+    "/run/libvirt",
+    "/run/pcscd",
+    "/run/podman",
+    "/run/snapd-snap.socket",
+    "/run/snapd.socket",
+    "/run/user",
+    "/sys",
+    "/tmp/.ICE-unix",
+    "/tmp/.X11-unix",
+    "/tmp/.XIM-unix",
+    "/var/run/dbus",
+    "/var/run/docker.sock",
 ];
 
 #[cfg(windows)]
@@ -233,6 +364,11 @@ pub fn hard_path_rules() -> Vec<PathRule> {
                 .iter()
                 .map(|name| PathRule::HardBlock(home.join(name))),
         );
+        rules.extend(
+            HARD_BLOCKED_WRITE_IN_HOME
+                .iter()
+                .map(|name| PathRule::HardBlockWrite(home.join(name))),
+        );
     }
     if let Some(vanilla) = vanilla_dir() {
         rules.extend(
@@ -284,6 +420,23 @@ pub fn hard_path_rules() -> Vec<PathRule> {
     {
         // Contains the memory and environment of other processes
         rules.push(PathRule::HardBlock("/proc".into()));
+        // Modal: see HARD_BLOCKED_SYSTEM; the runtime folder too where it isn't under /run/user.
+        rules.extend(HARD_BLOCKED_SYSTEM.iter().map(|path| PathRule::HardBlock(path.into())));
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+            .filter(|dir| !dir.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| Some(PathBuf::from(format!("/run/user/{}", rustix::process::getuid().as_raw()))));
+        if let Some(runtime) = runtime {
+            rules.push(PathRule::HardBlock(runtime.clone()));
+            // Except the document portal, for reading: a file dragged out of a Flatpak app (a browser's downloads)
+            // or picked in one's file dialog is there, and it's one the user already handed to a program.
+            rules.push(PathRule::UnblockRead(runtime.join("doc")));
+        }
+        for variable in ["SSH_AUTH_SOCK", "GNUPGHOME"] {
+            if let Some(path) = std::env::var_os(variable).filter(|path| !path.is_empty()) {
+                rules.push(PathRule::HardBlock(path.into()));
+            }
+        }
 
         if let Some(directories) = directories::BaseDirs::new() {
             // Default XDG directories may be moved, so also block the default ones

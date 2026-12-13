@@ -3,8 +3,10 @@
 //! Any client of the sound server may ask it to load a module, and some modules load a library from a path the
 //! client names (`module-ladspa-sink plugin=…`): a mod could have the sound server, which runs outside the
 //! sandbox, run its own code. The game gets this filter's socket instead of the server's. It passes everything on
-//! except the requests that load or unload modules, end the server or other clients' streams, or talk to a
-//! module's own extension commands, which it answers with "access denied".
+//! except the requests that load or unload modules, end the server or other clients' streams, move other
+//! programs' streams, change the computer's sound setup (default devices, card profiles, ports, suspending a
+//! device), or talk to a module's own extension commands or message handlers, which it answers with "access
+//! denied".
 //!
 //! It also turns off shared memory (by clearing the flags in the client's `AUTH`): with it, requests can travel
 //! through a shared ring buffer this filter wouldn't see. Sound then goes through the socket, which is plenty for a
@@ -32,8 +34,13 @@ const HEADER: usize = 20;
 const PACKET_CHANNEL: u32 = u32::MAX;
 const TAG_U32: u8 = b'L';
 const COMMAND_AUTH: u32 = 8;
-/// EXIT, KILL_CLIENT, KILL_SINK_INPUT, KILL_SOURCE_OUTPUT, LOAD_MODULE, UNLOAD_MODULE, EXTENSION.
-const BLOCKED: &[u32] = &[7, 48, 49, 50, 51, 52, 87];
+/// EXIT, KILL_CLIENT, KILL_SINK_INPUT, KILL_SOURCE_OUTPUT, LOAD_MODULE, UNLOAD_MODULE, EXTENSION; and the ones that
+/// change how the whole computer's sound is set up or steer other programs' streams, which a game never sends:
+/// SET_DEFAULT_SINK, SET_DEFAULT_SOURCE, MOVE_SINK_INPUT, MOVE_SOURCE_OUTPUT (another program's sound, or what it
+/// records, sent somewhere else), SUSPEND_SINK, SUSPEND_SOURCE, SET_CARD_PROFILE, SET_SINK_PORT, SET_SOURCE_PORT,
+/// SET_PORT_LATENCY_OFFSET and SEND_OBJECT_MESSAGE (requests to the server's own modules, such as switching a
+/// Bluetooth headset's codec).
+const BLOCKED: &[u32] = &[7, 44, 45, 48, 49, 50, 51, 52, 67, 68, 70, 71, 87, 90, 96, 97, 100, 104];
 const ERROR_ACCESS: u32 = 1;
 /// PA_PROTOCOL_FLAG_SHM and PA_PROTOCOL_FLAG_MEMFD.
 const SHARED_MEMORY_FLAGS: u32 = 0xC000_0000;

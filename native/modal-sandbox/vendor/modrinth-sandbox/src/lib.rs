@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub mod abstract_sockets;
 pub mod api;
 mod backend;
 mod default_path_rules;
@@ -20,6 +21,36 @@ use anyhow::Result;
 use derive_more::Debug;
 
 pub use backend::SandboxExitStatus;
+
+/// Modal: the sandbox declined to start the game because of something on this computer that a game could reach or
+/// could have set up itself (an abstract socket, a sound server on the network). The helper reports it apart from
+/// the sandbox failing, so turning the sandbox off isn't what's offered.
+#[derive(Debug)]
+pub struct Refused(pub String);
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Refused {}
+
+/// Modal: access an earlier sandboxed game was given couldn't be taken back, so this game wasn't started (Windows,
+/// where every game shares the AppContainer).
+#[derive(Debug)]
+pub struct AccessNotRevoked {
+    pub paths: Vec<PathBuf>,
+}
+
+impl std::fmt::Display for AccessNotRevoked {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let paths: Vec<String> = self.paths.iter().map(|path| path.display().to_string()).collect();
+        write!(f, "couldn't take back an earlier sandboxed game's access to {}", paths.join(", "))
+    }
+}
+
+impl std::error::Error for AccessNotRevoked {}
 pub use path_access::{PathPermission, PathRule};
 pub use util::SandboxArg;
 
@@ -178,6 +209,14 @@ pub struct SandboxCommand {
     /// reach the internet and this computer (loopback, which the sandbox API needs), not other devices on the
     /// network. Linux shares the host network either way.
     pub allow_local_network: bool,
+    /// (Linux only; Modal) A program the sandbox starts the executable through, as
+    /// `wrapper --modal-block-abstract-sockets -- executable args...`, which keeps it from the host's abstract Unix
+    /// sockets before running it (see [`abstract_sockets`]). It has to be readable in the sandbox.
+    pub abstract_socket_wrapper: Option<PathBuf>,
+    /// (Modal) Read-write paths something other than the launcher can change: another game's folder shared with this
+    /// one (Settings › Sync). A game there can recreate the folder with its own permissions, so on Windows access
+    /// that can't be granted (or taken back) is skipped with a warning, never a failure or an administrator prompt.
+    pub optional_paths: Vec<PathBuf>,
     /// Whether the program to run is a Java virtual machine.
     ///
     /// If set, performs some extra platform-specific setup to get the JVM to
@@ -226,6 +265,8 @@ impl Default for SandboxCommand {
             extra_environment: BTreeMap::new(),
             allow_network: false,
             allow_local_network: false,
+            abstract_socket_wrapper: None,
+            optional_paths: Vec::new(),
             is_jvm: false,
             die_with_parent: false,
             stdin: SandboxStdio::Null,
@@ -401,5 +442,11 @@ impl SandboxHandle {
     /// behalf.
     pub fn is_path_risky_or_blocked(&self, path: &Path) -> bool {
         path_access::is_risky_path(path) || self.imp.is_path_blocked(path)
+    }
+
+    /// (Modal) Like [`Self::is_path_risky_or_blocked`], for a path the player picked (a file dialog, a drop): a
+    /// runnable file type isn't refused here, it only limits the access given.
+    pub fn is_location_risky_or_blocked(&self, path: &Path) -> bool {
+        path_access::is_risky_location(path) || self.imp.is_path_blocked(path)
     }
 }

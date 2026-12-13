@@ -1167,6 +1167,12 @@
               <TextBlock Grid.Column="1" Classes="muted caption wrap"
                          Text="Worlds and packs are shared as soon as you pick. Settings, servers and the rest are copied as an instance starts, and what the game changed goes back when it closes. What an instance already had moves into the shared folder, so nothing is lost." />
             </Grid>
+            <!-- What's shared is open to every sharing instance's game, sandboxed or not -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding ShowSandbox}">
+              <ui:LucideIcon Kind="ShieldAlert" Size="15" Classes="muted" VerticalAlignment="Top" />
+              <TextBlock Grid.Column="1" Classes="muted caption wrap"
+                         Text="Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses." />
+            </Grid>
           </StackPanel>
 
           <!--

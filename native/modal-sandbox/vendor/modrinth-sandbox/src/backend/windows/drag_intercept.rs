@@ -90,7 +90,7 @@ use windows::{
     core::{BOOL, HRESULT, HSTRING, Owned, PCWSTR, Ref, implement, w},
 };
 
-use super::WindowsSandboxHandle;
+use super::{WindowsSandboxHandle, appcontainer::strip_verbatim_prefix};
 use crate::{
     backend::{ExposedPath, SandboxHandleOp},
     path_access::PathPermission,
@@ -869,11 +869,16 @@ fn expose_files(
         .into_iter()
         .filter_map(|file| {
             let resolved = file.canonicalize().ok()?;
-            match sandbox.expose_path(
-                &file,
-                crate::path_access::get_user_selected_permission(&resolved)
-                    .unwrap_or(PathPermission::ReadOnly),
-            ) {
+            // Modal: not a network share or a device, where the file is or where its links lead.
+            if crate::path_access::is_risky_location(&file)
+                || crate::path_access::is_risky_location(&strip_verbatim_prefix(&resolved))
+            {
+                warn!(file = %file.display(), "not giving the sandbox a dropped file on a risky path");
+                return None;
+            }
+            // Modal: dropping a file on the game lends it to the game to read. It used to be writable too (when not
+            // a program), so a mod could change or wipe the original of anything the player dragged in.
+            match sandbox.expose_path(&file, PathPermission::ReadOnly) {
                 Ok(ExposedPath::Direct) => Some(file),
                 Ok(ExposedPath::Proxied(proxied)) => Some(proxied),
                 Err(err) => {

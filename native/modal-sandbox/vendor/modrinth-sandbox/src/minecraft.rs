@@ -76,6 +76,8 @@ pub struct MinecraftCommand {
     pub allow_network: bool,
     /// (Modal) See [`SandboxCommand::allow_local_network`].
     pub allow_local_network: bool,
+    /// (Modal) See [`SandboxCommand::abstract_socket_wrapper`]. Given to the game to read.
+    pub abstract_socket_wrapper: Option<PathBuf>,
     /// JVM arguments which do not contain sandbox-managed paths.
     ///
     /// Classpath, Java agent, native-library, and logging arguments are generated
@@ -113,6 +115,7 @@ impl Default for MinecraftCommand {
             path_rules: Vec::new(),
             allow_network: true,
             allow_local_network: false,
+            abstract_socket_wrapper: None,
             jvm_args: Vec::new(),
             main_class: SandboxArg::default(),
             main_class_args: Vec::new(),
@@ -360,6 +363,7 @@ pub async fn setup_minecraft_command(
     }
 
     read_only_paths.extend(classpath.clone());
+    read_only_paths.extend(minecraft.abstract_socket_wrapper.clone());
 
     let mut args = minecraft.jvm_args;
     args.extend([
@@ -503,6 +507,8 @@ pub async fn setup_minecraft_command(
             Err(err) => tracing::warn!("ignoring read-only path: {err:#}"),
         }
     }
+    // Modal: the extra read-write paths are the shared folders (see SandboxCommand::optional_paths).
+    let optional_paths = minecraft.read_write_paths.clone();
     for path in minecraft.read_write_paths {
         match resolved_rules.calculate_bind_permission(&path) {
             Ok(PathPermission::ReadOnly) => {
@@ -556,6 +562,8 @@ pub async fn setup_minecraft_command(
         extra_environment,
         allow_network: minecraft.allow_network,
         allow_local_network: minecraft.allow_local_network,
+        abstract_socket_wrapper: minecraft.abstract_socket_wrapper,
+        optional_paths,
         is_jvm: true,
         die_with_parent: true,
         stdin: minecraft.stdin,
@@ -685,8 +693,10 @@ fn jvm_path_argument(argument: &str, separator: &str, path: &Path) -> OsString {
     result
 }
 
-/// Modal: makes `root/relative` a real folder, one folder at a time: anything else in the way below `root` (a file,
-/// a symbolic link, a junction) is removed, never followed. `root` itself is created if it's missing.
+/// Modal: makes `root/relative` a real folder the launcher can use, one folder at a time. Anything else in the way below
+/// `root` (a file, a symbolic link, a junction, or a folder a game locked with permissions of its own) is removed, or
+/// moved aside into `root` when it can't be (renaming needs only the folder above, which is the launcher's); it's never
+/// followed. `root` itself is created if it's missing.
 fn repair_dir(root: &Path, relative: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(root)?;
     let mut path = root.to_path_buf();
@@ -696,16 +706,17 @@ fn repair_dir(root: &Path, relative: &Path) -> std::io::Result<()> {
         };
         path.push(part);
         match std::fs::symlink_metadata(&path) {
-            Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => continue,
-            Ok(meta) => {
-                tracing::warn!("replacing {path:?} with a folder ({:?} was in the way)", meta.file_type());
+            Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() && std::fs::read_dir(&path).is_ok() => continue,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            found => {
+                tracing::warn!("replacing {path:?} with a folder ({:?} was in the way)", found.map(|meta| meta.file_type()));
                 // A link to a folder is removed as a folder on Windows; nothing it points at is touched.
-                if std::fs::remove_file(&path).is_err() {
-                    std::fs::remove_dir(&path)?;
+                let removed = std::fs::remove_file(&path).is_ok() || std::fs::remove_dir(&path).is_ok();
+                if !removed {
+                    let aside = root.join(format!(".modal-moved-aside-{:016x}", rand::random::<u64>()));
+                    std::fs::rename(&path, &aside)?;
                 }
             }
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => return Err(err),
         }
         std::fs::create_dir(&path)?;
     }

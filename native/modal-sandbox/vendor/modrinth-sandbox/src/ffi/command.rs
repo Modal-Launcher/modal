@@ -147,6 +147,8 @@ pub unsafe extern "C" fn modrinth_sandbox_prepare_command(
                     .collect(),
                 allow_network: command_view.allow_network,
                 allow_local_network: false,
+                abstract_socket_wrapper: None,
+                optional_paths: Vec::new(),
                 is_jvm: command_view.is_jvm,
                 die_with_parent: command_view.die_with_parent,
                 stdin,

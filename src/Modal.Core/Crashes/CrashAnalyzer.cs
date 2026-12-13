@@ -322,6 +322,21 @@ public static partial class CrashAnalyzer
                 + "and only one runs in it at a time. Close that game, then start this one again.",
                 CrashFix.None, null)
             : null,
+        // Every sandboxed game shares one sandbox on Windows: what the last one was allowed to reach has to be taken back
+        // first. Turning the sandbox off isn't offered (it isn't broken), and the game didn't start.
+        c => c.Input.SandboxError is { Length: > 0 } why && c.Input.ExitCode == Launch.GameSandbox.AccessNotRevokedExitCode
+            ? new CrashDiagnosis("sandbox-access", CrashCategory.System, "The sandbox couldn't tidy up after the last game",
+                "Before a sandboxed game starts, Modal takes back what the last one was allowed to reach, and this time Windows "
+                + $"refused: {(why.Length > 300 ? why[..300] + "…" : why)}. So this game didn't start. Restart your computer, then try again.",
+                CrashFix.None, null)
+            : null,
+        // Something on this computer the game could reach, or a game could have set up to look like that: the way out
+        // isn't turning the sandbox off, so it isn't offered.
+        c => c.Input.SandboxError is { Length: > 0 } why && c.Input.ExitCode == Launch.GameSandbox.SandboxRefusedExitCode
+            ? new CrashDiagnosis("sandbox-refused", CrashCategory.System, "The sandbox didn't start the game",
+                $"The sandbox declined to start the game because of something on this computer the game could have used to get out: {(why.Length > 400 ? why[..400] + "…" : why)}",
+                CrashFix.None, null)
+            : null,
         c => c.Input.SandboxError is { Length: > 0 } why && c.Input.ExitCode == Launch.GameSandbox.LaunchFilesFailedExitCode
             ? new CrashDiagnosis("sandbox-files", CrashCategory.System, "The sandbox couldn't prepare this instance",
                 $"The files this instance's game keeps in the sandbox couldn't be prepared: {(why.Length > 300 ? why[..300] + "…" : why)}",
@@ -333,8 +348,8 @@ public static partial class CrashAnalyzer
         c => c.Input.SandboxError is { Length: > 0 } why && c.Input.ExitCode == Launch.GameSandbox.SandboxFailedExitCode
             ? new CrashDiagnosis("sandbox-failed", CrashCategory.System, "The sandbox couldn't start the game",
                 $"Modal's sandbox couldn't be set up on this computer, so the game didn't start: {(why.Length > 300 ? why[..300] + "…" : why)}",
-                new CrashFix(CrashFixKind.TurnOffSandbox, "Turn off the sandbox",
-                    "The game will start without the sandbox, as it did before. You can turn it back on in Settings › Game.", Array.Empty<string>()),
+                new CrashFix(CrashFixKind.TurnOffSandbox, "Turn off the sandbox for this instance",
+                    "This instance's game will start without the sandbox. Your other instances stay sandboxed, and you can turn it back on in this instance's settings.", Array.Empty<string>()),
                 null)
             : null,
 

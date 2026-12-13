@@ -507,7 +507,28 @@ impl FileSharingFiles {
         )
     }
 
+    /// Modal: opens what the game asked for on the host, refusing anything but plain files and folders. A FIFO
+    /// would hang the whole file system (it's opened under its lock), a device would be opened with this user's
+    /// rights, and `O_TRUNC` empties a file even when it's opened only for reading, so it needs write access.
     fn open_ino_and_check_mutable(
+        &mut self,
+        ino: fuser::INodeNo,
+        flags: OFlags,
+        check_mutable: bool,
+    ) -> Result<Arc<OwnedFd>, fuser::Errno> {
+        let check_mutable = check_mutable || flags.contains(OFlags::TRUNC);
+        // Modal: never creating here, and never blocking on (a FIFO) or taking (a terminal) what's opened, since this
+        // runs outside the sandbox; whatever isn't a plain file or folder is then refused.
+        let flags = flags.difference(OFlags::CREATE | OFlags::EXCL) | OFlags::NONBLOCK | OFlags::NOCTTY;
+        let fd = self.open_ino_and_check_mutable_unchecked(ino, flags, check_mutable)?;
+        let stat = rustix::fs::fstat(&*fd).map_err(to_fuser_errno)?;
+        match rustix::fs::FileType::from_raw_mode(stat.st_mode) {
+            rustix::fs::FileType::RegularFile | rustix::fs::FileType::Directory => Ok(fd),
+            _ => Err(fuser::Errno::EACCES),
+        }
+    }
+
+    fn open_ino_and_check_mutable_unchecked(
         &mut self,
         ino: fuser::INodeNo,
         flags: OFlags,
@@ -1604,7 +1625,13 @@ impl fuser::Filesystem for FileSharingFS {
 
         // Mode
         if let Some(mode) = mode {
-            let mode = check_mode(mode);
+            let mut mode = check_mode(mode);
+            // Modal: by what's really there, whatever type bits the request carried.
+            if rustix::fs::fstat(&file).is_ok_and(|stat| {
+                rustix::fs::FileType::from_raw_mode(stat.st_mode) == rustix::fs::FileType::RegularFile
+            }) {
+                mode &= !0o111;
+            }
 
             if let Err(errno) = rustix::fs::fchmod(
                 &file,
@@ -1700,6 +1727,11 @@ impl fuser::Filesystem for FileSharingFS {
 
         if file_type == rustix::fs::FileType::Unknown {
             return reply.error(fuser::Errno::EINVAL);
+        }
+        // Modal: only plain files and folders get made on the host. A FIFO left in a shared folder hangs whatever
+        // opens it there, and Minecraft never makes sockets or devices.
+        if !matches!(file_type, rustix::fs::FileType::RegularFile | rustix::fs::FileType::Directory) {
+            return reply.error(fuser::Errno::EPERM);
         }
 
         let parent_fd = match fs.files.open_ino_for_child(parent, name, true) {
@@ -1848,30 +1880,13 @@ impl fuser::Filesystem for FileSharingFS {
         target: &std::path::Path,
         reply: fuser::ReplyEntry,
     ) {
-        let mut fs = self.0.lock();
-        if fs.abort.is_aborted() {
-            return reply.error(fuser::Errno::EIO);
-        }
-
         tracing::debug!(
             "symlink(parent: {parent:x?}, link_name: {link_name:?}, target: {target:?})"
         );
 
-        let parent_fd =
-            match fs.files.open_ino_for_child(parent, link_name, true) {
-                Ok(parent) => parent,
-                Err(errno) => return reply.error(errno),
-            };
-
-        if let Err(errno) = rustix::fs::symlinkat(target, parent_fd, link_name)
-        {
-            return reply.error(to_fuser_errno(errno));
-        }
-
-        match fs.do_lookup(parent, link_name, true) {
-            Ok((attr, generation)) => reply.entry(&TTL, &attr, generation),
-            Err(errno) => reply.error(errno),
-        }
+        // Modal: a link made here is made on the host, where it can point anywhere (~/.ssh/id_ed25519), and the
+        // player's own programs follow it. The game has no need to make links in files it was handed.
+        reply.error(fuser::Errno::EPERM);
     }
 
     fn rename(
@@ -2712,9 +2727,22 @@ impl fuser::Filesystem for FileSharingFS {
             Err(errno) => return reply.error(errno),
         };
 
-        let flags =
-            O_DEFAULT | OFlags::CREATE | OFlags::from_bits_truncate(flags as _);
-        let fh = match rustix::fs::openat(parent_fd, name, flags, mode) {
+        // Modal: without EXCL this opens what's already there, so (as in open_ino_and_check_mutable) it never blocks
+        // on a FIFO or takes a terminal while holding the file system's lock, and only a plain file is kept.
+        let flags = O_DEFAULT
+            | OFlags::CREATE
+            | OFlags::NONBLOCK
+            | OFlags::NOCTTY
+            | OFlags::from_bits_truncate(flags as _);
+        let opened = rustix::fs::openat(parent_fd, name, flags, mode).and_then(|fd| {
+            let stat = rustix::fs::fstat(&fd)?;
+            if rustix::fs::FileType::from_raw_mode(stat.st_mode) == rustix::fs::FileType::RegularFile {
+                Ok(fd)
+            } else {
+                Err(rustix::io::Errno::ACCESS)
+            }
+        });
+        let fh = match opened {
             Ok(fd) => fs.push_file_handle_data(FileHandleData {
                 opened_by: FileHandleOpenedBy::Open,
                 underlying_fd: Some(Arc::new(fd)),
@@ -3036,5 +3064,11 @@ fn to_fuser_filetype(file_type: rustix::fs::FileType) -> fuser::FileType {
 fn check_mode(mut mode: u32) -> u32 {
     mode &= !libc::S_ISUID;
     mode &= !libc::S_ISGID;
+    // Modal: nor the sticky bit, nor (on files) the permission to run them: a script or a desktop entry the game
+    // writes into a folder the player handed it stays something to open, not something a double-click runs.
+    mode &= !libc::S_ISVTX;
+    if rustix::fs::FileType::from_raw_mode(mode as _) == rustix::fs::FileType::RegularFile {
+        mode &= !0o111;
+    }
     mode
 }

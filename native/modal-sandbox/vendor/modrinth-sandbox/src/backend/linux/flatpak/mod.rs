@@ -108,7 +108,39 @@ async fn spawn(
         None => vec![0],
     };
 
-    let mut argv = Vec::with_capacity(command.args.len() + 1);
+    // Modal: the host's abstract Unix sockets (see abstract_sockets). Flatpak gives the game X as its own display
+    // number, which has no abstract socket on the host unless the host happens to use that number too; then X
+    // would fail behind the block, so it's left off and only the session bus check below applies.
+    let host_abstract = crate::abstract_sockets::host_abstract_names();
+    let display_has_no_abstract_socket = std::env::var("DISPLAY")
+        .ok()
+        .and_then(|display| crate::abstract_sockets::parse_local_display(&display).map(|(number, _)| number))
+        .map_or(true, |number| !host_abstract.iter().any(|name| name == &format!("@/tmp/.X11-unix/X{number}")));
+    let abstract_socket_wrapper = command
+        .abstract_socket_wrapper
+        .clone()
+        .filter(|_| crate::abstract_sockets::supported() && display_has_no_abstract_socket);
+    // Modal: never quietly without the block. A host display under the same number (which a game could set up by
+    // claiming that name) or an older kernel means the sandbox doesn't start, unless nothing but X is reachable.
+    if abstract_socket_wrapper.is_none() {
+        let why = if !display_has_no_abstract_socket {
+            Some("this computer has an abstract X socket under the game's display number, which the game would reach".to_owned())
+        } else {
+            crate::abstract_sockets::refusal_without_landlock(&host_abstract)
+        };
+        if let Some(why) = why {
+            return Err(crate::Refused(why).into());
+        }
+    }
+    super::refuse_network_sound_server()?;
+
+    let mut argv = Vec::with_capacity(command.args.len() + 4);
+    // Modal: through the helper, which blocks the abstract sockets and then runs the game.
+    if let Some(wrapper) = abstract_socket_wrapper {
+        argv.push(nul_terminate(wrapper.into_os_string().into_vec(), "wrapper path")?);
+        argv.push(nul_terminate(crate::abstract_sockets::WRAPPER_ARGUMENT.as_bytes().to_vec(), "wrapper argument")?);
+        argv.push(nul_terminate(b"--".to_vec(), "wrapper argument")?);
+    }
     argv.push(nul_terminate(
         command.executable.into_os_string().into_vec(),
         "executable path",

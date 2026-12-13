@@ -75,7 +75,7 @@ public static class InstanceSync
                 {
                     if (IsSourceOf(target, instance)) continue; // it holds them
                     var shared = target.Pool ?? Path.Combine(target.Source!.GameDirectory, folder);
-                    if (Link(path, shared, instance.Config.Name, log)) log.Add($"Shares {Describe(item)} with {target.Describe}");
+                    if (Link(path, shared, instance.Config.Name, log, modalRoots)) log.Add($"Shares {Describe(item)} with {target.Describe}");
                 }
                 else if (Unlink(path, modalRoots))
                 {
@@ -185,6 +185,40 @@ public static class InstanceSync
         }
     }
 
+    /// <summary>
+    /// The folders <paramref name="instance"/> shares with others right now, for the sandbox to let its game change: each
+    /// item's pool or source folder, only when that's a real folder inside Modal (not a link a game left there). Read from
+    /// the settings, never from the links in the game's folder, which the game can change.
+    /// </summary>
+    public static List<string> SharedFolders(Instance instance, IReadOnlyDictionary<SyncItem, SyncTarget> targets, IReadOnlyList<string> modalRoots)
+    {
+        var shared = new List<string>();
+        foreach (var (item, folder) in Folders)
+        {
+            if (!targets.TryGetValue(item, out var target) || IsSourceOf(target, instance)) continue;
+            var path = Path.GetFullPath(target.Pool ?? Path.Combine(target.Source!.GameDirectory, folder));
+            if (!Directory.Exists(path) || TrustedSharedFolder(path, modalRoots) is not { } real) continue;
+            shared.Add(real);
+        }
+        return shared;
+    }
+
+    /// <summary>
+    /// <paramref name="target"/> (a source's folder or a pool) where it really is, when nothing on the way to it from
+    /// Modal's folders is a link: then it's the folder Modal means, not one a game pointed somewhere else. Null otherwise.
+    /// </summary>
+    public static string? TrustedSharedFolder(string target, IReadOnlyList<string> modalRoots)
+    {
+        var full = Path.GetFullPath(target);
+        var root = modalRoots.FirstOrDefault(r => Security.SafePaths.IsInside(full, r));
+        if (root is null) return null;
+        var real = Util.SafeFiles.RealPath(full);
+        var realRoot = Util.SafeFiles.RealPath(root);
+        if (real is null || realRoot is null) return null;
+        var expected = Path.GetFullPath(Path.Combine(realRoot, Path.GetRelativePath(root, full)));
+        return SamePath(real, expected) ? real : null;
+    }
+
     /// <summary>Whether an instance's folder for <paramref name="item"/> is a link (shared with its source or the pool).</summary>
     public static bool IsShared(Instance instance, SyncItem item) =>
         Folders.TryGetValue(item, out var folder) && IsLink(Path.Combine(instance.GameDirectory, folder));
@@ -207,10 +241,21 @@ public static class InstanceSync
     /// Makes <paramref name="path"/> a link to the folder behind <paramref name="target"/> (followed to its end, so a
     /// source that is itself linked somewhere shares that). True when something changed.
     /// </summary>
-    private static bool Link(string path, string target, string instanceName, List<string> log)
+    private static bool Link(string path, string target, string instanceName, List<string> log, IReadOnlyList<string> modalRoots)
     {
         Directory.CreateDirectory(target);
-        var real = RealPath(target);
+        // The source's folder is its game's to change: a link a mod left there (to the player's home, or into another
+        // instance's own folder) mustn't become what every other instance shares, nor get their worlds moved into it. Only
+        // the source's real folder, or the pool, with no link anywhere on the way, counts.
+        if (TrustedSharedFolder(target, modalRoots) is not { } real)
+        {
+            if (IsLink(path) && SamePath(RealPath(path), RealPath(target)))
+            {
+                DeleteLink(path);
+                Directory.CreateDirectory(path);
+            }
+            throw new IOException($"the folder it's shared from ({target}) is a link a game made, not Modal's own folder");
+        }
         if (IsLink(path))
         {
             if (SamePath(RealPath(path), real)) return false;

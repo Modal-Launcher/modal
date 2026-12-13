@@ -22,6 +22,18 @@ public sealed class GameSessionManager
 
     public int RunningCount => _sessions.Count;
 
+    /// <summary>A game is running in the sandbox (MainWindowViewModel locks Modal's window then, on X11).</summary>
+    public bool SandboxedGameRunning => _sessions.Values.Any(s => s.Sandboxed && !s.HasExited);
+
+    /// <summary>Raised on the UI thread when a sandboxed game starts or ends.</summary>
+    public event Action? SandboxedGamesChanged;
+
+    /// <summary>Stops every game running in the sandbox (the lock screen's button).</summary>
+    public void StopSandboxed()
+    {
+        foreach (var session in _sessions.Values.Where(s => s.Sandboxed).ToList()) session.Kill();
+    }
+
     /// <param name="joinServer">Optional server address to join as soon as the game has started.</param>
     /// <param name="joinWorld">Optional world (folder name) to open as soon as the game has started.</param>
     public async Task LaunchAsync(InstanceViewModel vm, string? joinServer = null, string? joinWorld = null)
@@ -92,6 +104,12 @@ public sealed class GameSessionManager
                 }
             }
 
+            // Sandboxed and sharing folders: only with every sharer sandboxed and none of them running (before Sync links
+            // anything, so a running game can't race it either).
+            if (_services.LaunchDefaultsFor(vm.Model).Sandbox
+                && _services.Sync.SandboxSharingProblem(vm.Model, other => _sessions.Values.Any(s => !s.HasExited && s.Instance.Id == other.Id)) is { } problem)
+                throw new InvalidOperationException(problem);
+
             // Settings › Sync: worlds, settings and the rest, each from where it was picked to sync from
             vm.Report(new LaunchProgress("Syncing"));
             cts.Token.ThrowIfCancellationRequested();
@@ -127,6 +145,7 @@ public sealed class GameSessionManager
             var session = _services.Launcher.Start(prepared, launchAccount, defaults, joinServer, joinWorld);
             _sessions[vm.Id] = session;
             started = true;
+            if (session.Sandboxed) SandboxedGamesChanged?.Invoke();
             session.LogReceived += line => vm.AppendLog(line.Text, line.Level);
             session.Exited += s => Dispatcher.UIThread.Post(() => OnExited(vm, s));
 
@@ -300,6 +319,7 @@ public sealed class GameSessionManager
     private void OnExited(InstanceViewModel vm, GameSession session)
     {
         _sessions.Remove(vm.Id);
+        if (session.Sandboxed) SandboxedGamesChanged?.Invoke();
         _services.Presence.GameEnded(vm);
         // Queue collection before the instance can look Idle: another Play must not read the old source file first.
         _ = CollectSyncAsync(vm);

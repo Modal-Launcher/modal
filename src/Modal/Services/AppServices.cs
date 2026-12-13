@@ -273,6 +273,7 @@ public sealed class AppServices
                 Sandbox = sandbox,
                 SandboxHelper = sandbox ? Modal.Core.Launch.GameSandbox.FindHelper() : null,
                 SandboxLocalNetwork = s.SandboxLocalNetwork,
+                SandboxSharedFolders = sandbox && instance is not null ? Sync.SandboxSharedFolders(instance) : Array.Empty<string>(),
             };
         }
     }

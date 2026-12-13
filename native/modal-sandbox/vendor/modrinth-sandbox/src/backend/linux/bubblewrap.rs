@@ -89,18 +89,22 @@ const DEV_BINDS: &[&str] = &[
     // Graphics (adreno)
     "/dev/kgsl-3d0",
     "/dev/ion",
-    // System info
-    "/dev/disk/by-uuid",
-    "/dev/dm",
-    "/dev/loop",
-    "/dev/mapper",
-    "/dev/ram",
     // NT Sync Primitives (Wine)
     "/dev/ntsync",
     // Raw ALSA
     "/dev/snd",
     // AMD Compute
     "/dev/kfd",
+];
+
+/// Modal: shown for system information (disk names), without device access: these are disks and the device
+/// mapper's control node, which a user in the `disk` group could otherwise read raw.
+const DEV_INFO_RO: &[&str] = &[
+    "/dev/disk/by-uuid",
+    "/dev/dm",
+    "/dev/loop",
+    "/dev/mapper",
+    "/dev/ram",
 ];
 
 const SYSTEM_FILES_RO: &[&str] = &[
@@ -375,6 +379,22 @@ fn spawn(
 
     let mut environment = command.take_environment();
 
+    // Modal: the host's abstract Unix sockets (see abstract_sockets). Landlock keeps the game from them where the
+    // kernel can; elsewhere an abstract session bus would be a way out, so the sandbox doesn't start.
+    let host_abstract = crate::abstract_sockets::host_abstract_names();
+    let abstract_socket_wrapper = command
+        .abstract_socket_wrapper
+        .clone()
+        .filter(|_| crate::abstract_sockets::supported());
+    // Modal: without Landlock, every abstract socket on the host is open to the game (input methods, buses...), so
+    // the sandbox only starts when there's none but X's. Refused (not failed): turning the sandbox off isn't the fix.
+    if abstract_socket_wrapper.is_none()
+        && let Some(why) = crate::abstract_sockets::refusal_without_landlock(&host_abstract)
+    {
+        return Err(crate::Refused(why).into());
+    }
+    super::refuse_network_sound_server()?;
+
     let xdg_runtime_dir = directories
         .runtime_dir()
         .context("XDG_RUNTIME_DIR is not set")?;
@@ -434,6 +454,13 @@ fn spawn(
     // Binds
     for dev_bind in DEV_BINDS {
         builder.bind_if_exists(BindBehaviour::Device, Path::new(*dev_bind));
+    }
+    for info in DEV_INFO_RO {
+        if Path::new(info).exists() {
+            builder.push("--ro-bind-try");
+            builder.push(*info);
+            builder.push(*info);
+        }
     }
     if let Ok(read_dir) = std::fs::read_dir("/dev") {
         for entry in read_dir {
@@ -549,22 +576,64 @@ fn spawn(
     builder.bind_if_exists(BindBehaviour::FollowRead, &asound_home_config_dir);
 
     // Bind X11 sockets/xauthority
-    let display_index = std::env::var_os("DISPLAY")
-        .and_then(parse_x11_display_index)
-        .unwrap_or(0);
-
-    builder.bind_if_exists(
-        BindBehaviour::FollowRead,
-        Path::new(&format!("/tmp/.X11-unix/X{display_index}")),
-    );
-    if let Some(xauthority) = std::env::var_os("XAUTHORITY") {
-        builder
-            .bind_if_exists(BindBehaviour::FollowRead, Path::new(&xauthority));
-    } else {
+    // Modal: with the abstract sockets blocked, X goes under a number with no abstract socket on the host: libxcb
+    // tries that first and only falls back to the file socket when it doesn't exist (a blocked one would just fail).
+    // The X authority cookies are renumbered to match, in a file of the game's own.
+    let mut xauthority_data = None;
+    let remapped_display = abstract_socket_wrapper
+        .as_ref()
+        .and(std::env::var("DISPLAY").ok())
+        .and_then(|display| {
+            crate::abstract_sockets::parse_local_display(&display)
+                .map(|(number, screen)| (number, screen.to_owned()))
+        });
+    if let Some((host_number, screen)) = remapped_display {
+        let number = crate::abstract_sockets::free_display(host_number, &host_abstract).ok_or_else(|| {
+            crate::Refused("no free X display number for the game: something has claimed them".into())
+        })?;
+        let socket = PathBuf::from(format!("/tmp/.X11-unix/X{host_number}"));
+        if socket.exists() {
+            builder.push("--ro-bind");
+            builder.push(socket);
+            builder.push(format!("/tmp/.X11-unix/X{number}"));
+        }
+        environment.insert("DISPLAY".into(), format!(":{number}{screen}").into());
+        environment.remove(&SandboxArg::from("XAUTHORITY"));
+        let xauthority = std::env::var_os("XAUTHORITY")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| directories.home_dir().join(".Xauthority"));
+        if let Ok(data) = std::fs::read(&xauthority) {
+            let mut hostname = [0u8; 256];
+            let hostname = if unsafe { libc::gethostname(hostname.as_mut_ptr().cast(), hostname.len()) } == 0 {
+                let end = hostname.iter().position(|b| *b == 0).unwrap_or(hostname.len());
+                hostname[..end].to_vec()
+            } else {
+                Vec::new()
+            };
+            let rewritten = crate::abstract_sockets::rewrite_xauthority(&data, &hostname, host_number, number);
+            let fd = WritableMemoryFile::open(c"modal-sandbox-xauthority")?.write_bytes(&rewritten)?;
+            environment.insert("XAUTHORITY".into(), MODAL_XAUTHORITY.into());
+            xauthority_data = Some(fd);
+        }
+    } else if let Some(display_index) = std::env::var("DISPLAY")
+        .ok()
+        .and_then(|display| crate::abstract_sockets::parse_local_display(&display).map(|(number, _)| number))
+    {
+        // Modal: only a local display. One forwarded over SSH (localhost:10.0) isn't this computer's X server, and
+        // binding X0 and every cookie would hand the game a display the player didn't share with it.
         builder.bind_if_exists(
             BindBehaviour::FollowRead,
-            &directories.home_dir().join(".Xauthority"),
+            Path::new(&format!("/tmp/.X11-unix/X{display_index}")),
         );
+        if let Some(xauthority) = std::env::var_os("XAUTHORITY") {
+            builder
+                .bind_if_exists(BindBehaviour::FollowRead, Path::new(&xauthority));
+        } else {
+            builder.bind_if_exists(
+                BindBehaviour::FollowRead,
+                &directories.home_dir().join(".Xauthority"),
+            );
+        }
     }
 
     // Bind executable
@@ -672,12 +741,27 @@ instance-id={instance_id}
     arguments.push("--seccomp".into());
     arguments.push(format!("{}", seccomp_fd.as_raw_fd()).into());
 
+    // Modal: the game's own X authority file (see above).
+    if let Some(fd) = &xauthority_data {
+        arguments.push("--ro-bind-data".into());
+        arguments.push(format!("{}", fd.as_raw_fd()).into());
+        arguments.push(MODAL_XAUTHORITY.into());
+    }
+
     arguments.push("--".into());
+    // Modal: through the helper, which blocks the abstract sockets and then runs the game.
+    if let Some(wrapper) = abstract_socket_wrapper {
+        arguments.push(wrapper.into());
+        arguments.push(crate::abstract_sockets::WRAPPER_ARGUMENT.into());
+        arguments.push("--".into());
+    }
     arguments.push(command.executable.into());
     for arg in command.args {
         arguments.push(arg);
     }
 
+    let mut inherited_fds = vec![flatpak_info_fd1, flatpak_info_fd2, bwrapinfo_fd, seccomp_fd];
+    inherited_fds.extend(xauthority_data);
     let (pipes, child) = unix::spawn(
         env.bwrap.clone().into(),
         arguments,
@@ -686,7 +770,7 @@ instance-id={instance_id}
         command.stdout,
         command.stderr,
         command.working_directory,
-        vec![flatpak_info_fd1, flatpak_info_fd2, bwrapinfo_fd, seccomp_fd],
+        inherited_fds,
         env.dev_null,
         false,
         command.die_with_parent,
@@ -718,27 +802,8 @@ instance-id={instance_id}
     Ok(child)
 }
 
-/// Parse `:{display}.{screen}` into the display index
-fn parse_x11_display_index(display: OsString) -> Option<u32> {
-    let display_bytes = display.as_encoded_bytes();
-    if display_bytes.len() < 2 || display_bytes[0] != b':' {
-        return None;
-    }
-
-    let mut index = 0;
-    for display_byte in &display_bytes[1..] {
-        if *display_byte == b'.' {
-            return Some(index);
-        }
-        index = index.checked_mul(10)?;
-        if *display_byte >= b'0' && *display_byte <= b'9' {
-            index = index.checked_add((*display_byte - b'0') as u32)?;
-        } else {
-            return None;
-        }
-    }
-    Some(index)
-}
+/// Modal: where the game's renumbered X authority file is (inside its own /tmp).
+const MODAL_XAUTHORITY: &str = "/tmp/.modal-Xauthority";
 
 #[derive(Debug)]
 pub(crate) struct BubblewrapChild {

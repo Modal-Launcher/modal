@@ -352,11 +352,26 @@ fn spawn(
                 .with_context(|| anyhow!("creating read grant for {path:?}"))?,
         );
     }
+    // Modal: shared folders another game can change (see SandboxCommand::optional_paths), by their real paths as the
+    // ledger keeps them.
+    let optional: Vec<String> = command
+        .optional_paths
+        .iter()
+        .filter_map(|path| path.canonicalize().ok())
+        .filter_map(|path| path.to_str().map(str::to_owned))
+        .collect();
+    let is_optional = |path: &str| optional.iter().any(|other| paths_equal(other, path));
     for path in path_set.iter_read_write() {
+        let grant = Grant::from_path(path, PermissionType::Write);
+        if path.canonicalize().ok().and_then(|p| p.to_str().map(str::to_owned)).is_some_and(|p| is_optional(&p)) {
+            match grant {
+                Ok(grant) => instance_grants.extend(grant),
+                Err(err) => tracing::warn!("skipping shared folder {path:?}: {err:#}"),
+            }
+            continue;
+        }
         instance_grants.extend(
-            Grant::from_path(path, PermissionType::Write).with_context(
-                || anyhow!("creating write grant for {path:?}"),
-            )?,
+            grant.with_context(|| anyhow!("creating write grant for {path:?}"))?,
         );
     }
     for path in parents {
@@ -400,7 +415,15 @@ fn spawn(
             if let Err(err) = revoke_grant(&app_container_sid, grant)
                 && was_listed
             {
-                if grant.kind == GrantKind::File && is_access_denied(&err) {
+                // Modal: write access that can't be taken back is on a folder a game recreated with permissions of its
+                // own (the launcher never denies itself): what it allows is the game's doing, not this grant's, and an
+                // administrator can't change it either. Asking for one (and failing) would only stop every launch.
+                if grant.kind == GrantKind::File
+                    && grant.permission == PermissionType::Write
+                    && is_access_denied(&err)
+                {
+                    tracing::warn!("unable to revoke sandbox write access from {path:?}, a game changed its permissions: {err:#}");
+                } else if grant.kind == GrantKind::File && is_access_denied(&err) {
                     remove_paths_to_elevate.push(path);
                 } else {
                     tracing::warn!(
@@ -415,6 +438,11 @@ fn spawn(
     for grant in prepared.desired_effective() {
         let path = PathBuf::from(&grant.path);
         if let Err(err) = apply_grant(&app_container_sid, grant) {
+            if grant.kind == GrantKind::File && is_optional(&grant.path) {
+                // Modal: a shared folder another game recreated with its own permissions: this game does without it.
+                tracing::warn!("unable to share {path:?} with the sandbox, skipping it: {err:#}");
+                continue;
+            }
             if grant.kind == GrantKind::RegistryKey {
                 tracing::warn!(
                     "unable to grant sandbox access to registry key {path:?}: {err:#}"
@@ -500,6 +528,17 @@ fn spawn(
             elevated_status.success(),
             "elevated helper failed with {elevated_status}"
         );
+    }
+
+    // Modal: access an earlier game was given and that couldn't be taken back would be this game's too (every
+    // game shares the AppContainer): it doesn't start until that's sorted.
+    let not_revoked_files: Vec<PathBuf> = not_revoked
+        .iter()
+        .filter(|grant| grant.kind == GrantKind::File)
+        .map(|grant| PathBuf::from(&grant.path))
+        .collect();
+    if !not_revoked_files.is_empty() {
+        return Err(crate::AccessNotRevoked { paths: not_revoked_files }.into());
     }
 
     prepared
@@ -602,6 +641,17 @@ impl SandboxChildOp for AppContainerChild {
 
 /// Modal: removes what's inside `folder` without following links (a link is removed, not what it points at).
 fn empty_folder(folder: &Path) {
+    // The game can replace a folder it controls (AC\Temp) with a junction: then only the junction goes, never what's
+    // behind it. The same for one of the folders above it inside the container's folder.
+    for check in folder.ancestors().take(2) {
+        if std::fs::symlink_metadata(check).is_ok_and(|meta| meta.file_type().is_symlink()) {
+            if check == folder {
+                _ = std::fs::remove_dir(folder).or_else(|_| std::fs::remove_file(folder));
+            }
+            tracing::warn!("not emptying {folder:?}: {check:?} is a link");
+            return;
+        }
+    }
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };
@@ -675,6 +725,14 @@ impl SandboxHandleOp for WindowsSandboxHandle {
         let path = path
             .canonicalize()
             .with_context(|| format!("canonicalizing path {path:?}"))?;
+        // Modal: the grant goes where the path leads now, so that's what's checked: a link on the way may have
+        // been changed since the rules were checked above, or lead to a network share or a device.
+        ensure!(
+            !crate::path_access::is_risky_location(&path),
+            "refusing to expose {path:?}, which leads off this computer's disks"
+        );
+        let permission =
+            permission.min(self.path_rules.calculate_expose_permission(&path)?);
 
         let simplified = strip_verbatim_prefix(&path);
         let exposed = if paths_equal(

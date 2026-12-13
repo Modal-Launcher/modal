@@ -550,24 +550,37 @@ public sealed class MicrosoftAuthService
 
         public int Port { get; private set; }
 
+        /// <summary>
+        /// Both loopback addresses on the same port. When ::1 is already taken on that port, another port is tried:
+        /// browsers try ::1 first for "localhost", so whatever held it (another program, a game) would get the redirect.
+        /// Only without IPv6 at all is 127.0.0.1 alone enough, since then nothing can listen on ::1 either.
+        /// </summary>
         public static LoopbackServer Start()
         {
-            var server = new LoopbackServer();
-            var v4 = new TcpListener(IPAddress.Loopback, 0);
-            v4.Start();
-            server.Port = ((IPEndPoint)v4.LocalEndpoint).Port;
-            server._listeners.Add(v4);
-            try
+            for (var attempt = 0; ; attempt++)
             {
-                var v6 = new TcpListener(IPAddress.IPv6Loopback, server.Port);
-                v6.Start();
-                server._listeners.Add(v6);
+                var server = new LoopbackServer();
+                var v4 = new TcpListener(IPAddress.Loopback, 0);
+                v4.Start();
+                server.Port = ((IPEndPoint)v4.LocalEndpoint).Port;
+                server._listeners.Add(v4);
+                try
+                {
+                    var v6 = new TcpListener(IPAddress.IPv6Loopback, server.Port);
+                    v6.Start();
+                    server._listeners.Add(v6);
+                    return server;
+                }
+                catch (SocketException ex) when (ex.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
+                {
+                    server.Dispose();
+                    if (attempt >= 20) throw new IOException("Couldn't find a free port on this computer for the sign-in to return to.", ex);
+                }
+                catch (SocketException)
+                {
+                    return server; // no IPv6 here: browsers use 127.0.0.1
+                }
             }
-            catch (SocketException)
-            {
-                // IPv6 unavailable; browsers fall back to 127.0.0.1.
-            }
-            return server;
         }
 
         /// <summary>

@@ -1,6 +1,12 @@
 <div align="center">
 
-# Modal
+<a href="https://modallauncher.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/wordmark-light.png">
+    <img src="docs/assets/wordmark-light.png" alt="Modal" width="300">
+  </picture>
+</a>
 
 **A free, open-source launcher for Minecraft: Java Edition.**
 <br>

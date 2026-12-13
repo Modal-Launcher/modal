@@ -72,6 +72,62 @@ const EXECUTABLE_EXTENSIONS: &[&str] = &[
     "wsh",
     "xbap",
     "xll",
+    // Modal: more Windows runs, installs, mounts or imports when opened.
+    "accda",
+    "accde",
+    "ade",
+    "adp",
+    "cab",
+    "cdxml",
+    "cer",
+    "crt",
+    "der",
+    "docm",
+    "dotm",
+    "img",
+    "iqy",
+    "iso",
+    "its",
+    "mad",
+    "maf",
+    "mam",
+    "mda",
+    "mdb",
+    "mde",
+    "mdt",
+    "mdw",
+    "mdz",
+    "mht",
+    "mhtml",
+    "mof",
+    "msh",
+    "msh1",
+    "msh1xml",
+    "msh2",
+    "msh2xml",
+    "mshxml",
+    "msu",
+    "p7b",
+    "potm",
+    "ppam",
+    "ppsm",
+    "pptm",
+    "ps2",
+    "ps2xml",
+    "psc2",
+    "pssc",
+    "rdp",
+    "sldm",
+    "slk",
+    "vhd",
+    "vhdx",
+    "vsix",
+    "vsto",
+    "wsb",
+    "xla",
+    "xlam",
+    "xlsm",
+    "xltm",
 ];
 
 /// Types which Linux or macOS desktops, or a common runtime, execute, install
@@ -127,6 +183,24 @@ const EXECUTABLE_EXTENSIONS: &[&str] = &[
     "webloc",
     "workflow",
     "zsh",
+    // Modal: Windows programs (Wine runs them when opened) and more scripts and plugins Linux desktops run.
+    "bat",
+    "cmd",
+    "com",
+    "crx",
+    "exe",
+    "kwinscript",
+    "lnk",
+    "love",
+    "lua",
+    "msi",
+    "php",
+    "plasmoid",
+    "ps1",
+    "pyw",
+    "tcl",
+    "vbs",
+    "xpi",
 ];
 
 /// Whether a path is unsafe to access on behalf of the sandboxed process.
@@ -136,26 +210,37 @@ const EXECUTABLE_EXTENSIONS: &[&str] = &[
 /// This must not open the path, since it could be a network path
 #[cfg(windows)]
 pub fn is_risky_path(path: &Path) -> bool {
+    is_risky_location(path) || has_executable_extension(path)
+}
+
+/// Modal: [`is_risky_path`] without the file type: for paths the player picked themselves (a file dialog, a drop),
+/// where a runnable type only limits the access given (see [`get_user_selected_permission`]).
+#[cfg(windows)]
+pub fn is_risky_location(path: &Path) -> bool {
     // Only allows paths such as `C:\folder`. Accessing a network path could send
     // the user's credentials to a malicious server.
     let is_local = path.is_absolute()
         && matches!(
             path.components().next(),
             Some(Component::Prefix(prefix))
-                if matches!(prefix.kind(), std::path::Prefix::Disk(_))
+                if matches!(prefix.kind(), std::path::Prefix::Disk(_) | std::path::Prefix::VerbatimDisk(_))
         );
     if !is_local {
         return true;
     }
-    let has_risky_name = path.components().any(|component| match component {
+    path.components().any(|component| match component {
         Component::Normal(name) => is_risky_name(name),
         _ => false,
-    });
-    has_risky_name || has_executable_extension(path)
+    })
 }
 
 #[cfg(not(windows))]
 pub fn is_risky_path(_path: &Path) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+pub fn is_risky_location(_path: &Path) -> bool {
     false
 }
 
