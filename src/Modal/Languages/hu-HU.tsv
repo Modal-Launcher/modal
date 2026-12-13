@@ -560,6 +560,9 @@ Launcher default: sandboxed	Launcher-alapértelmezés: elkülönítve
 Launcher default: not sandboxed	Launcher-alapértelmezés: nincs elkülönítve
 Sandbox this instance	Ez a példány elkülönítve fusson
 Turn on the sandbox?	Bekapcsolod az elkülönítést?
+Sandboxing	Elkülönítés
+The sandbox is on	Az elkülönítés be van kapcsolva
+Minecraft now starts in the sandbox, so mods can change only their own instance.	A Minecraft mostantól elkülönítve indul, így a modok csak a saját példányukat módosíthatják.
 The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	A játék elkülönítése még kísérleti: egyes modok nem biztos, hogy működnek benne, és lehetnek még fel nem fedezett hibái. Itt bármikor kikapcsolhatod, egyes példányoknál pedig azok beállításaiban.
 Turn on	Bekapcsolás
 Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	A homokozóban futó játékok is módosíthatják, amit a példányuk megoszt, így egy példány modja elérheti a világokat és csomagokat, amelyeket minden megosztó példány használ.

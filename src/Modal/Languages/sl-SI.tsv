@@ -560,6 +560,9 @@ Launcher default: sandboxed	Privzeto v zaganjalniku: v peskovniku
 Launcher default: not sandboxed	Privzeto v zaganjalniku: brez peskovnika
 Sandbox this instance	To instanco zaženi v peskovniku
 Turn on the sandbox?	Vklopim peskovnik?
+Sandboxing	Peskovnik
+The sandbox is on	Peskovnik je vklopljen
+Minecraft now starts in the sandbox, so mods can change only their own instance.	Minecraft se zdaj zažene v peskovniku, zato lahko modi spreminjajo samo svojo namestitev.
 The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Peskovnik za igro je še poskusen: nekateri modi v njem morda ne bodo delovali, lahko pa ima tudi še neodkrite težave. Znova ga lahko izklopite tukaj ali za posamezne instance v njihovih nastavitvah.
 Turn on	Vklopi
 Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	Tudi igre v peskovniku lahko spreminjajo, kar njihov primerek deli, zato lahko mod v enem primerku doseže svetove in pakete, ki jih uporabljajo vsi primerki, ki jih delijo.

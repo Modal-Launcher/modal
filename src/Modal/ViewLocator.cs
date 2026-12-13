@@ -35,6 +35,7 @@ public sealed class ViewLocator : IDataTemplate
         LinkInstallViewModel => new LinkInstallView(),
         LoginViewModel => new LoginView(),
         ConfirmViewModel => new ConfirmView(),
+        SandboxIntroViewModel => new SandboxIntroView(),
         SecurityNoticeViewModel => new SecurityNoticeView(),
         CriticalUpdateViewModel => new CriticalUpdateView(),
         CrashViewModel => new CrashView(),

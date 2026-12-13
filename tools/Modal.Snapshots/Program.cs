@@ -517,10 +517,10 @@ if (args.Contains("--settings-game"))
     gameSettings.SandboxGames = true;
     Pump(600);
     // Turning it on asks first (it's experimental): nothing changes until the player agrees.
-    var warning = services.Dialogs.Current as Modal.ViewModels.Dialogs.ConfirmViewModel;
+    var warning = services.Dialogs.Current as Modal.ViewModels.Dialogs.SandboxIntroViewModel;
     Console.WriteLine($"asked first: {warning is not null}, switch while asking: {gameSettings.SandboxGames}, saved: {services.Settings.Current.SandboxGames}");
     Shot("settings-game-sandbox-warning", 300);
-    warning?.ConfirmCommand.Execute(null);
+    warning?.TurnOnCommand.Execute(null);
     Pump(600);
     Console.WriteLine($"after agreeing: switch {gameSettings.SandboxGames}, saved {services.Settings.Current.SandboxGames}, launches through {services.LaunchDefaults.SandboxHelper ?? "Java directly"}");
     Shot("settings-game-sandbox-on", 600);

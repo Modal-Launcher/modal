@@ -1169,6 +1169,9 @@ Launcher default: sandboxed	Launcher-Standard: in der Sandbox
 Launcher default: not sandboxed	Launcher-Standard: ohne Sandbox
 Sandbox this instance	Diese Instanz in einer Sandbox ausführen
 Turn on the sandbox?	Sandbox einschalten?
+Sandboxing	Sandbox
+The sandbox is on	Die Sandbox ist an
+Minecraft now starts in the sandbox, so mods can change only their own instance.	Minecraft startet jetzt in der Sandbox, Mods können also nur ihre eigene Instanz ändern.
 The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	Die Spiel-Sandbox ist noch experimentell: Manche Mods funktionieren darin vielleicht nicht, und sie kann Probleme haben, die noch niemand gefunden hat. Du kannst sie hier wieder ausschalten oder für einzelne Instanzen in deren Einstellungen.
 Turn on	Einschalten
 Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	Auch Spiele in der Sandbox können ändern, was ihre Instanz teilt. Eine Mod in einer Instanz erreicht so die Welten und Pakete aller Instanzen, die sie teilen.

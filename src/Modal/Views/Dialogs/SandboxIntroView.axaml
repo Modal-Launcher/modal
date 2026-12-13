@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Dialogs.SandboxIntroView"
+             x:DataType="dialogs:SandboxIntroViewModel"
+             Width="456">
+
+  <UserControl.Styles>
+    <!--
+      The question and the answer take turns, never overlapping: the one going clears out quickly (0.12 s), and only
+      then does the one coming fade and rise in. Each state carries the transition it leaves by or arrives with.
+    -->
+    <Style Selector="StackPanel.words">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Delay="0:0:0.12" Duration="0:0:0.28" Easing="{StaticResource ModalEaseOut}" />
+          <TransformOperationsTransition Property="RenderTransform" Delay="0:0:0.12" Duration="0:0:0.42" Easing="{StaticResource ModalEaseOut}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="StackPanel.words.hidden">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="RenderTransform" Value="translateY(6px)" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" Easing="{StaticResource ModalEaseOut}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Window.reduce-motion StackPanel.words">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Delay="0:0:0.12" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Window.reduce-motion StackPanel.words.hidden">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+
+    <!-- The close button stops taking clicks the moment the switch is pressed (bound below) and fades out over 0.3 s -->
+    <Style Selector="Button.close">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.3" Easing="{StaticResource ModalEaseOut}" />
+          <BrushTransition Property="Background" Duration="0:0:0.08" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.08" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.08" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.close.gone">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+
+    <!--
+      The Sandboxing row is one big button: the title, the switch, the padding around them and a strip above the card
+      all flip it. It stays put when pressed and keeps the ordinary pointer: the switch in it is what moves.
+    -->
+    <Style Selector="Button.switch-row ui|SquircleBorder.card">
+      <Setter Property="Background" Value="{DynamicResource ModalSubtleFillBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.switch-row:pointerover ui|SquircleBorder.card">
+      <Setter Property="Background" Value="{DynamicResource ModalSubtleFillHoverBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <!--
+    The parts that go away fold shut instead of vanishing: when the switch is turned on Cancel folds away, and when the
+    words change the longer question folds down to the answer's height. The card shrinks with them and, being centred,
+    settles back into the middle of the window. Turned back off, all of it unfolds again.
+  -->
+  <Panel>
+    <StackPanel Margin="32,32,32,28">
+      <controls:SandboxScene x:Name="Scene" Height="168" CanPress="{Binding !IsSealing}" />
+
+      <Panel Margin="0,24,0,0">
+        <controls:Fold IsOpen="{Binding !IsSealed}">
+          <!-- The fold sets its child's own opacity as it opens and closes: the question's fade sits a level in -->
+          <Panel>
+            <StackPanel Classes="words" Classes.hidden="{Binding IsSealed}" Spacing="8">
+              <TextBlock Text="Turn on the sandbox?" Classes="h2 wrap" />
+              <TextBlock Text="The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings."
+                         Classes="secondary wrap" FontSize="13" LineHeight="19" />
+            </StackPanel>
+          </Panel>
+        </controls:Fold>
+        <StackPanel Classes="words" Classes.hidden="{Binding !IsSealed}" Spacing="8" VerticalAlignment="Top">
+          <TextBlock Text="The sandbox is on" Classes="h2 wrap" />
+          <TextBlock Text="Minecraft now starts in the sandbox, so mods can change only their own instance."
+                     Classes="secondary wrap" FontSize="13" LineHeight="19" />
+        </StackPanel>
+      </Panel>
+
+      <!-- Padding on top of the card widens the hit area above it without moving the card itself -->
+      <Button x:Name="SwitchRow" Theme="{StaticResource ModalCardButton}" Classes="switch-row" Cursor="Arrow"
+              Margin="0,12,0,0" Padding="0,12,0,0" Command="{Binding ToggleCommand}">
+        <ui:SquircleBorder Classes="card" CornerRadius="12" Padding="18,0,14,0" MinHeight="56">
+          <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <TextBlock Text="Sandboxing" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+            <!-- The switch's own drawing, following the whole row's hover and press so it animates like every other switch -->
+            <ui:SwitchGlyph Grid.Column="1" Width="50" Height="32" Margin="-4" IsHitTestVisible="False" VerticalAlignment="Center"
+                            IsOn="{Binding IsSealing}"
+                            IsHovered="{Binding IsPointerOver, ElementName=SwitchRow}"
+                            IsPressed="{Binding IsPressed, ElementName=SwitchRow}"
+                            TrackOffBrush="{DynamicResource ModalSwitchTrackBrush}"
+                            TrackOffHoverBrush="{DynamicResource ModalSwitchTrackHoverBrush}"
+                            TrackOnBrush="{DynamicResource ModalAccentBrush}"
+                            TrackOnHoverBrush="{DynamicResource ModalAccentHoverBrush}"
+                            KnobBrush="{DynamicResource ModalSwitchKnobBrush}"
+                            TickBrush="{DynamicResource ModalSwitchTickBrush}" />
+          </Grid>
+        </ui:SquircleBorder>
+      </Button>
+
+      <controls:Fold IsOpen="{Binding !IsSealing}">
+        <Button Classes="quiet large" Margin="0,12,0,0" MinHeight="48" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" Content="Cancel" Command="{Binding CancelCommand}" />
+      </controls:Fold>
+    </StackPanel>
+
+    <Button Classes="ghost icon close" Classes.gone="{Binding IsSealing}" IsHitTestVisible="{Binding !IsSealing}"
+            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0" ZIndex="1"
+            Command="{Binding CancelCommand}">
+      <ui:LucideIcon Kind="X" />
+    </Button>
+  </Panel>
+</UserControl>
