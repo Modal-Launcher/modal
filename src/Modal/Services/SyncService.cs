@@ -48,6 +48,29 @@ public sealed class SyncService(AppServices services)
         return targets;
     }
 
+    /// <summary>
+    /// Why <paramref name="instance"/> can't start in the sandbox while it shares folders (worlds, packs) with others, or
+    /// null when it can. Its game may change what they share, so they must all be sandboxed (an unsandboxed one would
+    /// load what a sandboxed mod left there), and none may be running (its game could swap the shared folder for a link
+    /// just as this one's sandbox opens it up).
+    /// </summary>
+    public string? SandboxSharingProblem(Instance instance, Func<Instance, bool> isRunning)
+    {
+        if (!Targets().Keys.Any(InstanceSync.IsFolder)) return null;
+        foreach (var other in services.InstanceStore.All.Select(v => v.Model))
+        {
+            if (other.Id == instance.Id) continue;
+            if (isRunning(other))
+                return $"{other.Config.Name} is running and shares folders with this instance (Settings › Sync). Close it first: while both run, the sandbox can't keep what they share safe.";
+            if (!services.LaunchDefaultsFor(other).Sandbox)
+                return $"This instance shares folders with {other.Config.Name} (Settings › Sync), which runs without the sandbox, so it can't start sandboxed: a mod could leave something there for that instance to load. Turn the sandbox on for it, or stop sharing folders in Settings › Sync.";
+        }
+        return null;
+    }
+
+    /// <summary>The folders <paramref name="instance"/> shares, which its game may change in the sandbox.</summary>
+    public IReadOnlyList<string> SandboxSharedFolders(Instance instance) => InstanceSync.SharedFolders(instance, Targets(), ModalRoots);
+
     /// <summary>Just before <paramref name="vm"/> starts (off the UI thread). Lines for its log.</summary>
     public async Task<List<string>> PrepareAsync(InstanceViewModel vm)
     {

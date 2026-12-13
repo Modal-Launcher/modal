@@ -212,6 +212,42 @@ internal static class SecuritySmoke
         File.WriteAllBytes(big, new byte[2048]);
         Check(Throws<InvalidDataException>(() => Modal.Core.Util.SafeFiles.ReadAllBytes(game, big, 1024)), "a game file larger than allowed is refused as it's read");
         Check(Modal.Core.Util.SafeFiles.ReadAllBytes(game, big, 4096)?.Length == 2048, "...and read whole when it fits");
+
+        // Sync only shares a source's real folder: not one its game turned into a link (into another instance's own
+        // folder, say), however many links deep.
+        var roots = new[] { Path.Combine(temp, "instances"), Path.Combine(temp, "shared") };
+        var realSaves = Path.Combine(temp, "instances", "src", "minecraft", "saves");
+        Directory.CreateDirectory(realSaves);
+        Check(Modal.Core.Instances.InstanceSync.TrustedSharedFolder(realSaves, roots) is not null, "Sync shares a source's real folder");
+        var victim = Path.Combine(temp, "instances", "victim");
+        Directory.CreateDirectory(victim);
+        var linkedSaves = Path.Combine(temp, "instances", "evil", "minecraft", "saves");
+        Directory.CreateDirectory(Path.GetDirectoryName(linkedSaves)!);
+        if (TryJunction(linkedSaves, victim))
+        {
+            Check(Modal.Core.Instances.InstanceSync.TrustedSharedFolder(linkedSaves, roots) is null,
+                "...but not a source folder its game linked into another instance's own folder");
+            Directory.Delete(linkedSaves);
+        }
+
+        // A version-switch record can't move anything over instance.json (one a game got into the instance folder).
+        var forged = new Modal.Core.Instances.Instance(Path.Combine(temp, "instances", "forged"), new Modal.Core.Instances.InstanceConfig { Name = "Forged", Sandbox = true });
+        Directory.CreateDirectory(forged.GameDirectory);
+        File.WriteAllText(forged.ConfigPath, "{\"Name\":\"Forged\",\"Sandbox\":true}");
+        File.WriteAllText(Path.Combine(forged.Directory, "payload.json"), "{\"Name\":\"Forged\",\"Sandbox\":false}");
+        File.WriteAllText(Path.Combine(forged.Directory, "version-switch.json"),
+            "{\"Kept\":\"other\",\"Moves\":[[\"instance.json\",\"payload.json\"]]}");
+        Modal.Core.Instances.InstanceVersions.Repair(forged);
+        Check(File.ReadAllText(forged.ConfigPath).Contains("\"Sandbox\":true"), "a forged version-switch record doesn't replace instance.json");
+
+        // The helper declining (91) never offers turning the sandbox off; its "can't run here" (87) does, for this
+        // instance only.
+        var refused = Modal.Core.Crashes.CrashAnalyzer.Analyze(new Modal.Core.Crashes.CrashInput
+        {
+            Instance = instance, Text = "", ExitCode = 91, SandboxError = "abstract sockets a game could reach",
+        });
+        Check(refused?.Id == "sandbox-refused" && refused.Fix.Kind == Modal.Core.Crashes.CrashFixKind.None, "the sandbox declining doesn't offer turning it off");
+        Check(real?.Fix.ButtonText.Contains("this instance") == true, "turning the sandbox off is offered for the failing instance only");
     }
 
     private static bool TryJunction(string link, string target)

@@ -211,6 +211,8 @@ mod tests {
             extra_environment: BTreeMap::new(),
             allow_network: false,
             allow_local_network: false,
+            abstract_socket_wrapper: None,
+            optional_paths: Vec::new(),
             is_jvm: false,
             die_with_parent: false,
             stdin: SandboxStdio::Pipe,

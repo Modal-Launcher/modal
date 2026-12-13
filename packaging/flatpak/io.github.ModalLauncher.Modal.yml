@@ -7,8 +7,10 @@ sdk: org.freedesktop.Sdk
 command: modal
 finish-args:
   - --share=ipc
+  # X11 only, no Wayland socket: Modal draws through X11 anyway, and the game sandbox passes Modal's display access on
+  # to the game (Flatpak's sandbox-flag share-display), where some compositors let any Wayland client capture the
+  # screen and type into other windows.
   - --socket=x11
-  - --socket=wayland
   - --device=dri
   - --share=network
   - --socket=pulseaudio

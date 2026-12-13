@@ -139,6 +139,50 @@ internal static class SyncSmoke
         Check(File.Exists(Path.Combine(copySaves, "Made in Third", "level.dat")), "a world made in one shows up in the other");
         InstanceSync.Prepare(c, new Dictionary<SyncItem, SyncTarget>(), roots);
         Check(!InstanceSync.IsLink(Path.Combine(c.GameDirectory, "saves")) && Directory.GetDirectories(pool).Length == 6, "leaving the pool keeps its worlds there");
+
+        // A source whose folder its game swapped for a link out of Modal (a mod pointing it at the player's home):
+        // nobody gets linked there, nothing moves into it, and the sandbox isn't handed it.
+        Console.WriteLine("a source folder that's a link out of Modal:");
+        var d = manager.Create("Linked source", "1.21.1", Core.Loaders.LoaderType.Fabric, "0.16.0", null);
+        var e = manager.Create("Victim", "1.21.1", Core.Loaders.LoaderType.Fabric, "0.16.0", null);
+        var outside = Path.Combine(temp, "outside-home");
+        Write(Path.Combine(outside, "precious.txt"), "x");
+        Write(Path.Combine(e.GameDirectory, "resourcepacks", "Mine.zip"), "mine");
+        Directory.CreateDirectory(d.GameDirectory);
+        MakeLink(Path.Combine(d.GameDirectory, "resourcepacks"), outside);
+        var packsOnly = From(d, new[] { SyncItem.ResourcePacks });
+        var lines = InstanceSync.Prepare(e, packsOnly, roots);
+        foreach (var line in lines) Console.WriteLine("    " + line);
+        var ePacks = Path.Combine(e.GameDirectory, "resourcepacks");
+        Check(!InstanceSync.IsLink(ePacks) && File.Exists(Path.Combine(ePacks, "Mine.zip")), "the other instance isn't linked there, and keeps its packs");
+        Check(Directory.GetFiles(outside).Select(Path.GetFileName).SequenceEqual(new[] { "precious.txt" }), "nothing was moved into the outside folder");
+        Check(lines.Any(l => l.StartsWith("Couldn't sync")), "the log says it couldn't sync");
+        Check(InstanceSync.SharedFolders(e, packsOnly, roots).Count == 0, "the sandbox isn't handed the linked folder");
+
+        // What the sandbox is handed when sharing is sound: the source's real folder, or the pool.
+        Directory.CreateDirectory(Path.Combine(d.GameDirectory, "saves"));
+        var shared = InstanceSync.SharedFolders(e, From(d, new[] { SyncItem.Worlds }), roots);
+        Check(shared.Count == 1 && shared[0] == Path.GetFullPath(Path.Combine(d.GameDirectory, "saves")), "the source's real saves folder is handed to the sandbox");
+        var pooled = InstanceSync.SharedFolders(e, new Dictionary<SyncItem, SyncTarget> { [SyncItem.Worlds] = new(null, pool) }, roots);
+        Check(pooled.Count == 1 && pooled[0] == Path.GetFullPath(pool), "a pool is handed to the sandbox");
+        Check(InstanceSync.SharedFolders(d, From(d, new[] { SyncItem.Worlds }), roots).Count == 0, "a source's own folder isn't listed (it's its instance folder)");
+    }
+
+    /// <summary>A folder link made the way a game could (a junction on Windows, a symbolic link elsewhere).</summary>
+    private static void MakeLink(string path, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(path, target);
+            return;
+        }
+        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{path}\" \"{target}\"")
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
+        };
+        using var process = System.Diagnostics.Process.Start(psi)!;
+        process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
     }
 
     private static Dictionary<SyncItem, SyncTarget> From(Instance source, IEnumerable<SyncItem> items) =>

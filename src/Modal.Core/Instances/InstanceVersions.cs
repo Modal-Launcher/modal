@@ -249,6 +249,15 @@ public static class InstanceVersions
         }
     }
 
+    /// <summary>
+    /// Where a version switch moves things: inside the game folder, inside a version's own folder, or one of the
+    /// instance's lists (mods.json, …) at the top of the instance folder.
+    /// </summary>
+    private static bool IsSwitchPlace(Instance instance, string path) =>
+        IsInside(path, instance.GameDirectory)
+        || IsInside(path, Path.Combine(instance.Directory, "versions"))
+        || Lists.Any(list => string.Equals(path, Path.GetFullPath(Path.Combine(instance.Directory, list)), StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Takes back the moves written down, newest first. Returns whether all of them went back.</summary>
     private static bool Undo(Instance instance, Journal journal)
     {
@@ -257,7 +266,9 @@ public static class InstanceVersions
         {
             var from = Path.GetFullPath(Path.Combine(instance.Directory, journal.Moves[i][0]));
             var to = Path.GetFullPath(Path.Combine(instance.Directory, journal.Moves[i][1]));
-            if (!IsInside(from, instance.Directory) || !IsInside(to, instance.Directory)) continue;
+            // Only the places a switch moves things between: anything else in a record wasn't written by Modal (a file a
+            // game got into the instance folder could otherwise be moved over instance.json, say).
+            if (!IsSwitchPlace(instance, from) || !IsSwitchPlace(instance, to)) continue;
             if (!Exists(to) || Exists(from)) continue; // never made (or already back)
             if (!TryMove(to, from)) left.Insert(0, journal.Moves[i]);
         }

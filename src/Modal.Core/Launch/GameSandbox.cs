@@ -15,7 +15,10 @@ namespace Modal.Core.Launch;
 /// stand-in for the account's access token, so a mod can't steal the login, and the sandbox's service only signs the
 /// game's own requests with the real one (joining servers, chat keys), never account changes. Each instance has its own
 /// home folder, only one sandboxed game runs at a time, and on Windows the local network is out of reach unless the
-/// player allows it. Mods that read files outside the instance may not work.
+/// player allows it, and it can't log the player off or change system settings. On Linux it can't reach the host's
+/// abstract sockets (the session bus among them) where the kernel has Landlock's scoping (6.12), and doesn't start
+/// where the session bus is one and the kernel can't. Folders an instance shares through Settings › Sync are its game's
+/// to change too. Mods that read files outside the instance may not work.
 /// </remarks>
 public static class GameSandbox
 {
@@ -32,6 +35,18 @@ public static class GameSandbox
 
     /// <summary>The helper's exit code when this launch's files couldn't be prepared (tagged as above).</summary>
     public const int LaunchFilesFailedExitCode = 89;
+
+    /// <summary>
+    /// The helper's exit code when it declined to start the game because of something on this computer the game could
+    /// reach, or could have set up itself (tagged as above). Turning the sandbox off isn't offered for it.
+    /// </summary>
+    public const int SandboxRefusedExitCode = 91;
+
+    /// <summary>
+    /// The helper's exit code when access an earlier sandboxed game was given couldn't be taken back (Windows, where
+    /// every game shares the sandbox), so this one didn't start (tagged as above).
+    /// </summary>
+    public const int AccessNotRevokedExitCode = 90;
 
     public const string ErrorPrefix = "[Modal sandbox";
 
@@ -191,6 +206,9 @@ public static class GameSandbox
         public string? LoggingConfig { get; init; }
         public string? LoggingArgument { get; init; }
         public required List<string> ReadOnly { get; init; }
+
+        /// <summary>More folders the game may change: the ones the instance shares with others (Settings › Sync).</summary>
+        public List<string> ReadWrite { get; init; } = new();
         public required List<string> JvmArgs { get; init; }
         public required string MainClass { get; init; }
         public required List<string> GameArgs { get; init; }

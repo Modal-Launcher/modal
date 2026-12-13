@@ -41,9 +41,11 @@ public static class CrashFixer
                 return "Custom Java arguments are off for this instance.";
 
             case CrashFixKind.TurnOffSandbox:
-                services.Settings.Current.SandboxGames = false;
-                services.Settings.Save();
-                return "The sandbox is off; the game starts without it.";
+                // This instance only: a failure in one instance (which another instance's mod might have caused) never
+                // takes the sandbox away from the others.
+                config.Sandbox = false;
+                Save();
+                return "The sandbox is off for this instance; its game starts without it.";
 
             case CrashFixKind.ResetSandboxHome:
                 return Core.Launch.GameSandbox.DeleteHome(services.Paths, instance)

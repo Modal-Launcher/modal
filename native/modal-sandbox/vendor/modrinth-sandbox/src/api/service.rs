@@ -178,7 +178,13 @@ pub struct SandboxApiService {
 struct ServiceChildState {
     handle: Option<SandboxHandle>,
     disallow_request_access: Arc<AtomicBool>,
+    /// Modal: request-access calls refused so far (see `MAX_REFUSED_ACCESS_REQUESTS`).
+    refused_access_requests: Arc<AtomicU32>,
 }
+
+/// Modal: after this many refused request-access calls the game gets no more. Every refusal tells it something
+/// about a file it can't see (that it exists, that it isn't a pack), and a player drops a handful of files at most.
+const MAX_REFUSED_ACCESS_REQUESTS: u32 = 8;
 
 #[derive(Default)]
 struct SandboxApiServiceInner {
@@ -187,6 +193,8 @@ struct SandboxApiServiceInner {
     children_by_secret: HashMap<Arc<str>, ServiceChildState>,
     dummy_access_tokens: HashMap<Arc<str>, Uuid>,
     running_server: bool,
+    /// Modal: the listener `with_listener` was given, until the server takes it.
+    bound_listener: Option<std::net::TcpListener>,
 }
 
 impl SandboxApiService {
@@ -199,6 +207,19 @@ impl SandboxApiService {
             .build()
             .expect("client configuration should be valid");
         Self::new_with_client(port, launcher_api, http_client)
+    }
+
+    /// Modal: a service on a listener that's already bound, so its port can't be taken between choosing it and
+    /// listening on it (whatever took it would get the game's requests, with its secret and stand-in token).
+    pub fn with_listener(
+        listener: std::net::TcpListener,
+        launcher_api: Arc<dyn SandboxApiLauncher>,
+    ) -> std::io::Result<Self> {
+        let port = listener.local_addr()?.port();
+        listener.set_nonblocking(true)?;
+        let service = Self::new(port, launcher_api);
+        service.inner.lock().bound_listener = Some(listener);
+        Ok(service)
     }
 
     pub fn new_with_client(
@@ -283,7 +304,11 @@ impl SandboxApiService {
         let socket_addr =
             SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)), self.port);
         info!("starting sandboxapi service on {}", socket_addr);
-        let listener = tokio::net::TcpListener::bind(socket_addr).await?;
+        let bound = self.inner.lock().bound_listener.take();
+        let listener = match bound {
+            Some(listener) => tokio::net::TcpListener::from_std(listener)?,
+            None => tokio::net::TcpListener::bind(socket_addr).await?,
+        };
 
         loop {
             let notify = self.notify.clone().notified_owned();
@@ -754,6 +779,11 @@ impl SandboxApiService {
         // account, changing skins or capes, running someone's Realm) is refused.
         let method = request.method.unwrap_or("GET");
         let discovered_join = self.inner.lock().discovered_endpoints.custom_session_join.clone();
+        // Modal: only the methods Minecraft uses, spelled exactly (`get` isn't GET to every server).
+        let Some(checked_method) = proxied_method(method) else {
+            RequestStatus::MethodNotAllowed.write(stream).await;
+            return;
+        };
         if !game_may_send(method, &to, discovered_join.as_ref()) {
             tracing::warn!("refused {method} {to}: the game doesn't make this request");
             RequestStatus::Forbidden.write(stream).await;
@@ -768,12 +798,7 @@ impl SandboxApiService {
             }
         };
 
-        let method = request
-            .method
-            .and_then(|method| {
-                reqwest::Method::from_bytes(method.as_bytes()).ok()
-            })
-            .unwrap_or(reqwest::Method::GET);
+        let method = checked_method;
 
         let response = self
             .http_client
@@ -1035,10 +1060,30 @@ impl SandboxApiService {
             return RequestStatus::BadRequest;
         };
 
+        // Modal: a link opens outside the sandbox, so the game gets one a second (no flood of browser tabs or
+        // programs), never with a user name or password in it (`https://minecraft.net@example.com` goes to
+        // example.com), and the other programs' links only in the exact forms Minecraft and its mods use.
+        if !url.username().is_empty() || url.password().is_some() {
+            return RequestStatus::Forbidden;
+        }
+        if !OpenTurn::take() {
+            return RequestStatus::Forbidden;
+        }
+
         if matches!(url.scheme(), "http" | "https" | "steam" | "signalrgb") {
+            if matches!(url.scheme(), "steam" | "signalrgb")
+                && (url.port().is_some() || url.fragment().is_some())
+            {
+                return RequestStatus::Forbidden;
+            }
             if url.scheme() == "steam" {
                 let allowed = match url.host_str() {
-                    Some("forceinputappid") => true,
+                    Some("forceinputappid") => {
+                        url.query().is_none()
+                            && url.path().strip_prefix('/').is_some_and(|id| {
+                                !id.is_empty() && id.len() <= 10 && id.bytes().all(|b| b.is_ascii_digit())
+                            })
+                    }
                     Some("open" | "close") => url.path() == "/keyboard",
                     _ => false,
                 };
@@ -1048,7 +1093,9 @@ impl SandboxApiService {
             }
             if url.scheme() == "signalrgb"
                 && !(url.host_str() == Some("effect")
-                    && url.path().starts_with("/apply/"))
+                    && url.path().strip_prefix("/apply/").is_some_and(|name| {
+                        !name.is_empty() && !name.contains(['/', '\\', '%']) && !name.contains("..")
+                    }))
             {
                 return RequestStatus::Forbidden;
             }
@@ -1074,6 +1121,11 @@ impl SandboxApiService {
                 return RequestStatus::OK;
             }
             if let Ok(path) = path.canonicalize() {
+                // Modal: and again where the links lead: a link the game made can point anywhere.
+                if sandbox_handle.is_path_risky_or_blocked(&path) {
+                    warn!(path = %path.display(), "refusing to open risky or blocked path");
+                    return RequestStatus::OK;
+                }
                 if path.is_dir() {
                     tokio::task::spawn(super::desktop::open_dir(path));
                 } else {
@@ -1133,6 +1185,16 @@ impl SandboxApiService {
         if child_state.disallow_request_access.load(Ordering::SeqCst) {
             return Err(RequestStatus::Unauthorized);
         }
+        // Modal: a refusal from here on counts towards the game's limit.
+        let refuse = || {
+            if child_state.refused_access_requests.fetch_add(1, Ordering::SeqCst) + 1 >= MAX_REFUSED_ACCESS_REQUESTS {
+                child_state.disallow_request_access.store(true, Ordering::SeqCst);
+            }
+            RequestStatus::Unauthorized
+        };
+        if !path.is_absolute() {
+            return Err(refuse());
+        }
 
         info!(
             path = %path.display(),
@@ -1143,7 +1205,7 @@ impl SandboxApiService {
             warn!(
                 "rejecting request-access since the path is risky or blocked"
             );
-            return Err(RequestStatus::Unauthorized);
+            return Err(refuse());
         }
 
         if !path.exists() {
@@ -1164,12 +1226,23 @@ impl SandboxApiService {
             return Err(RequestStatus::Unauthorized);
         }
 
+        // Modal: what's checked and handed over is the file itself, not a link to it (which the game could point
+        // somewhere else once the check is done), and it's checked again where it really is.
+        let Ok(real) = path.canonicalize() else {
+            return Err(refuse());
+        };
+        if !real.is_file() || sandbox_handle.is_path_risky_or_blocked(&real) {
+            warn!("rejecting request-access since the path isn't a plain file, or leads somewhere blocked");
+            return Err(refuse());
+        }
+        let path = real.as_path();
+
         // We only allow certain zip file formats (resourcepacks, mods, shaders, etc.)
         let Ok(archive) =
             async_zip::tokio::read::fs::ZipFileReader::new(path).await
         else {
             warn!("rejecting request-access since the path is not a zip");
-            return Err(RequestStatus::Unauthorized);
+            return Err(refuse());
         };
 
         let mut allow = false;
@@ -1206,7 +1279,7 @@ impl SandboxApiService {
             warn!(
                 "rejecting request-access since the path is not an allowed zip format"
             );
-            return Err(RequestStatus::Unauthorized);
+            return Err(refuse());
         }
 
         info!(
@@ -1263,7 +1336,7 @@ impl SandboxApiService {
                 // Modal: the dialog is the sandbox's own (what's picked is handed to the game), so it says the
                 // game is asking, and the game can't word its button.
                 "title" => {
-                    let title: String = value.chars().filter(|c| !c.is_control()).take(80).collect();
+                    let title: String = value.chars().filter(|c| !is_hidden_char(*c)).take(80).collect();
                     open_args.title = Some(format!("Minecraft (sandboxed) asks: {title}"));
                 }
                 "accept_label" => {}
@@ -1285,9 +1358,26 @@ impl SandboxApiService {
                 "filter" => {
                     let (extension, friendly) =
                         value.split_once(',').unwrap_or((&*value, &*value));
+                    // Modal: an extension is letters and digits (no `png:stream`, `*`, or a path), and its label
+                    // always shows it, so a filter can't call `.lnk` files "Screenshots".
+                    let extension = extension.trim().trim_start_matches('.');
+                    if extension.is_empty()
+                        || extension.len() > 16
+                        || !extension.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                    {
+                        continue;
+                    }
+                    let friendly: String =
+                        friendly.chars().filter(|c| !is_hidden_char(*c)).take(40).collect();
+                    let friendly = friendly.trim();
+                    let user_friendly_name = if friendly.is_empty() || friendly == extension {
+                        format!("*.{extension}")
+                    } else {
+                        format!("{friendly} (*.{extension})")
+                    };
                     open_args.filters.push(OpenFileDialogFilter {
-                        user_friendly_name: friendly.to_string(),
-                        extension: extension.to_string(),
+                        user_friendly_name,
+                        extension: extension.to_owned(),
                     });
                 }
                 "default_location" => {
@@ -1300,6 +1390,8 @@ impl SandboxApiService {
                     } else {
                         open_args.default_location = Some(path.to_path_buf());
                     }
+                    // Modal: the game picks the folder, not a file to overwrite: a suggested name that's hidden
+                    // (`.bashrc`), runnable, or already there is left out (see below, once `save` is known).
                 }
                 _ => {
                     warn!("unrecognized option for open-file-dialog: {key}");
@@ -1312,11 +1404,31 @@ impl SandboxApiService {
         } else {
             PathPermission::ReadOnly
         };
+        if open_args.save
+            && let Some(location) = open_args.default_location.take()
+        {
+            let named = location.file_name().map(|name| name.to_string_lossy().into_owned());
+            let keep_name = named.as_deref().is_some_and(|name| {
+                !name.starts_with('.')
+                    && !crate::path_access::has_executable_extension(Path::new(name))
+                    && std::fs::symlink_metadata(&location).is_err()
+            });
+            open_args.default_location = if keep_name || location.is_dir() {
+                Some(location)
+            } else {
+                location.parent().map(|parent| {
+                    let mut folder = parent.as_os_str().to_owned();
+                    folder.push(std::path::MAIN_SEPARATOR_STR);
+                    PathBuf::from(folder)
+                })
+            };
+        }
 
         if open_args.title.is_none() {
             open_args.title = Some("Minecraft (sandboxed) asks for a file".to_owned());
         }
         // Modal: one dialog at a time, and not right after the last one, so the game can't keep putting them up.
+        let picks_to_write = open_args.save || open_args.directory;
         let _dialog = match FileDialogTurn::take() {
             Some(turn) => turn,
             None => return Err(RequestStatus::Forbidden),
@@ -1331,6 +1443,25 @@ impl SandboxApiService {
         };
 
         for path in &mut paths {
+            // Modal: nothing the dialog hands back that the game couldn't have asked for (a network share, a
+            // device name, an alternate data stream, a blocked file).
+            if sandbox_handle.is_location_risky_or_blocked(path) {
+                warn!(path = %path.display(), "not giving the game a risky or blocked path from its file dialog");
+                return Err(RequestStatus::Forbidden);
+            }
+            // Modal: picking a file to open lends it to the game to read; only a save dialog (or a picked folder,
+            // which the game may be meant to fill) is about writing.
+            if !picks_to_write {
+                match sandbox_handle.expose_path(path, PathPermission::ReadOnly) {
+                    Ok(ExposedPath::Direct) => {}
+                    Ok(ExposedPath::Proxied(proxied)) => *path = proxied,
+                    Err(err) => {
+                        error!("unable to expose path to sandbox: {err:#}");
+                        return Err(RequestStatus::InternalServerError);
+                    }
+                }
+                continue;
+            }
             let desired_permission = {
                 let path_copy = path.clone();
                 tokio::task::spawn_blocking(move || {
@@ -1494,6 +1625,29 @@ impl RequestStatus {
     }
 }
 
+/// Modal: characters that change how text around them looks without showing themselves (controls, bidirectional
+/// overrides, zero-width ones), which would let the game make a dialog's text read as something it isn't.
+fn is_hidden_char(c: char) -> bool {
+    c.is_control()
+        || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}' | '\u{061C}')
+}
+
+/// Modal: the game may open one link or file a second (see `handle_request_open_uri`).
+struct OpenTurn;
+
+static LAST_OPEN: parking_lot::Mutex<Option<Instant>> = parking_lot::Mutex::new(None);
+
+impl OpenTurn {
+    fn take() -> bool {
+        let mut last = LAST_OPEN.lock();
+        if last.is_some_and(|at| at.elapsed() < Duration::from_secs(1)) {
+            return false;
+        }
+        *last = Some(Instant::now());
+        true
+    }
+}
+
 /// Modal: holds the one file dialog the game may have open; when it's dropped, the next may open a second later.
 struct FileDialogTurn;
 
@@ -1525,11 +1679,14 @@ const FORWARDED_HEADERS: &[&str] = &["accept", "accept-language", "authorization
 /// does that), chat signing keys, reporting players, telemetry, the chat filter setting, looking up players and the
 /// player's own side of Realms (accepting or declining an invite, the terms, region pings, notifications).
 fn game_may_send(method: &str, to: &Url, discovered_join: Option<&Url>) -> bool {
-    if method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD") {
+    if proxied_method(method).is_none() {
+        return false;
+    }
+    if method == "GET" || method == "HEAD" {
         return true;
     }
-    let post = method.eq_ignore_ascii_case("POST");
-    let put = method.eq_ignore_ascii_case("PUT");
+    let post = method == "POST";
+    let put = method == "PUT";
     let path = to.path();
     // Encoded or odd characters could mean another path to a server that decodes them.
     if path.contains(['%', ';', '\\']) || path.contains("//") {
@@ -1569,6 +1726,18 @@ fn game_may_send(method: &str, to: &Url, discovered_join: Option<&Url>) -> bool 
                     || path == "/notifications/dismiss")
         }
         _ => false,
+    }
+}
+
+/// Modal: the methods the service passes on, exactly as Minecraft spells them. Methods are case-sensitive, and a
+/// server that reads `get` as GET (or something else entirely) shouldn't decide what a signed request does.
+fn proxied_method(method: &str) -> Option<reqwest::Method> {
+    match method {
+        "GET" => Some(reqwest::Method::GET),
+        "HEAD" => Some(reqwest::Method::HEAD),
+        "POST" => Some(reqwest::Method::POST),
+        "PUT" => Some(reqwest::Method::PUT),
+        _ => None,
     }
 }
 
@@ -1641,5 +1810,10 @@ mod modal_tests {
         let join = Url::parse("https://join.example.net/v2/join").unwrap();
         assert!(game_may_send("POST", &Url::parse("https://join.example.net/v2/join").unwrap(), Some(&join)));
         assert!(!game_may_send("POST", &Url::parse("https://join.example.net/v2/other").unwrap(), Some(&join)));
+        // Methods are exact: a lower-case or made-up one isn't the GET or POST it was checked as.
+        assert!(!may("get", "https://api.minecraftservices.com/minecraft/profile"));
+        assert!(!may("post", "https://sessionserver.mojang.com/session/minecraft/join"));
+        assert!(!may("PATCH", "https://api.minecraftservices.com/minecraft/profile"));
+        assert!(!may("GET ", "https://api.minecraftservices.com/minecraft/profile"));
     }
 }

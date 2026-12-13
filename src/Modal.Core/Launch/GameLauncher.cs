@@ -32,6 +32,9 @@ public sealed class LaunchDefaults
 
     /// <summary>Sandboxed games may reach the local network and accept connections (otherwise the internet and this computer).</summary>
     public bool SandboxLocalNetwork { get; init; }
+
+    /// <summary>Folders the instance shares with others (Settings › Sync), which its sandboxed game may change too.</summary>
+    public IReadOnlyList<string> SandboxSharedFolders { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>Everything needed to start the game, produced by <see cref="GameLauncher.PrepareAsync"/>.</summary>
@@ -428,8 +431,9 @@ public sealed class GameLauncher
         // sandbox's home instead. (On Linux the sandbox points them at its own /tmp.)
         var home = GameSandbox.HomeDirectory(_paths, game.Instance);
         GameSandbox.DeleteOldSharedHome(_paths);
+        // Made (and repaired, whatever the game left there) by the helper, as the game's TEMP: creating it here would
+        // fail on a file a mod put in its place, before the helper could put it right.
         var temp = Path.Combine(home, "tmp");
-        Directory.CreateDirectory(temp);
         string[] unpackTo = { "-Djna.tmpdir=", "-Dorg.lwjgl.system.SharedLibraryExtractPath=", "-Dio.netty.native.workdir=" };
         var jvm = new List<string>();
         for (var i = 0; i < mainClassAt; i++)
@@ -475,6 +479,7 @@ public sealed class GameLauncher
             LoggingConfig = logArgument is null ? null : game.LoggingConfigPath,
             LoggingArgument = logArgument,
             ReadOnly = readOnly,
+            ReadWrite = defaults.SandboxSharedFolders.ToList(),
             JvmArgs = jvm,
             MainClass = args[mainClassAt],
             GameArgs = gameArgs,

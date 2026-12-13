@@ -1018,7 +1018,17 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     partial void OnJvmArgumentsChanged(string? value) => ScheduleSave();
     partial void OnJavaPathChanged(string? value) => ScheduleSave();
     partial void OnUseCustomResolutionChanged(bool value) => ScheduleSave();
-    partial void OnSandboxInstanceChanged(bool value) => ScheduleSave();
+    partial void OnSandboxInstanceChanged(bool value)
+    {
+        if (!_loadingSettings) _sandboxChosen = true;
+        ScheduleSave();
+    }
+
+    /// <summary>
+    /// The player switched it here: from then on it's this instance's own choice, kept even when it matches Modal's
+    /// setting (an instance switched on stays sandboxed if Modal's setting is turned off later).
+    /// </summary>
+    private bool _sandboxChosen;
     partial void OnWindowWidthChanged(decimal? value) => ScheduleSave();
     partial void OnWindowHeightChanged(decimal? value) => ScheduleSave();
 
@@ -1082,7 +1092,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         c.JavaPath = string.IsNullOrWhiteSpace(JavaPath) ? null : JavaPath.Trim();
         c.WindowWidth = UseCustomResolution && WindowWidth is { } w ? (int)w : null;
         c.WindowHeight = UseCustomResolution && WindowHeight is { } h ? (int)h : null;
-        c.Sandbox = SandboxInstance == _services.Settings.Current.SandboxGames ? null : SandboxInstance;
+        if (_sandboxChosen) c.Sandbox = SandboxInstance;
         try
         {
             _services.Instances.Save(Instance.Model);
