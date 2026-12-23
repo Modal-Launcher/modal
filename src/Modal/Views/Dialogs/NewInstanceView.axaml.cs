@@ -1,92 +1,99 @@
 using Avalonia;
 using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media.Transformation;
+using Avalonia.Threading;
 using Modal.UI.Controls;
 
 namespace Modal.Views.Dialogs;
 
 public partial class NewInstanceView : UserControl
 {
-    /// <summary>Moving on screen: an ease-in-out, quick, since it follows a click.</summary>
-    private static readonly TimeSpan GlideTime = TimeSpan.FromMilliseconds(240);
+    /// <summary>Hover the (i) this long before its pop-up opens, so passing over it on the way elsewhere doesn't.</summary>
+    private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(250);
 
-    private readonly ListBox _loaders;
-    private readonly SquircleBorder _thumb;
-    private readonly TransitioningContentControl _about;
+    /// <summary>
+    /// Leaving the (i) or the pop-up closes it after this long: time to cross the gap between them, so the link in the
+    /// pop-up can be reached.
+    /// </summary>
+    private static readonly TimeSpan CloseDelay = TimeSpan.FromMilliseconds(300);
 
-    /// <summary>The last pick came from the keyboard (arrow keys): then the highlight is simply there, as keys want.</summary>
-    private bool _byKey;
+    private readonly Button _help;
+    private readonly Popup _helpPopup;
+    private readonly Control _helpCard;
+    private readonly DispatcherTimer _helpTimer = new();
 
-    /// <summary>Where the highlight was last put (its tile's place and size), so layout passes that move nothing leave it be.</summary>
-    private Rect? _placed;
+    /// <summary>What the timer does when it fires: opens the pop-up, or closes it.</summary>
+    private bool _helpTimerOpens;
 
     public NewInstanceView()
     {
         AvaloniaXamlLoader.Load(this);
-        _loaders = this.FindControl<ListBox>("LoaderList")!;
-        _thumb = this.FindControl<SquircleBorder>("LoaderThumb")!;
-        _about = this.FindControl<TransitioningContentControl>("LoaderAbout")!;
+        _help = this.FindControl<Button>("LoaderHelp")!;
+        _helpPopup = this.FindControl<Popup>("LoaderHelpPopup")!;
+        _helpCard = this.FindControl<Control>("LoaderHelpCard")!;
 
-        // A new pick glides the highlight over; anything else that moves the tiles (the first layout, a font change)
-        // puts it straight in place.
-        _loaders.AddHandler(KeyDownEvent, (_, _) => _byKey = true, RoutingStrategies.Tunnel);
-        _loaders.AddHandler(PointerPressedEvent, (_, _) => _byKey = false, RoutingStrategies.Tunnel);
-        _loaders.SelectionChanged += (_, _) => Place(glide: !_byKey);
-        _loaders.LayoutUpdated += (_, _) => Place(glide: false);
-    }
-
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        // Reduce motion: the line under the tiles just changes
-        _about.PageTransition = Motion.IsEnabled ? _about.PageTransition ?? new Controls.FadeSlideTransition { Duration = TimeSpan.FromMilliseconds(180), Offset = 4 } : null;
-        _placed = null;
-        Place(glide: false);
-    }
-
-    /// <summary>Puts the highlight under the picked tile, gliding there from where it was or simply appearing.</summary>
-    private void Place(bool glide)
-    {
-        if (_loaders.SelectedItem is not { } item || _loaders.ContainerFromItem(item) is not Control tile
-            || _thumb.Parent is not Visual layer || tile.TranslatePoint(default, layer) is not { } at
-            || tile.Bounds.Width <= 0)
+        _helpTimer.Tick += (_, _) =>
         {
-            _thumb.IsVisible = false;
-            _placed = null;
+            _helpTimer.Stop();
+            SetHelpOpen(_helpTimerOpens);
+        };
+
+        // Hover: the (i) opens it, and it stays while the pointer is on the (i) or on the pop-up itself
+        _help.PointerEntered += (_, _) => Schedule(open: true);
+        _help.PointerExited += (_, _) => Schedule(open: false);
+        _helpCard.PointerEntered += (_, _) => _helpTimer.Stop();
+        _helpCard.PointerExited += (_, _) => Schedule(open: false);
+
+        // Click, touch or the keyboard: it opens and closes it, and Escape closes it
+        _help.Click += (_, _) => SetHelpOpen(!_helpPopup.IsOpen);
+        _help.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Key.Escape || !_helpPopup.IsOpen) return;
+            SetHelpOpen(false);
+            e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+        _helpPopup.Closed += (_, _) => _help.Classes.Set("open", false);
+        // Following the link opens the browser; the pop-up has done its job
+        this.FindControl<Button>("LoaderDocsLink")!.Click += (_, _) => SetHelpOpen(false);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _helpTimer.Stop();
+        _helpPopup.IsOpen = false;
+    }
+
+    private void Schedule(bool open)
+    {
+        _helpTimer.Stop();
+        if (open == _helpPopup.IsOpen) return;
+        _helpTimerOpens = open;
+        _helpTimer.Interval = open ? OpenDelay : CloseDelay;
+        _helpTimer.Start();
+    }
+
+    /// <summary>Opens or closes the pop-up; it fades in (with Reduce motion on, it's simply there).</summary>
+    private void SetHelpOpen(bool open)
+    {
+        _helpTimer.Stop();
+        if (open == _helpPopup.IsOpen) return;
+        _help.Classes.Set("open", open);
+        if (!open)
+        {
+            _helpPopup.IsOpen = false;
             return;
         }
 
-        var target = new Rect(at, tile.Bounds.Size);
-        if (!glide && _placed == target) return;
-
-        var animate = glide && _placed is not null && Motion.IsEnabled;
-        _thumb.Transitions = animate
-            ? new Transitions
-            {
-                new TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = GlideTime, Easing = EaseInOut() },
-            }
-            : null;
-        _thumb.Width = target.Width;
-        _thumb.Height = target.Height;
-        _thumb.RenderTransform = Translate(target.X, target.Y);
-        _thumb.IsVisible = true;
-        _placed = target;
-    }
-
-    private static Easing EaseInOut() =>
-        Application.Current?.TryGetResource("ModalEaseInOut", null, out var found) == true && found is Easing easing
-            ? easing
-            : new SplineEasing(0.77, 0, 0.175, 1);
-
-    private static TransformOperations Translate(double x, double y)
-    {
-        var builder = new TransformOperations.Builder(1);
-        builder.AppendTranslate(x, y);
-        return builder.Build();
+        _helpCard.Transitions = null;
+        _helpCard.Opacity = Motion.IsEnabled ? 0 : 1;
+        _helpPopup.IsOpen = true;
+        if (!Motion.IsEnabled) return;
+        _helpCard.Transitions = new Transitions { new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(150) } };
+        Dispatcher.UIThread.Post(() => _helpCard.Opacity = 1, DispatcherPriority.Render);
     }
 }

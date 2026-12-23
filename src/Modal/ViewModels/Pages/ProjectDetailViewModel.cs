@@ -54,7 +54,15 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
 
     public ModResultViewModel Result { get; }
     public ModSearchHit Hit => Result.Hit;
-    private InstanceViewModel? Target => _target ?? _discover.SelectedTarget?.Instance;
+    private InstanceViewModel? Target => IsPlugin ? null : _target ?? _discover.SelectedTarget?.Instance;
+
+    /// <summary>A plugin goes into a server: the one picked on Discover's Plugins tab.</summary>
+    private ServerViewModel? ServerTarget => IsPlugin ? _discover.TargetServer : null;
+
+    private bool IsPlugin => Hit.Type == ContentType.Plugin;
+
+    /// <summary>What Install puts it into: the server's or instance's name.</summary>
+    private string? TargetName => ServerTarget?.Name ?? Target?.Name;
 
     // ------------------------------------------------------------ header
 
@@ -72,13 +80,14 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
             if (title.Length <= PanelTitleLength) return title;
             var space = title.LastIndexOf(' ', PanelTitleLength - 1);
             var cut = space >= PanelTitleLength * 2 / 3 ? space : PanelTitleLength - 1;
-            return title[..cut].TrimEnd(' ', '-', '–', ':', ',', '|') + "…";
+            return title[..cut].TrimEnd(' ', '-', '–', ':', ',', '|', '&', '+') + "…";
         }
     }
 
     /// <summary>The whole name, as a tooltip, when the panel cuts it.</summary>
     public string? PanelTitleTip => Title.Length > PanelTitleLength ? Title : null;
     public string Summary => Details?.Summary is { Length: > 0 } s ? s : Hit.Description;
+    public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
     public string? IconUrl => Details?.IconUrl ?? Hit.IconUrl;
     public bool HasNoIcon => IconUrl is null;
     public LucideIconKind PlaceholderIcon => DiscoverViewModel.IconFor(Hit.Type);
@@ -90,6 +99,7 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
     public string FollowersText => Details is { Followers: > 0 } d ? Formatting.Count(d.Followers) : "—";
     public string FollowersLabel => Hit.Source == ModSource.CurseForge ? "likes" : "followers";
     public bool HasFollowers => Details is { Followers: > 0 };
+    public bool HasUpdated => (Details?.Updated ?? Hit.Updated) is not null;
     public string UpdatedText => (Details?.Updated ?? Hit.Updated) is { } u ? Formatting.Age(u) : "—";
     public string? UpdatedTip => (Details?.Updated ?? Hit.Updated) is { } u ? Formatting.FullDate(u) : null;
 
@@ -112,12 +122,12 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
 
     /// <summary>Where Install puts it, under the button.</summary>
     public string? InstallHint => Result.IsModpack ? "Installs as a new instance"
-        : Target is { } t ? $"Installs to {t.Name}" : null;
+        : TargetName is { } name ? $"Installs to {name}" : null;
 
-    public LucideIconKind InstallHintIcon => Result.IsModpack ? LucideIconKind.PackagePlus : LucideIconKind.Layers;
+    public LucideIconKind InstallHintIcon => Result.IsModpack ? LucideIconKind.PackagePlus : IsPlugin ? LucideIconKind.Server : LucideIconKind.Layers;
 
     /// <summary>The line under Install shows only when it says where things go.</summary>
-    public bool HasInstallHint => Result.IsModpack || Target is not null;
+    public bool HasInstallHint => Result.IsModpack || TargetName is not null;
 
     public bool HasCategories => Categories.Count > 0;
 
@@ -147,15 +157,19 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
     public bool HasMoreCreators => Creators.Count > 1;
     public string MoreCreatorsText => HasMoreCreators ? $"and {Creators.Count - 1} more" : "";
 
-    /// <summary>Up to three overlapping faces (Modrinth has avatars; CurseForge's API doesn't).</summary>
-    public IReadOnlyList<ProjectMember> CreatorAvatars =>
-        IsModrinth ? Creators.Where(c => c.AvatarUrl is not null).Take(3).ToList() : new List<ProjectMember>();
+    public string? CreatorTip => Creators.FirstOrDefault()?.ProfileTip;
+
+    /// <summary>
+    /// The first three people's faces, in the same order as their names (Modrinth has avatars; CurseForge's API doesn't).
+    /// Someone without a picture keeps their place, with a person's icon, so a face is never next to the wrong name.
+    /// </summary>
+    public IReadOnlyList<ProjectMember> CreatorAvatars => IsModrinth ? Creators.Take(3).ToList() : new List<ProjectMember>();
     public bool HasCreatorAvatars => CreatorAvatars.Count > 0;
 
     private void NotifyCreators()
     {
         foreach (var name in new[] { nameof(Creators), nameof(HasCreators), nameof(CreatorName), nameof(HasMoreCreators),
-                     nameof(MoreCreatorsText), nameof(CreatorAvatars), nameof(HasCreatorAvatars) })
+                     nameof(MoreCreatorsText), nameof(CreatorTip), nameof(CreatorAvatars), nameof(HasCreatorAvatars) })
             OnPropertyChanged(name);
     }
 
@@ -185,8 +199,22 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
     public IReadOnlyList<LinkRow> Links => Details?.Links.Select(l => new LinkRow(LinkIcon(l.Label), l.Label, l.Url)).ToList()
                                            ?? new List<LinkRow>();
     public bool HasLinks => Links.Count > 0;
-    public IReadOnlyList<ProjectMember> Members => Details?.Members.Take(8).ToList() ?? new List<ProjectMember>();
+    // ---- the "Creators" group: everyone, main creator first; eight of them until the rest are asked for
+
+    private const int VisibleMembers = 8;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Members), nameof(HasHiddenMembers))]
+    private bool _showsAllMembers;
+
+    public IReadOnlyList<ProjectMember> Members => Details is not { Members.Count: > 0 } ? Array.Empty<ProjectMember>()
+        : ShowsAllMembers ? Creators : Creators.Take(VisibleMembers).ToList();
     public bool HasMembers => Members.Count > 0;
+    public bool HasHiddenMembers => HasMembers && Members.Count < Creators.Count;
+    public string ShowAllMembersText => $"Show all {Creators.Count}";
+
+    [RelayCommand]
+    private void ShowAllMembers() => ShowsAllMembers = true;
 
     /// <summary>The "Details" card in the side column.</summary>
     public IReadOnlyList<InfoRow> Info
@@ -212,8 +240,8 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(PanelTitle), nameof(PanelTitleTip), nameof(Summary), nameof(IconUrl), nameof(HasNoIcon),
         nameof(DownloadsText), nameof(FollowersText), nameof(HasFollowers), nameof(UpdatedText), nameof(UpdatedTip), nameof(Categories), nameof(HasCategories), nameof(BodyMarkdown), nameof(PanelBodyMarkdown), nameof(PanelBodyHtml),
-        nameof(BodyHtml), nameof(Gallery), nameof(HasGallery), nameof(Links), nameof(HasLinks), nameof(Members), nameof(HasMembers),
-        nameof(Info))]
+        nameof(BodyHtml), nameof(Gallery), nameof(HasGallery), nameof(Links), nameof(HasLinks), nameof(Members), nameof(HasMembers), nameof(HasHiddenMembers),
+        nameof(ShowAllMembersText), nameof(HasSummary), nameof(HasUpdated), nameof(Info))]
     private ProjectDetails? _details;
 
     [ObservableProperty]
@@ -443,7 +471,7 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
     public IReadOnlyList<int> SkeletonRows { get; } = Enumerable.Range(0, 5).ToList();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNoVersions))]
+    [NotifyPropertyChangedFor(nameof(HasNoVersions), nameof(CanFilterVersions))]
     private bool _isLoadingVersions;
 
     [ObservableProperty]
@@ -463,8 +491,8 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
     private List<VersionRowViewModel> _filtered = new();
 
     /// <summary>A modpack is its own instance, so there's no instance to be compatible with.</summary>
-    public bool HasTarget => Target is not null && !Result.IsModpack;
-    public string CompatibleLabel => Target is { } t ? $"Only versions for {t.Name}" : "";
+    public bool HasTarget => TargetName is not null && !Result.IsModpack;
+    public string CompatibleLabel => TargetName is { } name ? $"Only versions for {name}" : "";
     public string VersionsSummary => _allVersions.Count == 0 ? ""
         : _allVersions.Count == 1 ? "1 version"
         : _filtered.Count == _allVersions.Count ? $"{_allVersions.Count} versions"
@@ -473,6 +501,9 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
     public bool HasMoreVersions => _filtered.Count > Versions.Count;
 
     public bool HasNoVersions => _versionsRequested && !IsLoadingVersions && VersionsError is null && _filtered.Count == 0;
+
+    /// <summary>Known to have no versions at all: nothing to search or narrow.</summary>
+    public bool CanFilterVersions => !HasNoVersions || _allVersions.Count > 0;
 
     // Nothing shown: a project with no versions at all says so, rather than asking to clear filters there aren't.
     public string NoVersionsTitle => _allVersions.Count == 0 ? "No versions yet" : "No versions match";
@@ -505,7 +536,9 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
             var versions = await Pace.AtLeast(Task.Run(() => Provider.GetVersionsAsync(Hit.ProjectId)), Pace.Skeleton);
             var games = await order;
             var target = Target;
-            _allVersions = versions.Select(v => new VersionRowViewModel(this, v, target is null || Fits(v, target), games)).ToList();
+            var server = ServerTarget;
+            _allVersions = versions.Select(v => new VersionRowViewModel(this, v,
+                server is not null ? Fits(v, server) : target is null || Fits(v, target), games)).ToList();
             ApplyVersionFilter();
         }
         catch (Exception ex)
@@ -543,6 +576,14 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
         return v.Loaders.Any(l => names.Contains(l, StringComparer.OrdinalIgnoreCase));
     }
 
+    /// <summary>A plugin's version fits a server made for its Minecraft version, on software that runs it.</summary>
+    private static bool Fits(ProjectVersion v, ServerViewModel server)
+    {
+        if (v.GameVersions.Count > 0 && !v.GameVersions.Contains(server.Config.GameVersion)) return false;
+        var platforms = Core.Servers.ServerPlugins.Platforms(server.Software);
+        return v.Loaders.Count == 0 || v.Loaders.Any(l => platforms.Contains(l, StringComparer.OrdinalIgnoreCase));
+    }
+
     /// <summary>Rebuilds the list from the filters: instance, chips (any selected one per group), channels and search.</summary>
     private void ApplyVersionFilter()
     {
@@ -565,6 +606,7 @@ public sealed partial class ProjectDetailViewModel : PageViewModel
         OnPropertyChanged(nameof(HasMoreVersions));
 
         OnPropertyChanged(nameof(HasNoVersions));
+        OnPropertyChanged(nameof(CanFilterVersions));
         OnPropertyChanged(nameof(NoVersionsTitle));
         OnPropertyChanged(nameof(NoVersionsHint));
         OnPropertyChanged(nameof(HasActiveFilters));

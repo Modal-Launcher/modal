@@ -54,7 +54,7 @@ public static partial class SafePaths
         => version is { Length: > 0 and <= 96 } && Version().IsMatch(version) && !version.Contains("..")
            && !version.EndsWith('.') && !version.EndsWith(' ');
 
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+ -]*$")]
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._+ -]*\z")]
     private static partial Regex Version();
 
     /// <summary>Throws when <paramref name="version"/> isn't one <see cref="IsSafeVersion"/> accepts.</summary>

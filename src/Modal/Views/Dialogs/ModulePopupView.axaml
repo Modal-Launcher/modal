@@ -6,43 +6,57 @@
              xmlns:ui="using:Modal.UI.Controls"
              x:Class="Modal.Views.Dialogs.ModulePopupView"
              x:DataType="dialogs:ModulePopupViewModel"
-             Width="440">
+             Classes="dialog" Classes.small="{Binding !IsWide}" Classes.large="{Binding IsWide}">
 
   <!--
     A module's own pop-up: its name on top (so it's never taken for Modal's own), what it says, and its buttons. The X is
     Modal's: a module can't take it away.
   -->
   <Panel>
-    <Button Classes="ghost icon" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,16,0" ZIndex="1"
+    <Button Classes="ghost icon dialog-close over"
             Command="{Binding DismissCommand}" ToolTip.Tip="Close (Esc)">
       <ui:LucideIcon Kind="X" />
     </Button>
 
-    <StackPanel Margin="24,24,24,24" Spacing="16">
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,40,0">
+    <!-- Without buttons, what scrolls runs to the pop-up's edge -->
+    <DockPanel Classes="dialog-frame" Classes.open-bottom="{Binding !HasButtons}">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,40,0">
         <ui:SquircleBorder Width="22" Height="22" CornerRadius="7" Background="{Binding Module.Tint}">
           <ui:LucideIcon Kind="{Binding Module.Icon}" Size="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </ui:SquircleBorder>
         <TextBlock Text="{Binding From}" Classes="muted caption" VerticalAlignment="Center" />
         <comp:VerifiedBadge IsVisible="{Binding Module.IsVerified}" VerticalAlignment="Center" />
       </StackPanel>
-      <TextBlock Text="{Binding Title}" Classes="h2 wrap" Margin="0,0,24,0" />
-      <TextBlock Text="{Binding Text}" Classes="secondary wrap" IsVisible="{Binding HasText}" />
-      <ScrollViewer Classes="lines" MaxHeight="420" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Body, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <controls:ModuleUiView Node="{Binding Body}" Module="{Binding Module}" Surface="{Binding Surface}" />
-      </ScrollViewer>
-      <ItemsControl ItemsSource="{Binding Buttons}" HorizontalAlignment="Right" IsVisible="{Binding HasButtons}" Margin="0,4,0,0">
+      <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Buttons}" IsVisible="{Binding HasButtons}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" Spacing="8" />
+            <ui:DialogButtons />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="dialogs:ModulePopupButton">
-            <Button Classes.accent="{Binding IsPrimary}" Classes.ghost="{Binding !IsPrimary}" Content="{Binding Text}" Command="{Binding PressCommand}" />
+            <Button Classes.accent="{Binding IsPrimary}" Classes.quiet="{Binding !IsPrimary}" Content="{Binding Text}" IsEnabled="{Binding IsEnabled}" Command="{Binding PressCommand}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-    </StackPanel>
+      <ui:DialogBody IsOverButtons="{Binding HasButtons}">
+        <StackPanel Spacing="24">
+          <StackPanel Classes="dialog-head">
+            <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+            <TextBlock Text="{Binding Text}" Classes="dialog-text" IsVisible="{Binding HasText}" />
+          </StackPanel>
+          <controls:ModuleUiView Node="{Binding Body}" Module="{Binding Module}" Surface="{Binding Surface}"
+                                 IsVisible="{Binding Body, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <!-- A third button, from a module that asks for one: the row has two -->
+          <ItemsControl ItemsSource="{Binding More}" IsVisible="{Binding HasMore}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="dialogs:ModulePopupButton">
+                <Button Classes="quiet small" HorizontalAlignment="Left" Content="{Binding Text}" IsEnabled="{Binding IsEnabled}" Command="{Binding PressCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ui:DialogBody>
+    </DockPanel>
   </Panel>
 </UserControl>

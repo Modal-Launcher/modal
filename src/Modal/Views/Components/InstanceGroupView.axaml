@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modal.ViewModels"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:comp="using:Modal.Views.Components"
+             x:Class="Modal.Views.Components.InstanceGroupView"
+             x:DataType="pages:InstanceGroupViewModel"
+             IsVisible="{Binding IsShown}"
+             Classes.in-category="{Binding IsCategory}"
+             Classes.drop="{Binding IsDropTarget}">
+
+  <!--
+    A part of the Instances page in Lines: a category's header with its instances hanging from it on a thread (as
+    replies hang under a comment), or the instances filed in no category, as plain rows. The rows' stack opens and
+    closes, and makes room for an instance being dragged in (InstanceDrag, ThreadStack).
+  -->
+  <UserControl.Styles>
+    <Style Selector="ListBox.group-rows">
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <!-- A category's rows step in, past the thread, and so do their separators -->
+    <Style Selector=":is(UserControl).in-category ListBox.group-rows > ListBoxItem">
+      <Setter Property="Padding" Value="80,24,32,24" />
+    </Style>
+    <Style Selector=":is(UserControl).in-category ListBox.group-rows > ListBoxItem /template/ Border#PART_Divider">
+      <Setter Property="Margin" Value="80,0,32,0" />
+    </Style>
+    <Style Selector="ui|ThreadStack">
+      <Setter Property="ThreadBrush" Value="{DynamicResource ModalBorderStrongBrush}" />
+      <Setter Property="SlotBrush" Value="{DynamicResource ModalAccentSoftBrush}" />
+      <Setter Property="SlotBorderBrush" Value="{DynamicResource ModalAccentSoftHoverBrush}" />
+    </Style>
+    <!-- The thread comes down from the header's chevron, which sits where a row's icon does -->
+    <Style Selector=":is(UserControl).in-category ui|ThreadStack">
+      <Setter Property="SlotMargin" Value="64,8,16,8" />
+      <Setter Property="ThreadX" Value="52" />
+    </Style>
+    <Style Selector=":is(UserControl).drop ui|ThreadStack">
+      <Setter Property="ThreadBrush" Value="{DynamicResource ModalAccentBrush}" />
+    </Style>
+    <Style Selector="Path#HintElbow">
+      <Setter Property="Stroke" Value="{DynamicResource ModalBorderStrongBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- A category carried elsewhere gives up its place here, as a row does -->
+  <ui:GiveWay Name="Place">
+  <StackPanel>
+    <comp:InstanceCategoryHeader IsVisible="{Binding IsCategory}" />
+
+    <Panel>
+    <!-- The thread and the landing slot, drawn behind the rows -->
+    <ui:ThreadStackLayer Name="Thread" />
+    <ListBox Name="Rows" Classes="lines card-rows group-rows" ItemContainerTheme="{StaticResource LinesRowTheme}"
+             ItemsSource="{Binding Items}" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <ui:ThreadStack IsOpen="{Binding IsOpen}" ShowThread="{Binding IsCategory}" />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:InstanceViewModel">
+          <comp:InstanceRow />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    </Panel>
+
+    <!-- An empty category says how to fill it, on the thread's one elbow -->
+    <Panel Height="56" IsHitTestVisible="False">
+      <Panel.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="ShowEmptyHint" />
+          <Binding Path="IsOpen" />
+        </MultiBinding>
+      </Panel.IsVisible>
+      <Path Name="HintElbow" StrokeThickness="1.5" StrokeLineCap="Round" Data="M52,0 L52,18 Q52,28 62,28 L68,28" />
+      <TextBlock Text="Drag instances here to file them in this category." Classes="muted caption"
+                 Margin="80,0,32,0" VerticalAlignment="Center" />
+    </Panel>
+
+    <Border Height="{DynamicResource Lines.LineThickness}" Margin="32,0" Background="{DynamicResource Lines.LineBrush}"
+            IsVisible="{Binding HasLineBelow}" UseLayoutRounding="False" />
+  </StackPanel>
+  </ui:GiveWay>
+</UserControl>

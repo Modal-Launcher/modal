@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Auth;
 using Modal.Services;
 
@@ -16,7 +17,7 @@ public enum LoginStep
 }
 
 /// <summary>
-/// The Microsoft sign-in flow. The default path opens the system browser (so password managers,
+/// The Microsoft sign-in flow. "Continue with Microsoft" opens the system browser (so password managers,
 /// passkeys and 2FA all work) and catches the redirect locally; a device code is offered for
 /// signing in on another device.
 /// </summary>
@@ -42,9 +43,6 @@ public sealed partial class LoginViewModel : DialogViewModel
 
     public bool IsInline { get; private init; }
 
-    /// <summary>Its width as a dialog; inside another screen it takes the room it's given.</summary>
-    public double ViewWidth => IsInline ? double.NaN : 480;
-
     public bool ShowIntro => IsIntro && !IsInline;
     public bool ShowClose => CanDismiss && !IsInline;
 
@@ -68,73 +66,19 @@ public sealed partial class LoginViewModel : DialogViewModel
     [ObservableProperty] private string _workingText = "Signing in";
     [ObservableProperty] private string? _errorText;
     [ObservableProperty] private string? _accountName;
-    [ObservableProperty] private string? _skinUrl;
+
+    /// <summary>Whoever signed in, for the picture.</summary>
+    [ObservableProperty] private BlockArt? _head;
 
     public override void OnClosed() => _cts?.Cancel();
 
     // ------------------------------------------------------------ flows
 
-    /// <summary>True while signing in through Modal's own window (rather than the system browser).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BrowserTitle), nameof(BrowserText), nameof(ShowBrowserActions))]
-    private bool _isEmbeddedSignIn;
-
-    public string BrowserTitle => IsEmbeddedSignIn ? "Finish signing in" : "Continue in your browser";
-
-    public string BrowserText => IsEmbeddedSignIn
-        ? "Sign in with Microsoft in the window that just opened. It closes by itself when you're done."
-        : "We opened Microsoft's sign-in page. Finish there and you'll be brought right back.";
-
-    public bool ShowBrowserActions => !IsEmbeddedSignIn;
-
-    /// <summary>The system-browser route needs http://localhost registered, and only works for Azure app ids.</summary>
-    public bool CanUseSystemBrowser => !_services.Auth.UsesLegacyApp;
-
-    /// <summary>"Continue with Microsoft": a Modal sign-in window that adapts to the app's redirect address.</summary>
+    /// <summary>"Continue with Microsoft": Microsoft's page in the player's own browser, which comes back to a temporary local listener.</summary>
     [RelayCommand]
     private async Task SignInAsync()
     {
-        if (!(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) || !SignInWindow.IsAvailable())
-        {
-            // No browser engine for an in-app window: Azure ids can use the browser, legacy ids a code.
-            if (CanUseSystemBrowser) await SignInWithBrowserAsync();
-            else await UseDeviceCodeAsync();
-            return;
-        }
-
-        if (_services.MainWindow is not { } owner) return;
         var ct = Restart();
-        IsEmbeddedSignIn = true;
-        Step = LoginStep.Browser;
-        using var window = new SignInWindow(owner, Path.Combine(_services.Paths.Cache, "webview2"));
-        try
-        {
-            var settings = _services.Settings.Current;
-            var (tokens, redirect) = await _services.Auth.SignInWithWindowAsync(window, settings.MicrosoftRedirectUri, ct);
-            window.Dispose();
-            if (settings.MicrosoftRedirectUri != redirect)
-            {
-                settings.MicrosoftRedirectUri = redirect;
-                _services.Settings.Save();
-            }
-            await CompleteAsync(tokens, ct);
-        }
-        catch (Exception) when (ct.IsCancellationRequested)
-        {
-            // The player went back or closed the dialog; nothing to report.
-        }
-        catch (Exception ex)
-        {
-            Fail(ex);
-        }
-    }
-
-    /// <summary>"Use my browser instead": the system browser with a temporary local listener.</summary>
-    [RelayCommand]
-    private async Task SignInWithBrowserAsync()
-    {
-        var ct = Restart();
-        IsEmbeddedSignIn = false;
         Step = LoginStep.Browser;
         try
         {
@@ -186,9 +130,12 @@ public sealed partial class LoginViewModel : DialogViewModel
         WorkingText = "Signing in to Xbox Live";
         var account = await _services.Accounts.AddAsync(tokens, new Progress<string>(s => WorkingText = s), ct);
         AccountName = account.Username;
-        SkinUrl = account.SkinUrl;
+        // Their skin first (if it doesn't take long), so it's really them who comes up in the picture.
+        if (account.SkinUrl is { Length: > 0 } skin && _services.Images is { } images)
+            await Task.WhenAny(images.GetAsync(skin, decodeWidth: 0), Task.Delay(1500, ct));
+        Head = account.SkinUrl is { Length: > 0 } ? BlockArt.Head(account.SkinUrl, account.Username) : BlockArt.DefaultHead;
         Step = LoginStep.Success;
-        await Task.Delay(1300, ct);
+        await Task.Delay(BlockScene.IsWatched ? 1900 : 1300, ct);
         Close(account);
     }
 

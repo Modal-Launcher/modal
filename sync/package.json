@@ -1,0 +1,10 @@
+{
+  "name": "modal-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/server.test.js",
+    "dev": "wrangler d1 execute modal-sync --local --file schema.sql && wrangler dev --local --port 8787 --var ALLOW_HTTP:1 --var NEW_A_DAY:100000",
+    "deploy": "wrangler d1 execute modal-sync --remote --file schema.sql && wrangler deploy"
+  }
+}

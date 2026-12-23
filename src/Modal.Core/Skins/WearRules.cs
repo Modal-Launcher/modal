@@ -176,7 +176,8 @@ public sealed class WearRuleStore
     {
         try
         {
-            if (File.Exists(_path)) return ModalJson.Deserialize<List<WearRule>>(File.ReadAllText(_path)) ?? new();
+            // A damaged file is copied aside before a save goes over it; a rule that can't be read doesn't take the others
+            if (ModalJson.ReadKeptList<WearRule>(_path) is { } rules) return rules;
         }
         catch
         {

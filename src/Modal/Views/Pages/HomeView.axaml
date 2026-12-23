@@ -40,10 +40,10 @@
       <Setter Property="Foreground" Value="#F2FFFFFF" />
     </Style>
     <Style Selector="ui|SquircleBorder.hero.onimage ui|SquircleBorder.badge.accent">
-      <Setter Property="Background" Value="#405CC8FF" />
+      <Setter Property="Background" Value="{DynamicResource ModalAccentOnPictureSoftBrush}" />
     </Style>
     <Style Selector="ui|SquircleBorder.hero.onimage ui|SquircleBorder.badge.accent > TextBlock">
-      <Setter Property="Foreground" Value="#B5E6FF" />
+      <Setter Property="Foreground" Value="{DynamicResource ModalAccentOnPictureBrush}" />
     </Style>
     <Style Selector="ui|SquircleBorder.hero.onimage Button.ghost">
       <Setter Property="Foreground" Value="#E6FFFFFF" />
@@ -88,10 +88,17 @@
     <StackPanel Classes="page" Spacing="24">
 
       <!-- Header -->
-      <StackPanel Spacing="4">
-        <TextBlock Text="{Binding Greeting}" Classes="h1" />
-        <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
-      </StackPanel>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="4">
+          <TextBlock controls:Part.Id="home.greeting" Text="{Binding Greeting}" Classes="h1" />
+          <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
+        </StackPanel>
+        <!-- Modules' buttons -->
+        <controls:ModulePieces Grid.Column="1" Slot="home.buttons" VerticalAlignment="Center" />
+      </Grid>
+
+      <!-- Modules' parts on Home ("screens"), each in Modal's frame with its name -->
+      <controls:ModuleSlotView Slot="home" />
 
       <!-- Halloween (31 October): a carved pumpkin and something spooky to play. Made only on the day. -->
       <controls:Shown When="{Binding Source={x:Static svc:Halloween.Current}, Path=IsOn}">
@@ -111,9 +118,9 @@
                 <TextBlock Text="A good night for something spooky: horror mods, haunted maps and dark shaders." Classes="secondary" TextWrapping="Wrap" />
               </StackPanel>
               <Button Grid.Column="2" Classes="accent" VerticalAlignment="Center" Command="{Binding FindSpookyCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Skull" />
-                  <TextBlock Text="Find spooky mods" VerticalAlignment="Center" />
+                  <TextBlock Text="Find spooky mods" />
                 </StackPanel>
               </Button>
             </Grid>
@@ -172,7 +179,7 @@
         Featured: the most recently played instance, over its banner (darkened so the text reads): the one chosen for it,
         else its modpack's. Without either it sits on a plain card. Signed out, its main button signs you in.
       -->
-      <ui:SquircleBorder Classes="card hero" Classes.onimage="{Binding HasFeaturedImage}" Padding="0" CornerRadius="16" ClipToBounds="True">
+      <ui:SquircleBorder controls:Part.Id="home.featured" Classes="card hero" Classes.onimage="{Binding HasFeaturedImage}" Padding="0" CornerRadius="16" ClipToBounds="True">
         <ui:SquircleBorder.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Path="HasInstances" />
@@ -206,6 +213,9 @@
             </Flyout>
           </Panel.ContextFlyout>
           <Grid Classes="hero-body" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <!-- As on an instance's page: on a picture, the theme's own colour behind the see-through tile -->
+            <ui:SquircleBorder Grid.RowSpan="2" Width="84" Height="84" CornerRadius="20" VerticalAlignment="Top" Background="{DynamicResource ModalSurfaceBrush}"
+                               IsVisible="{Binding Banner, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <ui:SquircleBorder Grid.RowSpan="2" Classes="tile" Width="84" Height="84" CornerRadius="20" VerticalAlignment="Top" ClipToBounds="True"
                                Background="{Binding Loader, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft}">
               <art:InstanceIconView Instance="{Binding}" GlyphSize="36" GlyphThickness="1.75" />
@@ -218,16 +228,16 @@
             </StackPanel>
 
             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="8">
-              <Button Classes="accent large" Command="{Binding PlayCommand}" MinWidth="148">
+              <Button controls:Part.Id="home.play" Classes="accent large" Command="{Binding PlayCommand}" MinWidth="148">
                 <Button.IsVisible>
                   <MultiBinding Converter="{x:Static BoolConverters.And}">
                     <Binding Path="IsIdle" />
                     <Binding Path="$parent[UserControl].((pages:HomeViewModel)DataContext).HasAccount" />
                   </MultiBinding>
                 </Button.IsVisible>
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Play" />
-                  <TextBlock Text="Play" VerticalAlignment="Center" />
+                  <TextBlock Text="Play" />
                 </StackPanel>
               </Button>
               <Button Classes="accent large" Command="{Binding $parent[UserControl].((pages:HomeViewModel)DataContext).SignInCommand}" MinWidth="148"
@@ -238,27 +248,27 @@
                     <Binding Path="!$parent[UserControl].((pages:HomeViewModel)DataContext).HasAccount" />
                   </MultiBinding>
                 </Button.IsVisible>
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="LogIn" />
-                  <TextBlock Text="Sign in to play" VerticalAlignment="Center" />
+                  <TextBlock Text="Sign in to play" />
                 </StackPanel>
               </Button>
               <Button Classes="large" Command="{Binding CancelLaunchCommand}" IsVisible="{Binding IsPreparing}" MinWidth="148">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" />
-                  <TextBlock Text="Cancel" VerticalAlignment="Center" />
+                  <TextBlock Text="Cancel" />
                 </StackPanel>
               </Button>
               <Button Classes="danger large" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" MinWidth="148">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Square" />
-                  <TextBlock Text="Stop" VerticalAlignment="Center" />
+                  <TextBlock Text="Stop" />
                 </StackPanel>
               </Button>
-              <Button Classes="ghost" HorizontalAlignment="Stretch" Command="{Binding OpenCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button controls:Part.Id="home.manage" Classes="ghost" HorizontalAlignment="Stretch" Command="{Binding OpenCommand}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="SlidersHorizontal" />
-                  <TextBlock Text="Manage" VerticalAlignment="Center" />
+                  <TextBlock Text="Manage" />
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -285,16 +295,16 @@
           <TextBlock Classes="secondary wrap" TextAlignment="Center"
                      Text="An instance is a separate Minecraft setup with its own version, mod loader, mods and worlds." />
           <Button Classes="accent large" HorizontalAlignment="Center" Margin="0,8,0,0" Command="{Binding NewInstanceCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="Plus" />
-              <TextBlock Text="New instance" VerticalAlignment="Center" />
+              <TextBlock Text="New instance" />
             </StackPanel>
           </Button>
         </StackPanel>
       </ui:SquircleBorder>
 
       <!-- Lines: a separator between each part of the page and the next (only while that part shows) -->
-      <Border Classes="divider section-rule">
+      <Border controls:Part.With="home.recent" Classes="divider section-rule">
         <Border.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Path="HasRecent" />
@@ -304,12 +314,12 @@
       </Border>
 
       <!-- Recent -->
-      <StackPanel Spacing="16" IsVisible="{Binding HasRecent}">
+      <StackPanel controls:Part.Id="home.recent" Spacing="16" IsVisible="{Binding HasRecent}">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="Recent instances" Classes="h2" VerticalAlignment="Center" />
-          <Button Grid.Column="1" Classes="ghost" Command="{Binding ViewAllCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="View all" VerticalAlignment="Center" />
+          <Button controls:Part.Id="home.viewAll" Grid.Column="1" Classes="ghost" Command="{Binding ViewAllCommand}">
+            <StackPanel Classes="label">
+              <TextBlock Text="View all" />
               <ui:LucideIcon Kind="ArrowRight" />
             </StackPanel>
           </Button>
@@ -371,7 +381,7 @@
       </StackPanel>
 
       <!-- Worlds: with more than one, they take Quick actions' place. Laid out like the recommendations. -->
-      <Border Classes="divider section-rule">
+      <Border controls:Part.With="home.worlds" Classes="divider section-rule">
         <Border.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Path="ShowWorlds" />
@@ -379,12 +389,12 @@
           </MultiBinding>
         </Border.IsVisible>
       </Border>
-      <StackPanel Spacing="16" IsVisible="{Binding ShowWorlds}">
+      <StackPanel controls:Part.Id="home.worlds" Spacing="16" IsVisible="{Binding ShowWorlds}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
           <TextBlock Text="Worlds" Classes="h2" VerticalAlignment="Center" />
           <Button Grid.Column="1" Classes="ghost" Command="{Binding ToggleAllWorldsCommand}" VerticalAlignment="Center" IsVisible="{Binding HasMoreWorlds}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{Binding WorldsMoreText}" VerticalAlignment="Center" />
+            <StackPanel Classes="label">
+              <TextBlock Text="{Binding WorldsMoreText}" />
               <ui:LucideIcon Kind="{Binding WorldsMoreIcon}" />
             </StackPanel>
           </Button>
@@ -423,9 +433,9 @@
                         </StackPanel>
                       </ui:SquircleBorder>
                       <!-- Set a screenshot as the banner (shows on hover, like "Not interested" on picks) -->
-                      <Button Classes="ghost icon dismiss" Width="30" Height="30" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                      <Button Classes="ghost icon dismiss small" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top"
                               Command="{Binding ChangeBannerCommand}" ToolTip.Tip="{Binding BannerTip}">
-                        <ui:LucideIcon Kind="ImagePlus" Size="16" Foreground="White" />
+                        <ui:LucideIcon Kind="ImagePlus" Foreground="White" />
                       </Button>
                     </Panel>
                     </ui:SquircleBorder>
@@ -442,25 +452,25 @@
                           <TextBlock Text="{Binding VersionText}" Classes="muted" FontSize="12.5" VerticalAlignment="Center" />
                         </StackPanel>
                         <Panel Grid.Column="3">
-                          <Button Classes="quiet" Height="34" MinHeight="0" Padding="16,0" CornerRadius="10" FontSize="13"
+                          <Button Classes="quiet small"
                                   Command="{Binding PlayCommand}" IsVisible="{Binding Instance.IsIdle}" ToolTip.Tip="Start the game straight into this world">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                              <ui:LucideIcon Kind="Play" Size="15" />
-                              <TextBlock Text="Play" VerticalAlignment="Center" />
+                            <StackPanel Classes="label">
+                              <ui:LucideIcon Kind="Play" />
+                              <TextBlock Text="Play" />
                             </StackPanel>
                           </Button>
-                          <Button Classes="soft" Height="34" MinHeight="0" Padding="16,0" CornerRadius="10" FontSize="13" IsHitTestVisible="False"
+                          <Button Classes="soft small" IsHitTestVisible="False"
                                   IsVisible="{Binding Instance.IsPreparing}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                              <ui:LucideIcon Kind="LoaderCircle" Size="15" Classes="spin" />
-                              <TextBlock Text="Starting" VerticalAlignment="Center" />
+                            <StackPanel Classes="label">
+                              <ui:LucideIcon Kind="LoaderCircle" Classes="spin" />
+                              <TextBlock Text="Starting" />
                             </StackPanel>
                           </Button>
-                          <Button Classes="soft" Height="34" MinHeight="0" Padding="16,0" CornerRadius="10" FontSize="13" IsHitTestVisible="False"
+                          <Button Classes="soft small" IsHitTestVisible="False"
                                   IsVisible="{Binding Instance.IsRunning}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                              <ui:LucideIcon Kind="Gamepad2" Size="15" />
-                              <TextBlock Text="Playing" VerticalAlignment="Center" />
+                            <StackPanel Classes="label">
+                              <ui:LucideIcon Kind="Gamepad2" />
+                              <TextBlock Text="Playing" />
                             </StackPanel>
                           </Button>
                         </Panel>
@@ -477,7 +487,10 @@
                         </ui:SquircleBorder>
 
                         <StackPanel Spacing="4">
-                          <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <controls:NameRow>
+                            <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <controls:ModulePieces Slot="world.row" />
+                          </controls:NameRow>
                           <TextBlock Text="{Binding InstanceName}" Classes="secondary" FontSize="13" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <TextBlock Text="{Binding Description}" Classes="secondary" FontSize="13.5" TextWrapping="Wrap" MaxLines="2"
@@ -554,7 +567,7 @@
       </StackPanel>
 
       <!-- Quick actions (until there's more than one world) -->
-      <Border Classes="divider section-rule">
+      <Border controls:Part.With="home.quick" Classes="divider section-rule">
         <Border.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Path="ShowQuickActions" />
@@ -562,7 +575,7 @@
           </MultiBinding>
         </Border.IsVisible>
       </Border>
-      <StackPanel Spacing="16" IsVisible="{Binding ShowQuickActions}">
+      <StackPanel controls:Part.Id="home.quick" Spacing="16" IsVisible="{Binding ShowQuickActions}">
         <TextBlock Text="Quick actions" Classes="h2" />
         <ui:AdaptiveGrid Classes="quick-grid" MinItemWidth="220">
           <Button Classes="quick" Command="{Binding NewInstanceCommand}">
@@ -596,14 +609,14 @@
       </StackPanel>
 
       <!-- Recommended for you: picked on this PC, loads more while scrolling -->
-      <Border Classes="divider section-rule">
+      <Border controls:Part.With="home.recommended" Classes="divider section-rule">
         <Border.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Source="{x:Static svc:LayoutState.Current}" Path="IsLines" />
         </MultiBinding>
       </Border.IsVisible>
       </Border>
-      <StackPanel Spacing="16" DataContext="{Binding Recommendations}" x:DataType="pages:RecommendationsViewModel">
+      <StackPanel controls:Part.Id="home.recommended" Spacing="16" DataContext="{Binding Recommendations}" x:DataType="pages:RecommendationsViewModel">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
           <StackPanel Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="Recommended for you" Classes="h2" />
@@ -612,10 +625,10 @@
               <TextBlock Grid.Column="1" Text="{Binding Subtitle}" Classes="secondary caption" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
           </StackPanel>
-          <Button Grid.Column="1" Classes="ghost" Command="{Binding RefreshCommand}" VerticalAlignment="Center" ToolTip.Tip="Show different picks">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button controls:Part.Id="home.newPicks" Grid.Column="1" Classes="ghost" Command="{Binding RefreshCommand}" VerticalAlignment="Center" ToolTip.Tip="Show different picks">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="RefreshCw" />
-              <TextBlock Text="New picks" VerticalAlignment="Center" />
+              <TextBlock Text="New picks" />
             </StackPanel>
           </Button>
         </Grid>
@@ -668,9 +681,9 @@
                           <TextBlock Text="{Binding TypeName}" FontSize="12" FontWeight="Medium" Foreground="White" />
                         </StackPanel>
                       </ui:SquircleBorder>
-                      <Button Classes="ghost icon dismiss" Width="30" Height="30" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                      <Button Classes="ghost icon dismiss small" Margin="0,8,8,0" HorizontalAlignment="Right" VerticalAlignment="Top"
                               Command="{Binding DismissCommand}" ToolTip.Tip="Not interested">
-                        <ui:LucideIcon Kind="X" Size="16" Foreground="White" />
+                        <ui:LucideIcon Kind="X" Foreground="White" />
                       </Button>
                     </Panel>
                     </ui:SquircleBorder>
@@ -687,30 +700,30 @@
                           <TextBlock Text="{Binding FollowsText}" Classes="muted" FontSize="12.5" VerticalAlignment="Center" />
                         </StackPanel>
                         <Panel Grid.Column="3">
-                          <Button Classes="quiet" Height="34" MinHeight="0" Padding="16,0" CornerRadius="10" FontSize="13"
+                          <Button Classes="quiet small"
                                   Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" ToolTip.Tip="{Binding InstallTip}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                              <ui:LucideIcon Kind="Download" Size="15" />
-                              <TextBlock Text="Install" VerticalAlignment="Center" />
+                            <StackPanel Classes="label">
+                              <ui:LucideIcon Kind="Download" />
+                              <TextBlock Text="Install" />
                             </StackPanel>
                           </Button>
                           <controls:Shown When="{Binding IsInstalling}">
                             <DataTemplate x:DataType="pages:RecommendationCardViewModel">
-                              <Button Classes="soft" Height="34" MinHeight="0" Padding="16,0" CornerRadius="10" FontSize="13" IsHitTestVisible="False"
+                              <Button Classes="soft small" IsHitTestVisible="False"
                                       ToolTip.Tip="{Binding InstallStatus}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                  <ui:LucideIcon Kind="LoaderCircle" Size="15" Classes="spin" />
-                                  <TextBlock Text="Installing" VerticalAlignment="Center" />
+                                <StackPanel Classes="label">
+                                  <ui:LucideIcon Kind="LoaderCircle" Classes="spin" />
+                                  <TextBlock Text="Installing" />
                                 </StackPanel>
                               </Button>
                             </DataTemplate>
                           </controls:Shown>
                           <controls:Shown When="{Binding IsInstalled}">
                             <DataTemplate x:DataType="pages:RecommendationCardViewModel">
-                              <Button Classes="soft" Height="34" MinHeight="0" Padding="16,0" CornerRadius="10" FontSize="13" IsHitTestVisible="False">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                  <ui:LucideIcon Kind="Check" Size="15" />
-                                  <TextBlock Text="Installed" VerticalAlignment="Center" />
+                              <Button Classes="soft small" IsHitTestVisible="False">
+                                <StackPanel Classes="label">
+                                  <ui:LucideIcon Kind="Check" />
+                                  <TextBlock Text="Installed" />
                                 </StackPanel>
                               </Button>
                             </DataTemplate>

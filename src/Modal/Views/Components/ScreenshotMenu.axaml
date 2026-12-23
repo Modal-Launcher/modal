@@ -3,11 +3,12 @@
              xmlns:pages="using:Modal.ViewModels.Pages"
              xmlns:ui="using:Modal.UI.Controls"
              xmlns:controls="using:Modal.Controls"
+             xmlns:comp="using:Modal.Views.Components"
              x:Class="Modal.Views.Components.ScreenshotMenu"
              x:DataType="pages:ScreenshotItemViewModel">
   <!--
     A screenshot's menu (its ⋯ button, or right-click on it): taking it elsewhere first, then making it a banner,
-    then deleting it. Rows close the menu when chosen.
+    then filing it in a category, then deleting it. Rows close the menu when chosen.
   -->
   <StackPanel Width="230" Spacing="4" controls:MenuRows.ClosesOnClick="True">
     <Button Classes="menu-row" Command="{Binding CopyCommand}">
@@ -41,6 +42,9 @@
         <TextBlock Text="Set as a world's banner" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
       </StackPanel>
     </Button>
+    <!-- Moving it between the page's categories (dragging does it too); with others picked, they all go -->
+    <Border Classes="divider" Margin="8,4" />
+    <comp:ScreenshotMovesView Name="MoveTo" x:DataType="pages:ScreenshotMoves" DataContext="{x:Null}" />
     <Border Classes="divider" Margin="8,4" />
     <Button Classes="menu-row" Command="{Binding DeleteCommand}">
       <StackPanel Orientation="Horizontal" Spacing="16">
@@ -48,5 +52,7 @@
         <TextBlock Text="Delete" Foreground="{DynamicResource ModalDangerBrush}" VerticalAlignment="Center" />
       </StackPanel>
     </Button>
+    <!-- What modules add, each under its own name -->
+    <controls:ModuleMenuRows />
   </StackPanel>
 </UserControl>

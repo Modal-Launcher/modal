@@ -41,11 +41,50 @@
         <TextBlock Text="Choose banner" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
       </StackPanel>
     </Button>
+    <Button Classes="menu-row" Command="{Binding ShareModsCommand}" IsVisible="{Binding SupportsMods}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="UsersRound" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="{Binding ShareTip}" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
     <Button Classes="menu-row" Command="{Binding OpenLogsCommand}">
       <StackPanel Orientation="Horizontal" Spacing="16">
         <ui:LucideIcon Kind="ScrollText" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
         <TextBlock Text="Logs" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
       </StackPanel>
     </Button>
+    <!-- Moving it between the Instances page's categories (there by dragging too), when there are any -->
+    <StackPanel Name="MoveTo" Spacing="4">
+      <Border Classes="divider" Margin="8,4" />
+      <TextBlock Text="Move to" Classes="muted caption" Margin="8,4" />
+      <ScrollViewer MaxHeight="232" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl Name="Choices">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CategoryChoice">
+              <Button Classes="menu-row" Classes.current="{Binding IsCurrent}" Command="{Binding Move}"
+                      IsEnabled="{Binding !IsCurrent}">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <Panel Width="16" Height="16">
+                    <ui:LucideIcon Kind="Folder" Size="16" Foreground="{DynamicResource ModalTextBrush}" IsVisible="{Binding ShowsFolder}" />
+                    <!-- The one it's in now: an open folder (and the row can't be picked) -->
+                    <ui:LucideIcon Kind="FolderOpen" Size="16" Foreground="{DynamicResource ModalTextBrush}" IsVisible="{Binding IsCurrent}" />
+                    <ui:LucideIcon Kind="FolderInput" Size="16" Foreground="{DynamicResource ModalTextBrush}" IsVisible="{Binding IsNone}" />
+                  </Panel>
+                  <TextBlock Text="{Binding Name}" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" MaxWidth="138" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </StackPanel>
+    <!-- What modules add, each under its own name -->
+    <controls:ModuleMenuRows />
   </StackPanel>
 </UserControl>

@@ -109,8 +109,9 @@ public static partial class Translation
     /// <summary>The text in the language in use (as it is when it isn't in the table, or Modal is in English).</summary>
     public static string? Text(string? text)
     {
-        if (Current is null || string.IsNullOrEmpty(text) || text.Length > 400) return text;
-        return Translate(text, depth: 0) ?? text;
+        if ((Current is null && !MacWords.IsOn) || string.IsNullOrEmpty(text) || text.Length > 400) return text;
+        var shown = Current is null ? text : Translate(text, depth: 0) ?? text;
+        return MacWords.IsOn ? MacWords.For(text, shown) : shown;
     }
 
     /// <summary>The text translated, or null when the table doesn't have it ("Mods" is known even where it's the same).</summary>
@@ -182,7 +183,7 @@ public static partial class Translation
     private static void Given(AvaloniaObject o, StyledProperty<string?> property, string? text)
     {
         if (ReferenceEquals(_showing, o)) return;
-        if (Current is null)
+        if (Current is null && !MacWords.IsOn)
         {
             // English: shown as given. Only a text that was translated before needs forgetting.
             if (o.IsSet(SourceProperty)) o.ClearValue(SourceProperty);
@@ -212,7 +213,7 @@ public static partial class Translation
     private static void Again(AvaloniaObject o, StyledProperty<string?> property)
     {
         var source = o.IsSet(SourceProperty) ? o.GetValue(SourceProperty) : o.GetValue(property);
-        if (Current is not null) o.SetValue(SourceProperty, source);
+        if (Current is not null || MacWords.IsOn) o.SetValue(SourceProperty, source);
         else o.ClearValue(SourceProperty);
         Show(o, property, source);
     }

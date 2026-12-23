@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Crashes;
 using Modal.Services;
 using Modal.UI.Icons;
@@ -7,7 +8,7 @@ using Modal.UI.Icons;
 namespace Modal.ViewModels.Dialogs;
 
 /// <summary>
-/// After a crash Modal recognised: what happened in plain English, what it went by, and a button that fixes it.
+/// After a crash Modal recognized: what happened in plain English, what it went by, and a button that fixes it.
 /// Once fixed, the game can be started again from here.
 /// </summary>
 public sealed partial class CrashViewModel : DialogViewModel
@@ -34,6 +35,12 @@ public sealed partial class CrashViewModel : DialogViewModel
     public CrashDiagnosis Diagnosis { get; }
 
     public string Overline => $"{_instance.Name} crashed";
+
+    /// <summary>The instance in the picture: it broke, and is put back together.</summary>
+    public BlockArt Block => _block ??= BlockArt.For(_instance);
+    private BlockArt? _block;
+
+    public string FixedTitle => $"{_instance.Name} is fixed";
     [ObservableProperty] private string _title;
     [ObservableProperty] private string _explanation;
     public string? Evidence => Diagnosis.Evidence;

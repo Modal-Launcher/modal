@@ -38,7 +38,7 @@ public partial class InstanceDetailView : UserControl
             drop: paths => _ = _vm?.DropBannerAsync(paths[0]));
 
         var head = this.FindControl<Grid>("HeroHead")!;
-        SizeChanged += (_, e) => head.Classes.Set("tight", e.NewSize.Width < 800);
+        SizeChanged += (_, e) => head.Classes.Set("tight", e.NewSize.Width < Modal.Controls.ModulePieces.NarrowBelow);
     }
 
     private void CloseVersions() => this.FindControl<Button>("VersionButton")?.Flyout?.Hide();

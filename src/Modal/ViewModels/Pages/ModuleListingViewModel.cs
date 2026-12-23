@@ -23,12 +23,13 @@ public sealed partial class ModuleListingViewModel : ObservableObject
     }
 
     public ModuleCatalog.Entry Entry { get; }
-    private ModuleManifest M => Entry.Source.Manifest;
+    private ModuleManifest M => Entry.Manifest;
 
     public string Name => M.Name;
     public string Description => M.Description ?? "";
     public string Byline => $"by {M.Author ?? "Unknown author"} · {M.Version}";
-    public bool IsVerified => ModuleCatalog.IsVerified(Entry.Source);
+    /// <summary>Everything here is: it comes with Modal, or Modal signed it (checked again once it's downloaded).</summary>
+    public bool IsVerified => true;
     public LucideIconKind Icon => ModuleViewModel.IconFor(M.Icon ?? "package");
     public IBrush Tint => ModuleViewModel.TintFor(M.Id);
     public IReadOnlyList<string> Tags => Entry.Tags;
@@ -55,7 +56,13 @@ public sealed partial class ModuleListingViewModel : ObservableObject
     private bool _isOlderAdded;
 
     public bool CanAdd => !IsAdded;
-    public string AddText => IsOlderAdded ? "Update" : "Add";
+    public string AddText => IsGetting ? "Getting it…" : IsOlderAdded ? "Update" : "Add";
+
+    /// <summary>Downloading it, before the window that asks what it may do.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AddText))]
+    [NotifyCanExecuteChangedFor(nameof(AddCommand))]
+    private bool _isGetting;
 
     public bool Matches(string query) => query.Length == 0
         || Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
@@ -66,13 +73,34 @@ public sealed partial class ModuleListingViewModel : ObservableObject
     public void Refresh()
     {
         var added = _services.Modules.Find(M.Id);
-        var older = added is not null && !added.IsDev && Compare(added.Version, M.Version) < 0;
+        var older = added is not null && !added.IsDev && ModuleVersions.IsNewer(M.Version, added.Version);
         IsOlderAdded = older;
         IsAdded = added is not null && !older;
     }
 
-    [RelayCommand]
-    private void Add() => _ = _services.Modules.InstallAsync(Entry.Source);
+    [RelayCommand(CanExecute = nameof(CanGet))]
+    private async Task Add()
+    {
+        if (IsGetting) return;
+        ModuleSource source;
+        IsGetting = Entry.BuiltIn is null;
+        try
+        {
+            source = await ModuleCatalog.GetAsync(Entry);
+        }
+        catch (Exception ex) when (ex is ModuleException or IOException or UnauthorizedAccessException)
+        {
+            _services.Toasts.Error($"Couldn't get {Name}", ex.Message);
+            return;
+        }
+        finally
+        {
+            IsGetting = false;
+        }
+        _ = _services.Modules.InstallAsync(source);
+    }
+
+    private bool CanGet => !IsGetting;
 
     [RelayCommand]
     private void Manage() => (_services.Navigator as MainWindowViewModel)?.OpenSettings("Modules");
@@ -82,20 +110,7 @@ public sealed partial class ModuleListingViewModel : ObservableObject
     private void Open()
     {
         if (IsAdded) Manage();
-        else Add();
-    }
-
-    /// <summary>Versions by their numbers ("1.10.0" after "1.9.2"), anything after a dash ignored.</summary>
-    private static int Compare(string a, string b)
-    {
-        static int[] Parts(string v) => v.Split('-', '+')[0].Split('.').Select(p => int.TryParse(p, out var n) ? n : 0).ToArray();
-        var (x, y) = (Parts(a), Parts(b));
-        for (var i = 0; i < Math.Max(x.Length, y.Length); i++)
-        {
-            var c = (i < x.Length ? x[i] : 0).CompareTo(i < y.Length ? y[i] : 0);
-            if (c != 0) return c;
-        }
-        return 0;
+        else _ = Add();
     }
 }
 

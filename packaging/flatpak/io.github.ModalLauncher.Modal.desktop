@@ -8,5 +8,5 @@ Icon=io.github.ModalLauncher.Modal
 Terminal=false
 Categories=Game;
 Keywords=minecraft;launcher;mods;modpacks;
-MimeType=x-scheme-handler/modal;
+MimeType=x-scheme-handler/modal;application/x-modal-module;
 StartupWMClass=Modal

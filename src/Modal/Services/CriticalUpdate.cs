@@ -7,11 +7,12 @@ using Velopack;
 namespace Modal.Services;
 
 /// <summary>A release on Modal's GitHub marked critical: one this copy must not be used without.</summary>
-public sealed record CriticalRelease(string Version, string Title, string Url);
+/// <param name="Notes">What it fixes, as written on GitHub (Markdown).</param>
+public sealed record CriticalRelease(string Version, string Title, string Url, string Notes = "");
 
 /// <summary>
 /// Locks Modal while a newer release marked <see cref="Marker"/> (in its title or notes on GitHub) is out: a fix too
-/// important to leave for "when Modal closes". The lock is a dialog that can't be dismissed, with two ways out: get the
+/// important to wait for someone to click Update. The lock is a dialog that can't be dismissed, with two ways out: get the
 /// update now, or close Modal. Looked for at every start (the start-skipping in <see cref="Updater"/> doesn't apply) and
 /// every 2 hours. The last critical release seen is kept on disk, so an offline start stays locked too.
 /// </summary>
@@ -95,7 +96,8 @@ public static class CriticalUpdate
             if (!title.Contains(Marker, StringComparison.OrdinalIgnoreCase) && !Text(r, "body").Contains(Marker, StringComparison.OrdinalIgnoreCase)) continue;
             if (bestVersion is not null && version <= bestVersion) continue;
             var clean = title.Replace(Marker, "", StringComparison.OrdinalIgnoreCase).Trim(' ', '-', '–', ':');
-            best = new CriticalRelease(version.ToString(), clean, Updater.ChangelogUrl(version.ToString()));
+            best = new CriticalRelease(version.ToString(), clean, Updater.ChangelogUrl(version.ToString()),
+                Text(r, "body").Replace(Marker, "", StringComparison.OrdinalIgnoreCase).Trim());
             bestVersion = version;
         }
         return best;
@@ -106,6 +108,7 @@ public static class CriticalUpdate
         if (IsBlocking || _services is not { } services) return;
         IsBlocking = true;
         Log(services, $"Modal {release.Version} is a critical update: Modal is locked until it's in.");
+        Updater.Current?.Hurry();
         _ = services.Dialogs.ShowAsync(new CriticalUpdateViewModel(services, release));
     }
 

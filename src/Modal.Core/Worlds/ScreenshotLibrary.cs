@@ -7,6 +7,9 @@ namespace Modal.Core.Worlds;
 public sealed record Screenshot(string Path, DateTime Taken, long Size, Instance Instance)
 {
     public string FileName => System.IO.Path.GetFileName(Path);
+
+    /// <summary>Its instance's folder and its own name: what it's known by, wherever Modal's own folder is.</summary>
+    public string Key => Instance.Id + "/" + FileName;
 }
 
 /// <summary>Finds the screenshots in every instance's screenshots folder.</summary>
@@ -43,12 +46,14 @@ public static class ScreenshotLibrary
         return list.OrderByDescending(s => s.Taken).ToList();
     }
 
-    /// <summary>Removes a screenshot. On Windows it goes to the Recycle Bin, so it can still be restored.</summary>
+    /// <summary>Removes a screenshot. On Windows it goes to the Recycle Bin and on a Mac to the Trash, so it can still be restored.</summary>
     public static void Delete(Screenshot screenshot)
     {
         if (OperatingSystem.IsWindows())
             Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(screenshot.Path,
                 Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+        else if (OperatingSystem.IsMacOS())
+            Mac.MacTrash.Move(screenshot.Path);
         else
             File.Delete(screenshot.Path);
     }

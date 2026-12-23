@@ -554,7 +554,7 @@ public sealed partial class DiscoverFiltersViewModel : ObservableObject
         var type = Type!.Value;
         var tags = await _services.Modrinth.GetTagsAsync();
         // Data packs are tagged with the mod categories on Modrinth.
-        var projectType = type == ContentType.DataPack ? "mod" : ModrinthClient.ProjectType(type)!;
+        var projectType = type is ContentType.DataPack or ContentType.Plugin ? "mod" : ModrinthClient.ProjectType(type)!;
         IEnumerable<ModrinthTag> Header(string header) => tags.Where(t => t.ProjectType == projectType && t.Header == header);
 
         void AddTags(string header, string title, LucideIconKind icon, bool canMatchAll = false, string? hint = null,
@@ -591,7 +591,7 @@ public sealed partial class DiscoverFiltersViewModel : ObservableObject
                 AddTags("performance impact", "Performance impact", LucideIconKind.Gauge,
                     hint: "How hard it is on your graphics card.", order: l => l.OrderBy(t => DiscoverTags.PerformanceOrder(t.Name)));
                 break;
-            default: // data packs
+            default: // data packs and plugins
                 AddTags("categories", "Categories", LucideIconKind.Tag, canMatchAll: true);
                 break;
         }
@@ -728,19 +728,24 @@ public sealed partial class DiscoverFiltersViewModel : ObservableObject
     /// With an instance picked, it decides the version (and for mods the loader); those parts of the panel show
     /// what it decided instead of choices.
     /// </summary>
-    public void ApplyTarget(InstanceViewModel? target)
+    public void ApplyTarget(InstanceViewModel? target) => Decide(target?.Name, target?.GameVersion, target?.LoaderName);
+
+    /// <summary>Plugins: the picked server decides the version, as an instance does for everything else.</summary>
+    public void ApplyServer(ServerViewModel? server) => Decide(server?.Name, server?.Config.GameVersion, server?.SoftwareName);
+
+    private void Decide(string? name, string? gameVersion, string? loaderName)
     {
-        var decides = target is not null && Type is not (null or ContentType.Modpack);
-        if (target?.GameVersion != _targetVersion || !decides) _versionOverridden = false;
+        var decides = name is not null && !string.IsNullOrEmpty(gameVersion) && Type is not (null or ContentType.Modpack);
+        if (gameVersion != _targetVersion || !decides) _versionOverridden = false;
         _targetDecides = decides;
-        _targetVersion = decides ? target!.GameVersion : null;
+        _targetVersion = decides ? gameVersion : null;
         VersionLocked = decides && !_versionOverridden;
         OnPropertyChanged(nameof(CanRelockVersion));
-        LockText = decides ? $"{target!.Name} · Minecraft {target.GameVersion}" : null;
+        LockText = decides ? $"{name} · Minecraft {gameVersion}" : null;
         foreach (var group in Groups.Where(g => g.Kind == FilterGroupKind.Loaders))
         {
             group.IsLocked = decides && Type == ContentType.Mod;
-            group.LockText = group.IsLocked ? $"{target!.LoaderName}, from {target.Name}" : null;
+            group.LockText = group.IsLocked ? $"{loaderName}, from {name}" : null;
         }
         OnPropertyChanged(nameof(GameVersion));
         OnPropertyChanged(nameof(HasVersion));

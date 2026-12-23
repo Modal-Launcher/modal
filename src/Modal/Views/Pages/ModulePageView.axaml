@@ -21,9 +21,9 @@
         </StackPanel>
       </StackPanel>
       <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Top" Command="{Binding ManageCommand}" ToolTip.Tip="Settings › Modules">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="Blocks" Size="16" />
-          <TextBlock Text="Manage" VerticalAlignment="Center" />
+        <StackPanel Classes="label">
+          <ui:LucideIcon Kind="Blocks" />
+          <TextBlock Text="Manage" />
         </StackPanel>
       </Button>
     </Grid>

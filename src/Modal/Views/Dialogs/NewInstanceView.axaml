@@ -7,59 +7,34 @@
              xmlns:conv="using:Modal.Converters"
              x:Class="Modal.Views.Dialogs.NewInstanceView"
              x:DataType="dialogs:NewInstanceViewModel"
-             Width="600">
+             Classes="dialog large">
 
-  <!--
-    Laid out like a form dialog should be: a header (title, one line of help, the close button on the title's line), a
-    body of labelled fields 24 apart with 8 between a label and its field, and a footer set off by a hairline and a
-    faint fill, with the one primary action on the right. Even 24 on every side.
-  -->
   <UserControl.Styles>
-    <!--
-      The loader picker: one framed group of tiles (a segmented choice). The picked tile isn't drawn by the tile: one
-      highlight (LoaderThumb: the accent's tint and the theme's 2px ring) glides under the tiles from the old choice to
-      the new, so the eye follows the change instead of seeing one ring vanish and another appear.
-    -->
-    <Style Selector="ListBox.loaders > ListBoxItem">
+    <!-- The mod loader's (i): a quiet icon that lights up while its pop-up is open -->
+    <Style Selector="Button.help">
+      <Setter Property="Foreground" Value="{DynamicResource ModalTextMutedBrush}" />
+    </Style>
+    <Style Selector="Button.help:pointerover, Button.help.open">
+      <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+    </Style>
+    <!-- "Which one should I pick?": a link, not a button -->
+    <Style Selector="Button.link">
       <Setter Property="Background" Value="{DynamicResource ModalClearBrush}" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="8,16" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="ListBox.loaders > ListBoxItem:pointerover">
-      <Setter Property="Background" Value="{DynamicResource ModalSubtleFillHoverBrush}" />
-    </Style>
-    <Style Selector="ListBox.loaders > ListBoxItem:selected, ListBox.loaders > ListBoxItem:selected:pointerover, ListBox.loaders > ListBoxItem:pressed">
+    <Style Selector="Button.link:pointerover, Button.link:pressed">
       <Setter Property="Background" Value="{DynamicResource ModalClearBrush}" />
-    </Style>
-    <Style Selector="ListBox.loaders > ListBoxItem:selected /template/ ui|SquircleBorder#PART_ChoiceBack">
-      <Setter Property="RingBrush" Value="{x:Null}" />
-    </Style>
-    <Style Selector="ListBox.loaders > ListBoxItem:focus-visible /template/ ui|SquircleBorder#PART_ChoiceBack">
-      <Setter Property="RingBrush" Value="{DynamicResource ModalAccentBrush}" />
-    </Style>
-    <Style Selector="ListBox.loaders > ListBoxItem TextBlock.loader-name">
-      <Setter Property="Foreground" Value="{DynamicResource ModalTextSecondaryBrush}" />
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Foreground" Duration="0:0:0.15" />
-        </Transitions>
-      </Setter>
-    </Style>
-    <Style Selector="ListBox.loaders > ListBoxItem:pointerover TextBlock.loader-name, ListBox.loaders > ListBoxItem:selected TextBlock.loader-name">
-      <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
-    </Style>
-    <!-- Pressed: the tile's icon gives a little under the pointer, and springs back on release -->
-    <Style Selector="ListBox.loaders > ListBoxItem ui|SquircleBorder.tile">
+      <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
       <Setter Property="RenderTransform" Value="none" />
-      <Setter Property="Transitions">
-        <Transitions>
-          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="{StaticResource ModalEaseOut}" />
-        </Transitions>
-      </Setter>
     </Style>
-    <Style Selector="ListBox.loaders > ListBoxItem:pressed ui|SquircleBorder.tile">
-      <Setter Property="RenderTransform" Value="scale(0.9)" />
+    <Style Selector="Button.link TextBlock">
+      <Setter Property="TextDecorations" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.link:pointerover TextBlock">
+      <Setter Property="TextDecorations" Value="Underline" />
     </Style>
 
     <!-- Comes in when it's needed (a loader's version, an error): fades in, sliding a few pixels; goes at once -->
@@ -84,9 +59,6 @@
     <Style Selector="Window.reduce-motion :is(Control).appear">
       <Setter Property="RenderTransform" Value="none" />
     </Style>
-    <Style Selector="Window.reduce-motion ListBox.loaders > ListBoxItem:pressed ui|SquircleBorder.tile">
-      <Setter Property="RenderTransform" Value="none" />
-    </Style>
 
     <Style Selector="CheckBox.inline">
       <Setter Property="MinHeight" Value="0" />
@@ -95,71 +67,116 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel>
-    <StackPanel Margin="24" Spacing="24">
-      <!-- Header: the title and its one line of help belong together (4 apart); the close button sits on the title's line -->
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <StackPanel Spacing="4">
-          <TextBlock Text="New instance" Classes="h2" />
-          <TextBlock Text="Pick a version and a mod loader. You can add mods afterwards." Classes="secondary wrap" FontSize="13" />
-        </StackPanel>
-        <Button Grid.Column="1" Classes="ghost icon" VerticalAlignment="Top" Margin="0,-4,-8,0" Command="{Binding CancelCommand}" ToolTip.Tip="Close">
-          <ui:LucideIcon Kind="X" />
-        </Button>
-      </Grid>
+  <DockPanel Classes="dialog-frame">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="New instance" Classes="dialog-title" />
+        <TextBlock Text="Pick a version and a mod loader. You can add mods afterwards." Classes="dialog-text" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost icon dialog-close" Command="{Binding CancelCommand}" ToolTip.Tip="Close">
+        <ui:LucideIcon Kind="X" />
+      </Button>
+    </Grid>
 
-      <!-- Loader: the tiles and, under them in the same frame, what the picked one is -->
+    <ui:DialogButtons DockPanel.Dock="Bottom">
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+      <Button Classes="accent" Command="{Binding CreateCommand}">
+        <StackPanel Classes="label">
+          <ui:LucideIcon Kind="Plus" />
+          <TextBlock Text="Create instance" />
+        </StackPanel>
+      </Button>
+    </ui:DialogButtons>
+
+    <ui:DialogBody>
+    <StackPanel Spacing="24">
+      <!--
+        Loader: a dropdown. Open, each loader shows what it's for under its name; closed, the picked one keeps that line
+        beside its name. The (i) by the label explains loaders on hover, and links to the docs on which to pick.
+      -->
       <StackPanel Spacing="8">
-        <TextBlock Text="Mod loader" Classes="overline" />
-        <ui:SquircleBorder Background="{DynamicResource ModalSubtleFillBrush}" BorderBrush="{DynamicResource ModalBorderBrush}"
-                           BorderThickness="1" CornerRadius="14">
-          <StackPanel>
-            <Panel Margin="4">
-              <ui:SquircleBorder x:Name="LoaderThumb" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="10"
-                                 Background="{DynamicResource ModalAccentSoftBrush}" RingBrush="{DynamicResource ModalAccentBrush}"
-                                 IsHitTestVisible="False" IsVisible="False" />
-              <ListBox x:Name="LoaderList" Classes="loaders" ItemsSource="{Binding Loaders}" SelectedItem="{Binding SelectedLoader}"
-                       ItemContainerTheme="{StaticResource ModalChoiceCard}" Background="Transparent" BorderThickness="0" Padding="0">
-                <ListBox.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="5" ColumnSpacing="4" />
-                  </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="dialogs:LoaderChoice">
-                    <StackPanel Spacing="8" HorizontalAlignment="Center">
-                      <ui:SquircleBorder Classes="tile" Width="32" Height="32" CornerRadius="9" HorizontalAlignment="Center"
-                                         Background="{Binding Type, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft}">
-                        <ui:LucideIcon Kind="{Binding Icon}" Size="16" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{Binding Type, Converter={x:Static conv:LoaderBrushConverter.Instance}}" />
-                      </ui:SquircleBorder>
-                      <TextBlock Classes="loader-name" Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Center" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-            </Panel>
-            <Border Classes="divider" />
-            <!-- What the picked loader is: the old line fades out as the new one rises in -->
-            <TransitioningContentControl x:Name="LoaderAbout" Content="{Binding SelectedLoader}" Margin="16,12"
-                                         ClipToBounds="False">
-              <TransitioningContentControl.PageTransition>
-                <controls:FadeSlideTransition Duration="0:0:0.18" Offset="4" />
-              </TransitioningContentControl.PageTransition>
-              <TransitioningContentControl.ContentTemplate>
-                <DataTemplate x:DataType="dialogs:LoaderChoice">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ui:LucideIcon Kind="{Binding Icon}" Size="14" VerticalAlignment="Center"
-                                   Foreground="{Binding Type, Converter={x:Static conv:LoaderBrushConverter.Instance}}" />
-                    <TextBlock Classes="secondary caption" VerticalAlignment="Center">
-                      <Run Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource ModalTextBrush}" /><Run Text=" · " /><Run Text="{Binding Description}" />
-                    </TextBlock>
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="Mod loader" Classes="overline" VerticalAlignment="Center" />
+          <!-- 28 tall, but it takes no more room than the label's line (-8 above and below) -->
+          <Button x:Name="LoaderHelp" Classes="ghost icon tiny help" Margin="0,-8" VerticalAlignment="Center"
+                  AutomationProperties.Name="What's a mod loader?">
+            <ui:LucideIcon Kind="Info" />
+          </Button>
+          <Popup x:Name="LoaderHelpPopup" PlacementTarget="{Binding #LoaderHelp}" Placement="BottomEdgeAlignedLeft"
+                 VerticalOffset="4" WindowManagerAddShadowHint="False" InheritsTransform="True">
+            <!-- InheritsTransform scales it with the window, as the dropdowns' lists are -->
+            <ui:SquircleBorder x:Name="LoaderHelpCard" Width="384" Padding="16" CornerRadius="12"
+                               Background="{DynamicResource ComboBoxDropDownBackground}"
+                               BorderBrush="{DynamicResource ComboBoxDropDownBorderBrush}" BorderThickness="1">
+              <StackPanel Spacing="8">
+                <TextBlock Text="What's a mod loader?" FontWeight="SemiBold" FontSize="13" />
+                <TextBlock Classes="secondary caption wrap"
+                           Text="The part of the game that loads mods. Every mod is made for one loader (sometimes a few), so the loader you pick decides which mods this instance can use. Vanilla is Minecraft without one: no mods, but resource packs and data packs still work." />
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="secondary caption wrap">
+                    <Run Text="Fabric" FontWeight="SemiBold" Foreground="{DynamicResource ModalTextBrush}" /><Run Text=" · the best choice for most people: performance, shaders, new versions" />
+                  </TextBlock>
+                  <TextBlock Classes="secondary caption wrap">
+                    <Run Text="NeoForge" FontWeight="SemiBold" Foreground="{DynamicResource ModalTextBrush}" /><Run Text=" · big mods for fun, on a server or in singleplayer, 1.20.2 and newer" />
+                  </TextBlock>
+                  <TextBlock Classes="secondary caption wrap">
+                    <Run Text="Forge" FontWeight="SemiBold" Foreground="{DynamicResource ModalTextBrush}" /><Run Text=" · the same on older versions, like 1.20.1 and 1.12.2" />
+                  </TextBlock>
+                  <TextBlock Classes="secondary caption wrap">
+                    <Run Text="Quilt" FontWeight="SemiBold" Foreground="{DynamicResource ModalTextBrush}" /><Run Text=" · runs most Fabric mods, plus Quilt's own" />
+                  </TextBlock>
+                </StackPanel>
+                <Button x:Name="LoaderDocsLink" Classes="link" HorizontalAlignment="Left" Command="{Binding OpenLoaderDocsCommand}"
+                        ToolTip.Tip="{x:Static dialogs:NewInstanceViewModel.LoaderDocsUrl}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="Which one should I pick?" Classes="caption" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ModalAccentTextBrush}" VerticalAlignment="Center" />
+                    <ui:LucideIcon Kind="ExternalLink" Size="12" Foreground="{DynamicResource ModalAccentTextBrush}" VerticalAlignment="Center" />
                   </StackPanel>
-                </DataTemplate>
-              </TransitioningContentControl.ContentTemplate>
-            </TransitioningContentControl>
-          </StackPanel>
-        </ui:SquircleBorder>
+                </Button>
+              </StackPanel>
+            </ui:SquircleBorder>
+          </Popup>
+        </StackPanel>
+        <ComboBox ItemsSource="{Binding Loaders}" SelectedItem="{Binding SelectedLoader}" HorizontalAlignment="Stretch"
+                  MaxDropDownHeight="400">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="dialogs:LoaderChoice">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,4">
+                <ui:SquircleBorder Width="32" Height="32" CornerRadius="9" VerticalAlignment="Center"
+                                   Background="{Binding Type, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft}">
+                  <Panel>
+                    <ui:LucideIcon Kind="{Binding Icon}" Size="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{Binding Type, Converter={x:Static conv:LoaderBrushConverter.Instance}}"
+                                   IsVisible="{Binding !HasLogo}" />
+                    <!-- The loader's own logo, where its licence allows (see LoaderChoice) -->
+                    <Image Source="{Binding LogoImage}" Width="20" Height="20" IsVisible="{Binding HasLogo}"
+                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                  </Panel>
+                </ui:SquircleBorder>
+                <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
+                  <TextBlock Text="{Binding Description}" Classes="secondary caption" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+          <ComboBox.SelectionBoxItemTemplate>
+            <DataTemplate x:DataType="dialogs:LoaderChoice">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Panel Width="16" Height="16" VerticalAlignment="Center">
+                  <ui:LucideIcon Kind="{Binding Icon}" Size="16"
+                                 Foreground="{Binding Type, Converter={x:Static conv:LoaderBrushConverter.Instance}}"
+                                 IsVisible="{Binding !HasLogo}" />
+                  <Image Source="{Binding LogoImage}" IsVisible="{Binding HasLogo}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                </Panel>
+                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                  <Run Text="{Binding Name}" FontWeight="SemiBold" /><Run Text=" · " Foreground="{DynamicResource ModalTextSecondaryBrush}" /><Run Text="{Binding Description}" Foreground="{DynamicResource ModalTextSecondaryBrush}" />
+                </TextBlock>
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.SelectionBoxItemTemplate>
+        </ComboBox>
       </StackPanel>
 
       <!--
@@ -216,24 +233,11 @@
       <ui:SquircleBorder Classes="notice danger appear" Classes.shown="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
                          IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="CircleAlert" Size="16" VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource ModalDangerBrush}" />
+          <ui:LucideIcon Kind="CircleAlert" VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource ModalDangerBrush}" />
           <TextBlock Text="{Binding Error}" Classes="wrap" MaxWidth="480" />
         </StackPanel>
       </ui:SquircleBorder>
     </StackPanel>
-
-    <!-- Footer: set off from the form, the way out on the left of the one thing to do -->
-    <Border Classes="divider" />
-    <Border Background="{DynamicResource ModalSubtleFillBrush}" Padding="24,16">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
-        <Button Classes="accent" Command="{Binding CreateCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <ui:LucideIcon Kind="Plus" />
-            <TextBlock Text="Create instance" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-      </StackPanel>
-    </Border>
-  </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
 </UserControl>

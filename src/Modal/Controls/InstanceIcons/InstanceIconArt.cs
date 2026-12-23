@@ -32,20 +32,20 @@ public sealed class InstanceIconArt
     public IImmutableBrush? LetterBrush { get; private init; }
 
     /// <summary>
-    /// Letter icons' colours: each tile is black with its colour at 40% over it, the letter a paler tint of the same
-    /// colour (so it reads on the tile).
+    /// Letter icons' colours, by hue: the tiles are all as dark and as strong as each other, and so are the letters (OKLCH;
+    /// the same numbers in RGB would make the green shout and the blue sink).
     /// </summary>
-    private static readonly (string Tile, string Letter)[] LetterColours =
+    private static readonly (Color Tile, Color Letter)[] LetterColours = new double[]
     {
-        ("#3B9EFF", "#A9D4FF"), // blue
-        ("#1FC2AC", "#9DECE0"), // teal
-        ("#4CC764", "#B0EBBB"), // green
-        ("#EFB13C", "#FADCA1"), // amber
-        ("#F27C3C", "#F9C3A3"), // orange
-        ("#EE5070", "#F7B0BE"), // rose
-        ("#9B6CF5", "#D3C0FB"), // violet
-        ("#E064C2", "#F2B9E3"), // pink
-    };
+        250, // blue
+        195, // teal
+        150, // green
+        80, // amber
+        48, // orange
+        15, // rose
+        295, // violet
+        340, // pink
+    }.Select(h => (Services.ThemePalette.FromOklch(0.38, 0.09, h), Services.ThemePalette.FromOklch(0.87, 0.075, h))).ToArray();
 
     /// <summary>Which one's in use: every icon on screen redraws when it changes.</summary>
     public static InstanceIconStyle Current
@@ -102,13 +102,11 @@ public sealed class InstanceIconArt
 
     private static InstanceIconArt FromShapes(IconCanvas canvas) => new() { Shapes = canvas.Finish() };
 
-    private static InstanceIconArt Letter((string Tile, string Letter) colours)
+    private static InstanceIconArt Letter((Color Tile, Color Letter) colours)
     {
-        var tile = IconCanvas.C(colours.Tile);
         var canvas = new IconCanvas();
-        canvas.Rect(Colors.Black, 0, 0, Canvas, Canvas);
-        canvas.Rect(Color.FromArgb(102, tile.R, tile.G, tile.B), 0, 0, Canvas, Canvas); // 40%
-        return new InstanceIconArt { Shapes = canvas.Finish(), LetterBrush = new ImmutableSolidColorBrush(IconCanvas.C(colours.Letter)) };
+        canvas.Rect(colours.Tile, 0, 0, Canvas, Canvas);
+        return new InstanceIconArt { Shapes = canvas.Finish(), LetterBrush = new ImmutableSolidColorBrush(colours.Letter) };
     }
 
     private static InstanceIconArt FromPixels(string[] rows)

@@ -72,9 +72,13 @@ public sealed partial class VersionRowViewModel : ObservableObject
     /// <summary>"1.21.1, 1.21.2  ·  Fabric, Quilt"</summary>
     public string SupportText => string.Join("  ·  ", new[] { GameVersionsText, LoadersText }.Where(s => s.Length > 0));
 
+    /// <summary>Three loaders at most ("Fabric, Forge, Paper +10"): with every one a plugin runs on, nothing else fitted.</summary>
+    private string ShortLoadersText => Version.Loaders.Count <= 3 ? LoadersText
+        : string.Join(", ", Version.Loaders.Take(3).Select(Formatting.Platform)) + $" +{Version.Loaders.Count - 3}";
+
     // The row shows the support line in two parts, so a long version list is what gets cut short, never the loaders.
     public string SupportLead => GameVersionsText.Length > 0 ? GameVersionsText : LoadersText;
-    public string SupportTail => GameVersionsText.Length > 0 && LoadersText.Length > 0 ? "  ·  " + LoadersText : "";
+    public string SupportTail => GameVersionsText.Length > 0 && LoadersText.Length > 0 ? "  ·  " + ShortLoadersText : "";
     public bool HasSupport => SupportLead.Length > 0;
 
     /// <summary>Every Minecraft version and loader, for the tooltip of a line that may be cut short.</summary>
@@ -160,6 +164,8 @@ public sealed record GalleryItemViewModel(GalleryImage Image, int Index)
     public string ThumbnailUrl => Image.ThumbnailUrl;
     public string? Title => Image.Title;
     public string? Description => Image.Description;
+    /// <summary>All of it, for the tooltip of one cut short.</summary>
+    public string Caption => string.Join("\n", new[] { Title, Description }.Where(s => !string.IsNullOrWhiteSpace(s)));
     public bool HasCaption => !string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Description);
 }
 
@@ -174,9 +180,14 @@ public sealed record InfoRow(LucideIconKind Icon, string Label, string Value, st
         => new(icon, label, Formatting.Age(time), Formatting.FullDate(time));
 
     public string TipText => Tip ?? Value;
+    public string LinkTip => Value + "\n" + Url;
 }
 
-public sealed record LinkRow(LucideIconKind Icon, string Label, string Url);
+public sealed record LinkRow(LucideIconKind Icon, string Label, string Url)
+{
+    /// <summary>Where it leads, and its name when that's long enough to be cut short.</summary>
+    public string Tip => Label.Length > 28 ? Label + "\n" + Url : Url;
+}
 
 /// <summary>
 /// A clickable chip in the Compatibility card (a Minecraft version, a platform or a release channel) that filters

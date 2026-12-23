@@ -274,7 +274,7 @@ Unknown author	Autor desconhecido
 Know when a game starts and stops	Saber quando um jogo começa e termina
 Which instance, its Minecraft version, how long you played and whether it crashed.	Qual instância, a versão do Minecraft dela, quanto tempo você jogou e se ela travou.
 Show notifications	Mostrar notificações
-Small notes in the corner, with its name on them.	Pequenos avisos no canto, com o nome dele.
+Small notes in the corner, with its name on them. At most 3 a minute.	Pequenos avisos no canto, com o nome dele. No máximo 3 por minuto.
 Keep a little data of its own	Guardar alguns dados próprios
 Up to 64 KB, only its own. Deleted with the module.	Até 64 KB, só os dele. Apagados junto com o módulo.
 Add a card to Home	Adicionar um cartão ao Início
@@ -333,7 +333,7 @@ Connect to the internet	Conectar à internet
 Only {0}. Those sites see your IP address and what it sends them.	Só {0}. Esses sites veem o seu endereço IP e o que ele envia a eles.
 The sites it reaches see your IP address and what it sends them.	Os sites que ele acessa veem o seu endereço IP e o que ele envia a eles.
 See your instances	Ver as suas instâncias
-Their names, versions, loaders, mods and memory.	Nomes, versões, loaders, mods e memória delas.
+Their names, versions, loaders, memory, mods and other content.	Nomes, versões, loaders, memória, mods e outros conteúdos delas.
 Read and edit instance files	Ler e editar ficheiros das instâncias
 Text files like configs and options. Never mods or programs, but a bad change can break an instance.	Ficheiros de texto como configs e opções. Nunca mods ou programas, mas uma mudança errada pode quebrar uma instância.
 Start games and change memory	Iniciar jogos e mudar a memória
@@ -346,7 +346,7 @@ Deny	Negar
 Allow all	Permitir tudo
 Allow selected	Permitir selecionadas
 Add without them	Adicionar sem elas
-The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it.	As amarelas vão mais longe: as suas instâncias ou a internet. Desative-as se não confiar em quem fez.
+The ones in yellow reach further: your instances, your worlds or the internet. Turn them off unless you trust who made it.	Os amarelos vão mais longe: as suas instâncias, os seus mundos ou a internet. Desative-os, a menos que confie em quem o fez.
 Nothing else: no programs, nothing on your PC outside Modal.	Nada além disso: nenhum programa, nada no seu PC fora do Modal.
 From {0}	De {0}
 A page from {0}, not part of Modal	Uma página de {0}, não do Modal
@@ -449,9 +449,9 @@ Add modpacks from Modrinth and CurseForge to your Instances page. Modal asks you
 Delete instances	Eliminar instâncias
 Modal asks you each time. A deleted instance can't be brought back.	O Modal pergunta a cada vez. Uma instância eliminada não pode ser recuperada.
 Access logs	Acessar registos
-Your instances' logs and crash reports, past ones too. They can include your username and folder names.	Os registos e relatórios de travamento das suas instâncias, inclusive antigos. Podem conter o seu nome de utilizador e nomes de pastas.
+Your instances' logs and crash reports, past ones too, and what a game logs while it runs. They can include your username and folder names.	Os logs e relatórios de falha das suas instâncias, inclusive os antigos, e o que um jogo registra enquanto roda. Podem incluir o seu nome de utilizador e nomes de pastas.
 Access console	Acessar console
-What your servers' consoles say, including players' names and addresses. It can't type in them.	O que os consoles dos seus servidores dizem, a incluir nomes e endereços de jogadores. Ele não pode digitar neles.
+What your servers' consoles say, including players' names and addresses.	O que os consoles dos seus servidores mostram, a incluir nomes e endereços de jogadores.
 Add and manage instances from files	Adicionar e gerir instâncias de ficheiros
 Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	Adicionar ficheiros JAR e instâncias de qualquer lugar e mudar os argumentos do Java e o Java. Isso pode executar programas no seu PC. O Modal pergunta a cada vez.
 Edit the sidebar	Editar a barra lateral
@@ -520,7 +520,7 @@ Seasonal events	Eventos sazonais
 Modal dresses up for times of the year, like Halloween. Open the list to choose which.	O Modal se fantasia em algumas épocas do ano, como no Halloween. Abra a lista para escolher quais.
 Choose which events	Escolher eventos
 Halloween	Halloween
-31 October: pumpkin colours, a moon and bats, and a different game while you're offline.	31 de outubro: cores de abóbora, uma lua com morcegos e outro jogo enquanto você está offline.
+31 October: pumpkin colors, a moon and bats, and a different game while you're offline.	31 de outubro: cores de abóbora, uma lua com morcegos e outro jogo enquanto você está offline.
 Float the ghost through the graveyard while you wait to get back online. Candy in a row scores more, and golden pumpkins are worth five.	Faça o fantasma flutuar pelo cemitério enquanto a conexão não volta. Doces em sequência valem mais, e abóboras douradas valem cinco.
 Click or press Space to float	Clique ou pressione Espaço para flutuar
 Boo! Click or press Space to haunt again	Bu! Clique ou pressione Espaço para assombrar de novo
@@ -596,8 +596,8 @@ Only the pack's own files changed: what you added is as you left it.	Só os fich
 Removed a second copy of a mod	Uma segunda cópia de um mod foi removida
 Removed second copies of {0:n} mods	Segundas cópias de {0} mods foram removidas
 Move to {0}: a version of this instance with every project that's available for it	Mudar para {0}: uma versão desta instância com todos os projetos disponíveis para ela
-Each Minecraft version keeps its own files. A grey one gets the pack's newest version for it, beside the one you have.	Cada versão do Minecraft tem os próprios ficheiros. Uma a cinzento recebe a versão mais recente do pack para ela, ao lado da que já existe.
-Each version keeps its own files. A grey one can be moved to: your projects come along where they can.	Cada versão tem os próprios ficheiros. É possível mudar para uma a cinzento: os seus projetos vão junto quando possível.
+Each Minecraft version keeps its own files. A gray one gets the pack's newest version for it, beside the one you have.	Cada versão do Minecraft tem os próprios ficheiros. Uma a cinzento recebe a versão mais recente do pack para ela, ao lado da que já existe.
+Each version keeps its own files. A gray one can be moved to: your projects come along where they can.	Cada versão tem os próprios ficheiros. É possível mudar para uma a cinzento: os seus projetos vão junto quando possível.
 Couldn't get the list of versions. Check your internet connection.	Não foi possível obter a lista de versões. Verifique a conexão com a internet.
 Logs	Registos
 Files	Ficheiros
@@ -1034,8 +1034,8 @@ Home and Instances only	Só Início e Instâncias
 Credits	Créditos
 Show license texts	Mostrar textos das licenças
 Hide license texts	Ocultar textos das licenças
-From a file	De um arquivo
-Modal's own, one of twelve made to fit Modal, or a font file from your PC.	A do Modal, uma de doze ajustadas ao Modal ou um arquivo de fonte do seu PC.
+From a file	De um ficheiro
+Modal's own, one of twelve made to fit Modal, or a font file from your PC.	A do Modal, uma de doze ajustadas ao Modal ou um ficheiro de fonte do seu PC.
 Offset	Deslocamento
 Modal sizes your font to fit. If its letters still sit too high or low beside icons, move them here.	O Modal ajusta o tamanho da sua fonte. Se as letras ainda ficarem altas ou baixas demais ao lado dos ícones, mova-as aqui.
 Higher	Mais alto
@@ -1048,110 +1048,226 @@ Browse modpacks	Explorar modpacks
 Go to Modal	Ir para o Modal
 Lines or cards	Linhas ou cartões
 All instances (combined)	Todas as instâncias (combinadas)
-Every instance adds to the same ones	Cada instância acrescenta aos mesmos
+Every instance adds to the same ones	Cada instância adiciona aos mesmos
 Couldn't sync the instances	Não foi possível sincronizar as instâncias
-Servers are in beta	Os servidores estão em beta
-Hosting a server from Modal is new and will probably have some issues. Back up any worlds you care about.	Alojar um servidor a partir do Modal é novo e provavelmente terá alguns problemas. Faz uma cópia de segurança dos mundos que te importam.
-Worlds and packs are shared as soon as you pick. Settings, servers and the rest are copied as an instance starts, and what the game changed goes back when it closes. What an instance already had moves into the shared folder, so nothing is lost.	Os mundos e os pacotes são partilhados assim que escolhes. As definições, os servidores e o resto são copiados quando uma instância arranca, e o que o jogo mudou volta quando ela fecha. O que uma instância já tinha passa para a pasta partilhada, por isso nada se perde.
+Servers are in beta	Servidores estão em beta
+Hosting a server from Modal is new and will probably have some issues. Back up any worlds you care about.	Hospedar um servidor pelo Modal é novo e provavelmente terá alguns problemas. Faça backup dos mundos que importam para você.
+Worlds and packs are shared as soon as you pick. Settings, servers and the rest are copied as an instance starts, and what the game changed goes back when it closes. What an instance already had moves into the shared folder, so nothing is lost.	Mundos e pacotes são compartilhados assim que você escolhe. Definições, servidores e o resto são copiados quando uma instância inicia, e o que o jogo mudou volta quando ela fecha. O que uma instância já tinha vai para a pasta compartilhada, então nada se perde.
 
 # Updates (Services/Updater.cs)
 Modal {0} is ready	O Modal {0} está pronto
-It installs when you close Modal.	É instalado quando fechar o Modal.
+It installs when you close Modal.	Ele é instalado quando você fechar o Modal.
 Restart now	Reiniciar agora
 Close the other Modal windows first	Feche primeiro as outras janelas do Modal
-Then choose Restart now again, or close this one too.	Depois escolha novamente Reiniciar agora, ou feche também esta.
+Then choose Restart now again, or close this one too.	Depois escolha Reiniciar agora de novo, ou feche esta também.
 Playing Modal Launcher	A jogar Modal Launcher
-Anywhere	Em qualquer lado
+Anywhere	Em qualquer lugar
 On each screen	Em cada ecrã
-What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	O que o teu estado diz quando estás no Modal sem jogar. Desligado, nada aparece até um jogo começar.
-A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Um ecrã deixado vazio mostra a linha acima. {screen} é o nome do ecrã, como A explorar {screen}.
-Deleting	A eliminar
+What your status says when you're in Modal but not playing. Off, nothing shows until a game starts.	O que o seu status diz quando você está no Modal sem jogar. Desligado, nada aparece até um jogo começar.
+A screen left empty says the line above. {screen} is the screen's name, like Browsing {screen}.	Uma ecrã deixada vazia mostra a linha acima. {screen} é o nome da ecrã, como A explorar {screen}.
+Deleting	A excluir
 Couldn't change the sync source	Não foi possível alterar a origem da sincronização
 Updating Modal	A atualizar o Modal
-Modal opens again in a moment	O Modal abre novamente dentro de instantes
+Modal opens again in a moment	O Modal abre de novo em um instante
 See what's new	Ver novidades
 Hide	Ocultar
-Downloading {0}	A transferir {0}
+Downloading {0}	A baixar {0}
 Update ready	Atualização pronta
-Version {0} installs when you close Modal.	A versão {0} é instalada quando fechares o Modal.
+Version {0} installs when you close Modal.	A versão {0} é instalada quando você fechar o Modal.
 Modal updated	Modal atualizado
-You're now on version {0}.	Agora tens a versão {0}.
-Hidden features	Funcionalidades ocultas
-Have a code? Enter it to unlock something extra.	Tens um código? Introduz-o para desbloquear algo extra.
+You're now on version {0}.	Agora você está na versão {0}.
+Hidden features	Recursos ocultos
+Have a code? Enter it to unlock something extra.	Tem um código? Digite para desbloquear algo extra.
 Code	Código
 That code doesn't unlock anything.	Esse código não desbloqueia nada.
 Unlocked: the minecraft2shell pack check.	Desbloqueado: a verificação de pacotes do minecraft2shell.
-You've already unlocked this.	Já desbloqueaste isto.
+You've already unlocked this.	Você já desbloqueou isso.
 Check a pack for minecraft2shell	Verificar um pacote contra o minecraft2shell
-Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Larga aqui um pacote de recursos, modpack ou mod, ou escolhe um. A verificação é feita neste PC; nada é enviado.
+Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Solte aqui um pacote de recursos, modpack ou mod, ou escolha um. A verificação é feita neste PC; nada é enviado.
 Checked	Verificados
 Check a pack	Verificar um pacote
 Packs, modpacks and mods	Pacotes, modpacks e mods
 No minecraft2shell here	Nenhum minecraft2shell aqui
-There are no TrueType or OpenType fonts in it, and the exploit needs one.	Não tem tipos de letra TrueType nem OpenType, e o exploit precisa de um.
+There are no TrueType or OpenType fonts in it, and the exploit needs one.	Não há fontes TrueType ou OpenType nele, e o exploit precisa de uma.
 and {0} more	e mais {0}
-A font in it is built wrong	Um tipo de letra nele está mal construído
-{0} fonts in it are built wrong	{0} tipos de letra nele estão mal construídos
-That's often how a minecraft2shell font looks. Don't use this pack in another launcher, and tell whoever shared it. Modal's patched FreeType keeps you safe while you play in Modal.	É assim que um tipo de letra do minecraft2shell costuma ser. Não uses este pacote noutro launcher e avisa quem o partilhou. O FreeType corrigido do Modal mantém-te seguro enquanto jogas no Modal.
-It has a font, and it looks normal	Tem um tipo de letra, e parece normal
-It has {0} fonts, and they look normal	Tem {0} tipos de letra, e parecem normais
-Nothing points to minecraft2shell, but fonts are where it hides, so only use packs from people you trust. Modal loads every font with Mojang's patched FreeType either way.	Nada aponta para o minecraft2shell, mas é nos tipos de letra que ele se esconde, por isso usa só pacotes de pessoas em quem confias. O Modal carrega todos os tipos de letra com o FreeType corrigido da Mojang de qualquer forma.
-Not something this can check	Isto não pode ser verificado aqui
-Drop a resource pack, a modpack (.mrpack or .zip), a mod (.jar) or a font.	Larga um pacote de recursos, um modpack (.mrpack ou .zip), um mod (.jar) ou um tipo de letra.
+A font in it is built wrong	Uma fonte nele está malformada
+{0} fonts in it are built wrong	{0} fontes nele estão malformadas
+That's often how a minecraft2shell font looks. Don't use this pack in another launcher, and tell whoever shared it. Modal's patched FreeType keeps you safe while you play in Modal.	É assim que uma fonte do minecraft2shell costuma aparecer. Não use este pacote em outro launcher e avise quem o compartilhou. O FreeType corrigido do Modal mantém você seguro enquanto joga no Modal.
+It has a font, and it looks normal	Ele tem uma fonte, e ela parece normal
+It has {0} fonts, and they look normal	Ele tem {0} fontes, e elas parecem normais
+Nothing points to minecraft2shell, but fonts are where it hides, so only use packs from people you trust. Modal loads every font with Mojang's patched FreeType either way.	Nada indica minecraft2shell, mas é nas fontes que ele se esconde, então use apenas pacotes de pessoas em quem você confia. O Modal carrega todas as fontes com o FreeType corrigido da Mojang de qualquer forma.
+Not something this can check	Isso não pode ser verificado aqui
+Drop a resource pack, a modpack (.mrpack or .zip), a mod (.jar) or a font.	Solte um pacote de recursos, um modpack (.mrpack ou .zip), um mod (.jar) ou uma fonte.
 Couldn't open it	Não foi possível abrir
 Modal fixed a security problem in Minecraft	O Modal corrigiu um problema de segurança no Minecraft
-A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	Uma falha chamada minecraft2shell permitia que o pacote de recursos de um servidor executasse programas no teu PC, através de um tipo de letra feito de propósito. Está no próprio Minecraft, por isso afetava todos os launchers.
+A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	Uma falha chamada minecraft2shell permitia que o pacote de recursos de um servidor executasse programas no seu PC, por meio de uma fonte feita especialmente. Ela está no próprio Minecraft, então afetava todos os launchers.
 What Modal did	O que o Modal fez
-Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11).	Todas as versões do Minecraft que jogas no Modal carregam agora os tipos de letra com o FreeType corrigido da Mojang, incluindo as que a Mojang não corrigiu (1.20.5 a 1.21.11).
-Versions older than 1.20.5 never used FreeType, so they were never affected.	As versões anteriores à 1.20.5 nunca usaram o FreeType, por isso nunca foram afetadas.
-There's nothing you need to do. Your instances, worlds and mods are as they were.	Não precisas de fazer nada. As tuas instâncias, mundos e mods estão como estavam.
-Learn more	Saber mais
-Got it	Percebi
+Every version of Minecraft you play in Modal now loads fonts with Mojang's fixed FreeType, including the ones Mojang didn't patch (1.20.5 to 1.21.11).	Todas as versões do Minecraft que você joga no Modal agora carregam fontes com o FreeType corrigido da Mojang, inclusive as que a Mojang não corrigiu (1.20.5 a 1.21.11).
+Versions older than 1.20.5 never used FreeType, so they were never affected.	Versões anteriores à 1.20.5 nunca usaram o FreeType, então nunca foram afetadas.
+There's nothing you need to do. Your instances, worlds and mods are as they were.	Você não precisa fazer nada. As suas instâncias, mundos e mods continuam como estavam.
+Learn more	Saiba mais
+Got it	Entendi
 A critical update is out	Saiu uma atualização crítica
-It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Corrige um problema de segurança que podia deixar alguém executar programas no teu PC. O Modal fica bloqueado até a teres, para ninguém ser apanhado por uma versão antiga.
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	Ela corrige um problema de segurança que podia deixar alguém executar programas no seu PC. O Modal fica bloqueado até você tê-la, para ninguém ser pego por uma versão antiga.
 What's fixed	O que foi corrigido
-Downloading the update. Modal restarts into it by itself.	A transferir a atualização. O Modal reinicia nela sozinho.
-Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	O teu gestor de pacotes mantém esta cópia do Modal atualizada: atualiza o Modal aí (ou transfere-o da página que abriu) e depois abre-o de novo.
+Downloading the update. Modal restarts into it by itself.	A baixar a atualização. O Modal reinicia nela sozinho.
+Your package manager keeps this copy of Modal up to date: update Modal there (or download it from the page that opened), then open it again.	O seu gestor de pacotes mantém esta cópia do Modal atualizada: atualize o Modal por lá (ou baixe-o na página que abriu) e depois abra-o de novo.
 Close Modal	Fechar o Modal
-Fix by downloading critical update	Corrigir ao transferir a atualização crítica
+Fix by downloading critical update	Corrigir a baixar a atualização crítica
 Couldn't download the update: {0}	Não foi possível transferir a atualização: {0}
-{0}, then try again.	{0} e tenta de novo.
+{0}, then try again.	{0} e tente de novo.
 Add {0} to {1}?	Adicionar {0} a {1}?
-A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Um mod do {0}, com os mods de que precisa. Os mods são executados como programas no teu PC sempre que o jogo arranca.
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	Um mod do {0}, com os mods de que precisa. Mods rodam como programas no seu PC sempre que o jogo inicia.
 Version	Versão
 Page	Página
 The newest that fits	A mais recente compatível
 Add mod	Adicionar mod
-Only allow mods you trust.	Só permitas mods em que confias.
-{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} indica um ficheiro sem soma de verificação ({1}), por isso não pode ser instalado em segurança.
+Only allow mods you trust.	Só permita mods em que você confia.
+{0} lists a file without a checksum ({1}), so it can't be installed safely.	{0} lista um ficheiro sem checksum ({1}), então não pode ser instalado com segurança.
 "{0}" isn't a usable world name.	"{0}" não é um nome de mundo utilizável.
-Make your first instance	Cria a tua primeira instância
-Name it and pick how you'll play. Nothing downloads until you press Play.	Dá-lhe um nome e escolhe como vais jogar. Nada é transferido até carregares em Jogar.
+Make your first instance	Crie a sua primeira instância
+Name it and pick how you'll play. Nothing downloads until you press Play.	Dê um nome e escolha como você vai jogar. Nada é transferido até você apertar Jogar.
 With mods	Com mods
-How you'll play	Como vais jogar
+How you'll play	Como você vai jogar
 Survival	Sobrevivência
-{0} is in your library	{0} está na tua biblioteca
-It's open beside this: have a look round.	Está aberta aqui ao lado: dá uma vista de olhos.
+{0} is in your library	{0} está na sua biblioteca
+It's open beside this: have a look round.	Ela está aberta aqui ao lado: dê uma olhada.
 Create	Criar
-Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Usa a conta Microsoft que tem o Java Edition, e {0} fica pronta a jogar.
+Use the Microsoft account that owns Java Edition, and {0} is ready to play.	Use a conta Microsoft que tem o Java Edition, e {0} estará pronta para jogar.
 Open {0}	Abrir {0}
-Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Não foi possível contactar a Mojang para encontrar a versão mais recente. Verifica a tua ligação à internet ou cria uma mais tarde.
+Couldn't reach Mojang to find the newest version. Check your internet connection, or make one later.	Não foi possível falar com a Mojang para achar a versão mais recente. Confira a sua conexão com a internet ou crie uma depois.
 Couldn't make it: {0}	Não foi possível criar: {0}
 Fabric isn't out for Minecraft {0} yet.	O Fabric ainda não saiu para o Minecraft {0}.
-Your instance	A tua instância
-Default	Predefinido
+Your instance	A sua instância
+Default	Padrão
 Custom	Personalizado
 Choose another picture	Escolher outra imagem
-Choose a picture for its icon	Escolhe uma imagem para o ícone
-Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Não foi possível usar essa imagem. Escolhe uma imagem PNG, JPEG, WebP, GIF ou BMP.
+Choose a picture for its icon	Escolha uma imagem para o ícone
+Couldn't use that picture. Pick a PNG, JPEG, WebP, GIF or BMP image.	Não foi possível usar essa imagem. Escolha uma imagem PNG, JPEG, WebP, GIF ou BMP.
 Check for updates	Procurar atualizações
 Modal is up to date	O Modal está atualizado
-You're on version {0}.	Estás na versão {0}.
+You're on version {0}.	Você está na versão {0}.
 Couldn't check for updates	Não foi possível procurar atualizações
-Modal {0} is ready: restart to install it	O Modal {0} está pronto: reinicia para o instalar
+Modal {0} is ready: restart to install it	O Modal {0} está pronto: reinicie para instalar
 Updating to Modal {0}	A atualizar para o Modal {0}
 Modal {0} is out	Saiu o Modal {0}
 Results, and picks on Home	Resultados e sugestões no Início
+Skip Fabric's error window	Pular a janela de erro do Fabric
+When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	Quando o Modal sabe o que deu errado, ele mostra isso com uma correção, em vez de o Fabric mostrar também.
+Checking for malware	A verificar malware
+Malware found	Malware encontrado
+Modgrade found malware in these files, so Minecraft didn't start. Remove them before you play.	O Modgrade encontrou malware nestes ficheiros, então o Minecraft não foi iniciado. Remova-os antes de jogar.
+Don't play	Não jogar
+Remove and play	Remover e jogar
+Removed 1 file with malware	1 ficheiro com malware removido
+Removed {0:n} files with malware	{0} ficheiros com malware removidos
+
+# Module API 4: permissions, instance tabs, launch checks and world backups
+Add a tab to instances	Adicionar uma aba às instâncias
+"{0}" on every instance's page, with its own text and buttons.	"{0}" na página de cada instância, com texto e botões próprios.
+A tab on every instance's page, with its own text and buttons.	Uma aba na página de cada instância, com texto e botões próprios.
+Know what happens in Modal	Saber o que acontece no Modal
+When a game starts and stops (which instance, for how long, whether it crashed), instances are added or deleted, and servers start or stop.	Quando um jogo começa e termina (qual instância, por quanto tempo, se travou), quando instâncias são adicionadas ou excluídas e quando servidores iniciam ou param.
+Check games before they start	Verificar jogos antes de começarem
+It can ask you to wait before a game starts, saying why. You can always play anyway.	Ele pode pedir que você espere antes de um jogo começar, a dizer o motivo. Você sempre pode jogar mesmo assim.
+Look things up on Modrinth and CurseForge	Pesquisar no Modrinth e no CurseForge
+Search projects and see their versions, through Modal. It can't add anything with this.	Pesquisar projetos e ver as suas versões, pelo Modal. Com isso ele não pode adicionar nada.
+Copy text	Copiar texto
+Only when you click one of its buttons. It can't read what you copied.	Só quando você clica em um dos botões dele. Ele não pode ler o que você copiou.
+Open web pages	Abrir páginas da web
+In your browser, only when you click one of its buttons.	No seu navegador, só quando você clica em um dos botões dele.
+Save and open files you choose	Guardar e abrir ficheiros que você escolher
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Só quando você clica em um dos botões dele, e só o ficheiro que você escolher na janela do próprio PC. Apenas ficheiros de texto.
+Know your Minecraft name	Saber o seu nome no Minecraft
+Your player name and UUID. Never your password or sign-in.	O seu nome de jogador e UUID. Nunca a sua senha ou login.
+Change instances	Alterar instâncias
+Add mods from Modrinth and CurseForge (Modal asks you first), update mods and modpacks, rename instances, change their icons, memory and game window.	Adicionar mods do Modrinth e do CurseForge (o Modal pergunta antes), atualizar mods e modpacks, renomear instâncias, mudar os seus ícones, memória e janela do jogo.
+Start and stop games	Iniciar e parar jogos
+It can start an instance, and stop a game when you click one of its buttons. Modal tells you each time. Never Java arguments.	Ele pode iniciar uma instância e parar um jogo quando você clica em um dos botões dele. O Modal avisa a cada vez. Nunca argumentos do Java.
+New instances, and modpacks from Modrinth and CurseForge. Modal asks you each time, showing the size.	Novas instâncias, e modpacks do Modrinth e do CurseForge. O Modal pergunta a cada vez, a mostrar o tamanho.
+Back up and restore worlds	Fazer backup e restaurar mundos
+See your worlds and keep backups of them. Putting a backup back asks you first, and backs up the world as it is.	Ver os seus mundos e manter backups deles. Restaurar um backup pergunta antes e faz backup do mundo como ele está.
+See your screenshots	Ver as suas capturas de ecrã
+Their names and dates, and show them on its pages. The pictures themselves never reach it.	Nomes e datas delas, e mostrá-las nas páginas dele. As imagens em si nunca chegam até ele.
+Run your servers	Gerir os seus servidores
+Start and stop your servers and type commands in their consoles, like an operator.	Iniciar e parar os seus servidores e digitar comandos nos consoles deles, como um operador.
+Last used at {0}	Usado pela última vez às {0}
+It can see things about you and reach the internet, so it could send what it sees to {0}.	Ele pode ver coisas sobre você e acessar a internet, então poderia enviar o que vê para {0}.
+This tab comes from a module made by Modal.	Esta aba vem de um módulo feito pelo Modal.
+Everything in this tab comes from {0}, not from Modal.	Tudo nesta aba vem de {0}, não do Modal.
+Play anyway	Jogar mesmo assim
+{0} asks you to wait	{0} pede que você espere
+Put {0} back as it was?	Deixar {0} como era antes?
+The world is replaced with this backup. The world as it is now is backed up first, so this can be undone.	O mundo é substituído por este backup. Antes é feito um backup do mundo como está agora, então isso pode ser desfeito.
+The world is added back to the instance from this backup.	O mundo volta para a instância a partir deste backup.
+Backup from	Backup de
+Put it back	Restaurar
+A new instance on your Instances page. Modal downloads the game from Mojang, and the loader from its makers.	Uma nova instância na sua página de Instâncias. O Modal transfere o jogo da Mojang e o loader dos criadores dele.
+{0} stopped {1}	{0} parou {1}
+{0} is stopping {1}	{0} está a parar {1}
+{0} put {1} back	{0} restaurou {1}
+The world as it was is kept as a backup too.	O mundo como estava também fica guardado como backup.
+Save a file from {0}	Guardar um ficheiro de {0}
+Open a file for {0}	Abrir um ficheiro para {0}
+Text files	Ficheiros de texto
+
+# Module API 4: modules' parts in Modal's own screens
+Add to Modal's screens	Adicionar às ecrãs do Modal
+Parts of its own, with its name on them, on: {0}. You can hide each one where it shows.	Partes próprias, com o nome dele, em: {0}. Você pode ocultar cada uma onde ela aparece.
+an instance's Content tab	a aba Conteúdo de uma instância
+an instance's Logs tab	a aba Registos de uma instância
+an instance's Settings tab	a aba Definições de uma instância
+a server's page	a página de um servidor
+a project's page in Discover	a página de um projeto em Descobrir
+Hide here	Ocultar aqui
+Show it again in Settings › Modules	Mostre de novo em Definições › Módulos
+Show it again in Settings › Modules.	Mostre de novo em Definições › Módulos.
+{0} is hidden from {1}	{0} está oculto em {1}
+Hidden from {0}	Oculto em: {0}
+Name (3 to 16 letters, digits or _)	Nome (de 3 a 16 letras, números ou _)
+Pick an account to keep playing.	Escolha uma conta para continuar a jogar.
+Offline play isn't unlocked on this PC yet.	O jogo offline ainda não está liberado neste PC.
+Your Microsoft account name	O nome da sua conta Microsoft
+Add offline name	Adicionar nome offline
+Try connecting again	Tentar conectar de novo
+Play as {0}	Jogar como {0}
+Don't own it yet?	Ainda não tem o jogo?
+Get Minecraft	Comprar Minecraft
+Still no connection.	Ainda sem conexão.
+Sign in once with a Microsoft account that owns Minecraft: Java Edition. After that, you can play offline whenever Modal has been online in the last two weeks.	Entre uma vez com uma conta Microsoft que tenha o Minecraft: Java Edition. Depois disso, você pode jogar offline sempre que o Modal tiver ficado online nas últimas duas semanas.
+Modal hasn't checked in the last two weeks that your Microsoft account owns Minecraft: Java Edition. Connect to the internet and open Modal once, and you can play offline again.	O Modal não verificou nas últimas duas semanas que a sua conta Microsoft tem o Minecraft: Java Edition. Conecte-se à internet e abra o Modal uma vez, e você poderá jogar offline de novo.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	O relógio deste PC está atrasado, então o Modal não consegue saber há quanto tempo verificou que a sua conta Microsoft tem o Minecraft: Java Edition. Acerte o relógio e tente de novo.
+You're online, so play with your Microsoft account. Offline accounts are only for when there's no internet.	Você está online, então jogue com a sua conta Microsoft. Contas offline são só para quando não há internet.
+A name is 3 to 16 letters, digits or underscores.	Um nome tem de 3 a 16 letras, números ou sublinhados.
+That's your Microsoft account's name, which is already in the list.	Esse é o nome da sua conta Microsoft, que já está na lista.
+This account isn't in Modal any more.	Esta conta não está mais no Modal.
+Mod loader	Carregador de mods
+{0} for Minecraft {1}. A new version installs the next time you play.	{0} para Minecraft {1}. Uma versão nova é instalada da próxima vez que jogar.
+{0} for Minecraft {1}. Updating the modpack sets the version the pack asks for.	{0} para Minecraft {1}. Atualizar o modpack define a versão que o pack pede.
+{0} {1} is out.	{0} {1} saiu.
+{0} is on {1} {2}	{0} agora usa {1} {2}
+It installs the next time you play.	Ela é instalada da próxima vez que jogar.
+It was on {0}. It installs the next time you play.	Antes era {0}. A nova é instalada da próxima vez que jogar.
+It was on {0}, a newer version. It installs the next time you play; mods made for the newer one may not load.	Antes era {0}, uma versão mais nova. Ela é instalada da próxima vez que jogar; mods feitos para a mais nova podem não carregar.
+{0} has no versions listed for Minecraft {1}.	{0} não tem versões para Minecraft {1}.
+Couldn't load {0} versions. Check your internet connection.	Não foi possível carregar as versões do {0}. Verifique a sua ligação à Internet.
+Couldn't change {0}	Não foi possível mudar o {0}
+Recommended	Recomendada
+Beta	Beta
+Plugins	Plugins
+plugins	plugins
+Plugin	Plugin
+plugin	plugin
+{0:n} plugins	{0} plugins
+{0:n} plugin	{0} plugin
+For any server	Para qualquer servidor
+No server	Nenhum servidor
+Shows everything · Install asks which server	Mostra tudo · Instalar pergunta qual servidor
+The server you're adding to. Results only show plugins made for its software.	O servidor de destino. Os resultados só mostram plugins feitos para o software dele.
+Find plugins	Encontrar plugins
+Choose the server to add it to. Modal picks the version made for its software and Minecraft version.	Escolha o servidor onde adicionar. O Modal escolhe a versão feita para o software e a versão do Minecraft dele.
+Plugins run on Paper and Purpur servers, and you don't have one yet. Make one first.	Os plugins funcionam em servidores Paper e Purpur, e ainda não tem nenhum. Crie um primeiro.
+New server	Novo servidor
 For safety, updates install once they've been out for a day.	Por segurança, as atualizações são instaladas um dia depois de serem publicadas.
 Sandbox the game	Isolar o jogo
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Os mods só podem alterar a sua instância e não conseguem ler os teus outros ficheiros nem o teu início de sessão. Alguns mods que usam ficheiros noutros locais podem não funcionar.
@@ -1178,3 +1294,25 @@ This instance shares folders with {0} (Settings › Sync), which runs without th
 Modal is locked while the game runs	O Modal fica bloqueado enquanto o jogo está aberto
 The game runs in the sandbox, but it shares this X11 display with Modal, and X11 lets any program click and type in other windows. So that a mod can't use Modal to get out, Modal unlocks when the game closes.	O jogo roda isolado, mas partilha este ecrã X11 com o Modal, e o X11 deixa qualquer programa clicar e digitar em outras janelas. Para que um mod não consiga usar o Modal para sair, o Modal é desbloqueado quando o jogo fecha.
 Stop the game	Parar o jogo
+
+# Modal 2.0: instance categories
+New category	Nova categoria
+Category options	Opções da categoria
+Rename	Mudar o nome
+Move up	Mover para cima
+Move down	Mover para baixo
+Delete category	Eliminar categoria
+Its instances stay: they move out of the category.	As instâncias dela mantêm-se: apenas saem da categoria.
+Drag instances here to file them in this category.	Arraste instâncias para aqui para as guardar nesta categoria.
+Move to	Mover para
+No category	Sem categoria
+New	Novo
+Any version, modded or not	Qualquer versão, com ou sem mods
+Category	Categoria
+A group to drag instances into	Um grupo para onde arrastar instâncias
+A Modrinth .mrpack on this PC	Um .mrpack do Modrinth neste computador
+Rename category	Mudar o nome da categoria
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Arraste instâncias para ela para as manter juntas. Abre e fecha, por isso não estorvam até precisar delas.
+Its instances stay in it.	As instâncias dela continuam lá.
+Create category	Criar categoria
+Category name	Nome da categoria

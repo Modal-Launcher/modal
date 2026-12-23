@@ -25,6 +25,7 @@ public sealed partial class HomeViewModel : PageViewModel
             foreach (var card in _allWorlds.Where(c => c.Instance.Model.Id == instanceId && c.World.Folder == folder)) card.RefreshBanner();
         });
         Halloween.Current.PropertyChanged += (_, _) => Update();
+        Christmas.Current.PropertyChanged += (_, _) => Update();
         ModuleCards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasModuleCards));
         Update();
     }
@@ -207,6 +208,11 @@ public sealed partial class HomeViewModel : PageViewModel
         {
             Greeting = account is null ? "Happy Halloween" : $"Happy Halloween, {account.Username}";
             Subtitle = "Pick up where you left off, if you dare.";
+        }
+        else if (Christmas.Current.IsOn)
+        {
+            Greeting = account is null ? "Merry Christmas" : $"Merry Christmas, {account.Username}";
+            Subtitle = "Pick up where you left off, or start something new.";
         }
         else
         {

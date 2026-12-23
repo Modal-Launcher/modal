@@ -181,7 +181,7 @@ public sealed class YouTubePlayer : Panel
             IsHitTestVisible = false, Children = { _title, _channel },
         };
 
-        var accent = Application.Current?.TryFindResource("ModalAccentBrush", out var found) == true && found is IBrush brush
+        var accent = Application.Current is { } app && app.TryGetResource("ModalAccentBrush", app.ActualThemeVariant, out var found) && found is IBrush brush
             ? brush : new SolidColorBrush(Color.Parse("#5CC8FF"));
         _seek = new MediaBar { Fill = accent };
         _seek.Hovered += _ => PlaceBubble();

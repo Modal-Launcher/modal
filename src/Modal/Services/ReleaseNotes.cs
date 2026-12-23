@@ -1,0 +1,141 @@
+using Velopack;
+
+namespace Modal.Services;
+
+/// <summary>One part of a version's changelog: "Instances", and what changed there.</summary>
+public sealed record ReleaseChanges(string Title, IReadOnlyList<string> Items);
+
+/// <summary>
+/// What a version of Modal brought, shown in Modal itself (<see cref="ViewModels.Dialogs.WhatsNewViewModel"/>): it comes
+/// with the version, so it needs no connection. A release adds itself at the top of <see cref="All"/>.
+/// </summary>
+/// <param name="Version">The version in full ("2.0.0", or "2.0.0-dev.1" for a development build).</param>
+/// <param name="Name">How it's called ("Modal 2.0").</param>
+/// <param name="Released">The day it came out.</param>
+/// <param name="Description">What it is, a paragraph each.</param>
+/// <param name="Changes">Everything that changed, by part of Modal.</param>
+public sealed record ReleaseNotes(string Version, string Name, DateTime Released, IReadOnlyList<string> Description, IReadOnlyList<ReleaseChanges> Changes)
+{
+    /// <summary>Newest first.</summary>
+    public static IReadOnlyList<ReleaseNotes> All { get; } = new ReleaseNotes[]
+    {
+        new("2.0.0-dev.1", "Modal 2.0 Short Developmental Build", new DateTime(2026, 12, 23),
+            new[]
+            {
+                "This is an early build of Modal 2.0, for people who want to try it before it's finished. A lot of it is new and has only been used by a few people, so you may run into bugs. Your instances, worlds, skins and accounts carry over from 1.4.",
+                "You can sort the Instances page with categories. Add one from the New menu and drag instances into it. Everything on the page can be dragged into a different order too. When you make an instance, you now pick the mod loader from a list, and there's a short explanation if you don't know what a loader is.",
+                "The Settings tab of an instance can switch it to another mod loader, or to another version of the same one. Modal checks your mods first and shows you which of them exist for the new loader. It keeps the old files in case you want to switch back. If you install a different version of a modpack you already have, Modal asks whether to put it in that instance or make a new one.",
+                "There's a Share button beside Play. It gives you a link to your mod list that you can send to a friend. Their Modal then sets up an instance with the same mods and versions, or adds the mods to an instance they have. If you change your mods later, they see the differences the next time they play and decide whether to take them. You can leave mods out of the list and stop sharing whenever you want. Mods have to come from Modrinth or CurseForge for this to work. The list is encrypted on your PC, so Modal's sync server can't read it.",
+                "Modal works offline now. You need to have signed in once with a Microsoft account that owns Minecraft: Java Edition, and Modal has to go online at least every two weeks to check it.",
+                "Before a game starts, Modal compares its files with a list of known Minecraft malware kept by Modgrade. If a file is on it, the game won't start and Modal offers to delete the file. Modal downloads the full list and checks it on your PC, so your mods aren't sent to anyone. Malware that hasn't been reported yet won't be found this way.",
+                "Fabric shows an error window when it can't start a game, usually because a mod is missing or doesn't match. If Modal recognizes the problem, it closes that window and shows its own, with a button that fixes it. There's a switch for this in Settings if you prefer Fabric's.",
+                "For Paper and Purpur servers, there's a Plugins tab in Discover. It installs plugins from Modrinth for your server's version, including the plugins they need. You can also give a server a picture, which other players see in their server list.",
+                "Modules can add tabs, menu entries and other parts to Modal's pages. If you don't want one of those parts, you can hide it. Modal lists a module's permissions before you add it, and you can say no to the optional ones. If we've checked a module, it has a verified badge. We took the five modules from 1.4 out of Discover, but if you had one, it's still there.",
+                "Screenshots can be sorted into categories by dragging, and filtered by instance, category or date. Ctrl+click and Shift+click select more than one. Sorting them in Modal doesn't move the files.",
+                "The character on the Skins page walks, and its cape swings as it goes. Skins in your library walk while the mouse is over them.",
+                "We redid all of Modal's pop-ups. They have the same sizes and buttons, and they scroll if your window is small. Many of them have a drawing that shows what a button will do, using your own instance or skin. Icons in the sidebar move a little when you point at them. If you don't like the movement, turn on Reduce motion in Settings.",
+                "Until 26 December, Modal's built-in themes are green and gold for Christmas, and there are trees in the sidebar. If you made your own theme, it doesn't change. The switch for this is in Settings, under Seasonal events. The Christmas colors are in the theme editor too, so you can use them in July.",
+                "On Linux, Settings has a new page. You can pick a graphics card there, choose between Wayland and X11, and switch on GameMode, MangoHud or Zink. It also has environment variables, a command to start the game through, and the option to use your distribution's GLFW, SDL or OpenAL. You can set all of this for a single instance as well. Laptops with two graphics cards use the faster one for games. We also fixed games not starting when /tmp is mounted noexec, and Minecraft 1.12.2 and older not starting without xrandr.",
+                "We've only tried the Linux settings in a virtual machine, so we don't know yet how they do on real NVIDIA and AMD cards or on a Steam Deck. Modal for Linux needs an x86-64 processor.",
+                "There's a Mac version for the first time, for macOS 12 and newer, on Apple silicon and Intel. We don't have a Mac, so nobody has tested it. It may not even open. If you try it, please tell us what happened on Discord or GitHub. macOS will block it the first time, because Apple hasn't notarized it, and you'll have to allow it in System Settings, under Privacy & Security. On Apple silicon, Minecraft 1.18.2 and older need Rosetta. The game sandbox doesn't work on Macs.",
+                "Modal used to install updates by itself. Now it tells you in the sidebar and waits until you click Update. If an update fixes a serious security problem, we can mark it critical, and then Modal still downloads it and asks you to install it before you can go on.",
+                "The new text in this build hasn't been translated yet, so you'll see some English if you use Modal in another language.",
+            },
+            new ReleaseChanges[]
+            {
+                new("Instances", new[]
+                {
+                    "You can make categories from the New menu and drag instances into them. Move to in an instance's menu does the same.",
+                    "Instances and categories can be dragged into any order.",
+                    "When you make an instance, you pick the mod loader from a list that explains what loaders are.",
+                    "An instance can switch to another mod loader or loader version from its Settings tab. You see which mods have a version for the new loader first, and the old files are kept.",
+                    "Vanilla instances don't offer shaders anymore, because shaders need a mod.",
+                    "A modpack is installed in its newest version for the newest Minecraft it supports.",
+                    "If you install another version of a modpack you have, Modal asks whether it goes into that instance or a new one.",
+                }),
+                new("Playing", new[]
+                {
+                    "You can play offline for two weeks after Modal was last online, with your account's name or an offline name.",
+                    "Modal checks a game's files against Modgrade's malware list before each start. The check runs on your PC.",
+                    "When Modal knows why a Fabric game can't start, it shows its own explanation and fix in place of Fabric's error window. There's a switch for it in Settings.",
+                }),
+                new("Sharing with friends", new[]
+                {
+                    "The Share button beside Play copies a link to an instance's mods. You can add a note, and leave out mods like a minimap.",
+                    "Opening the link shows the mods and adds an instance with them. They can also go into an instance your friend already has.",
+                    "If the link doesn't open Modal, copy it and press Ctrl+V in Modal, or use Join a friend in the New menu.",
+                    "When the shared mods have changed, Modal lists the differences before you play. Your old mods are kept.",
+                    "It works with mods from Modrinth and CurseForge. The list is encrypted before it leaves your PC.",
+                }),
+                new("Modules", new[]
+                {
+                    "The five modules from 1.4 were taken out of Discover. If you had added one, you still have it.",
+                    "Modules can add tabs, menu entries and parts to Modal's pages, and you can hide each of them.",
+                    "You see a module's permissions before you add it, and can turn off the optional ones.",
+                    "Modules we've checked have a verified badge.",
+                    "A module's page can have an animated icon in the sidebar.",
+                    "Discover gets its list of modules from Modal's GitHub, so new ones appear without an update. The Modules tab is hidden while that list is empty.",
+                }),
+                new("Servers", new[]
+                {
+                    "Discover has a Plugins tab for Paper and Purpur servers. It installs the file for your server's version and the plugins it depends on.",
+                    "A server's icon is a letter, or a picture you choose. Minecraft's server list can show the picture too.",
+                }),
+                new("Skins", new[]
+                {
+                    "The character on the Skins page walks, and its cape moves.",
+                    "Skins in the library walk while the mouse is over them.",
+                }),
+                new("Screenshots", new[]
+                {
+                    "You can drag screenshots into categories. The files stay in the instance's folder.",
+                    "Categories can be put side by side, and you can change how wide they are.",
+                    "The page can be filtered by instance, category and date.",
+                    "Ctrl+click and Shift+click select several screenshots.",
+                    "Placeholders show where the screenshots will be while the page loads.",
+                }),
+                new("Look and feel", new[]
+                {
+                    "Icons in the sidebar are animated. Reduce motion turns that off, along with the walking skins.",
+                    "Pop-ups that ask a question have a drawing of what will happen. It starts when you point at the button.",
+                    "Pop-ups scroll in a small window, and Tab stays inside the open one.",
+                    "Buttons have the same sizes and colors on every page.",
+                    "We adjusted the colors of the built-in themes, and of themes made from a single color.",
+                    "What's new opens in Modal. It used to open the website.",
+                    "The built-in themes have Christmas colors from 20 to 26 December. You can turn it off in Settings, under Seasonal events.",
+                }),
+                new("Linux", new[]
+                {
+                    "Settings has a Linux page with the graphics card, Wayland or X11, GameMode, MangoHud, Zink, the system's GLFW, SDL and OpenAL, environment variables and a start command. An instance can have its own settings.",
+                    "Games use the dedicated card on laptops with two graphics cards.",
+                    "Minecraft 1.19 and newer can run on Wayland, in the sandbox too.",
+                    "Games start when /tmp is mounted noexec.",
+                    "Minecraft 1.12.2 and older start without xrandr.",
+                    "Menus and tooltips open inside Modal's window in the Steam Deck's Game Mode. We haven't tried this on a Steam Deck.",
+                    "Show in folder selects the file.",
+                }),
+                new("macOS", new[]
+                {
+                    "There's a Mac version for Apple silicon and Intel, for macOS 12 and newer. Nobody has tested it on a Mac yet.",
+                    "Minecraft 1.18.2 and older need Rosetta on Apple silicon. Modal tells you how to install it.",
+                    "Deleted worlds and screenshots go to the Trash.",
+                }),
+                new("Updates", new[]
+                {
+                    "Modal tells you about a new version in the sidebar and waits for you to click Update.",
+                    "Critical security updates still download by themselves. You have to install one before you can use Modal again.",
+                }),
+                new("Other changes", new[]
+                {
+                    "The Windows installer is about a quarter smaller. It shows how much space Modal needs.",
+                    "A crash or a full disk can't leave Modal's files half written anymore.",
+                }),
+            }),
+    };
+
+    /// <summary>The notes for a version: its own, or the newest from before it (a small fix has none of its own).</summary>
+    public static ReleaseNotes? For(string version)
+        => SemanticVersion.TryParse(version.TrimStart('v', 'V'), out var wanted)
+            ? All.FirstOrDefault(n => SemanticVersion.Parse(n.Version) <= wanted)
+            : null;
+}

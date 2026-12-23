@@ -1,0 +1,10 @@
+<!--
+  Parts of .NET that trimming keeps whole (Directory.Build.targets). .NET's COM interfaces (IStream, IPersistFile...)
+  are called through Windows' tables of their methods, in order: trimming the ones nobody calls by name shifts the rest,
+  and a call then runs the wrong method without an error (setup made no shortcuts). The WebView uses IStream.
+-->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <namespace fullname="System.Runtime.InteropServices.ComTypes" />
+  </assembly>
+</linker>

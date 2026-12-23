@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Modal.Core.Settings;
 using Modal.UI.Controls;
 
 namespace Modal.Controls;
@@ -11,7 +12,7 @@ namespace Modal.Controls;
 /// <summary>
 /// The easter egg for clicking Home over and over (see LauncherShell): Modal's logo hops and spins, a shower of little
 /// Modal blocks tumbles down over the page and bounces once, and a note says "There's no place like home". On Halloween
-/// a flock of bats flaps up and away instead. About three seconds, then it takes itself off; made only when it plays.
+/// a flock of bats flaps up and away instead, and at Christmas it snows. About three seconds, then it takes itself off; made only when it plays.
 /// With reduced motion, just the note.
 /// </summary>
 public sealed class HomeEgg : Panel
@@ -26,11 +27,11 @@ public sealed class HomeEgg : Panel
     /// <summary>When it's over (the host removes it).</summary>
     public event Action? Finished;
 
-    public HomeEgg(bool halloween, Control? logo, IBrush noteBackground, IBrush noteText)
+    public HomeEgg(Season? season, Control? logo, IBrush noteBackground, IBrush noteText)
     {
         IsHitTestVisible = false;
         _logo = Motion.IsEnabled ? logo : null;
-        _rain = new Rain(this, halloween);
+        _rain = new Rain(this, season, noteBackground);
         Children.Add(_rain);
         _note = new Border
         {
@@ -43,7 +44,12 @@ public sealed class HomeEgg : Panel
             Opacity = 0,
             Child = new TextBlock
             {
-                Text = halloween ? "Boo! There's no place like home." : "There's no place like home.",
+                Text = season switch
+                {
+                    Season.Halloween => "Boo! There's no place like home.",
+                    Season.Christmas => "There's no place like home for the holidays.",
+                    _ => "There's no place like home.",
+                },
                 FontSize = 15,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = noteText,
@@ -108,7 +114,7 @@ public sealed class HomeEgg : Panel
         Next();
     }
 
-    /// <summary>The falling blocks (or the bats), drawn in code; the egg asks it to draw each frame.</summary>
+    /// <summary>The falling blocks (or the bats, or the snow), drawn in code; the egg asks it to draw each frame.</summary>
     private sealed class Rain : Control
     {
         private sealed class Drop
@@ -119,14 +125,18 @@ public sealed class HomeEgg : Panel
 
         private readonly HomeEgg _egg;
         private readonly bool _halloween;
+        private readonly bool _christmas;
+        private readonly IPen _snow;
         private readonly List<Drop> _drops = new();
         private double _last;
         private bool _seeded;
 
-        public Rain(HomeEgg egg, bool halloween)
+        public Rain(HomeEgg egg, Season? season, IBrush snow)
         {
             _egg = egg;
-            _halloween = halloween;
+            _halloween = season == Season.Halloween;
+            _christmas = season == Season.Christmas;
+            _snow = new Pen(snow, 0.17, lineCap: PenLineCap.Round);
             IsHitTestVisible = false;
         }
 
@@ -135,6 +145,18 @@ public sealed class HomeEgg : Panel
             _seeded = true;
             if (!Motion.IsEnabled) return;
             var random = new Random();
+            if (_christmas)
+            {
+                // Snow starts spread out above the page, and falls slowly enough to see its shape.
+                for (var i = 0; i < 40; i++)
+                    _drops.Add(new Drop
+                    {
+                        X = random.NextDouble() * size.Width, Y = -20 - random.NextDouble() * size.Height * 0.6,
+                        Vy = size.Height * (0.3 + random.NextDouble() * 0.2), Spin = (random.NextDouble() * 2 - 1) * 60,
+                        Size = 6 + random.NextDouble() * 8, Flap = random.NextDouble() * 6,
+                    });
+                return;
+            }
             var count = _halloween ? 18 : 42;
             for (var i = 0; i < count; i++)
                 _drops.Add(_halloween
@@ -176,6 +198,15 @@ public sealed class HomeEgg : Panel
                         DrawBat(context, new Point(d.X, d.Y), d.Size, Math.Sin(d.Flap));
                         continue;
                     }
+                    if (_christmas)
+                    {
+                        d.Flap += dt * 1.6;
+                        d.X += Math.Sin(d.Flap) * 24 * dt;
+                        d.Y += d.Vy * dt;
+                        d.Angle += d.Spin * dt;
+                        DrawFlake(context, new Point(d.X, d.Y), d.Size, d.Angle);
+                        continue;
+                    }
                     d.Vy += 900 * dt;
                     d.X += d.Vx * dt;
                     d.Y += d.Vy * dt;
@@ -209,6 +240,13 @@ public sealed class HomeEgg : Panel
             context.DrawGeometry(Top, null, TopFace);
             context.DrawGeometry(Left, null, LeftFace);
             context.DrawGeometry(Right, null, RightFace);
+        }
+
+        private void DrawFlake(DrawingContext context, Point at, double size, double angle)
+        {
+            using var _ = context.PushTransform(Matrix.CreateScale(size, size) * Matrix.CreateRotation(angle * Math.PI / 180)
+                                                * Matrix.CreateTranslation(at.X, at.Y));
+            context.DrawGeometry(null, _snow, ChristmasArt.Flake);
         }
 
         /// <summary>A bat (the sidebar's, from HalloweenArt), its wings beating with <paramref name="beat"/> (-1 to 1).</summary>

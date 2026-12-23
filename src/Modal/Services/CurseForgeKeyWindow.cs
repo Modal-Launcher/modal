@@ -47,8 +47,24 @@ public sealed partial class CurseForgeKeyWindow : IDisposable
         _dataFolder = dataFolder;
     }
 
-    /// <summary>Whether the window can open here (on Windows it needs the WebView2 runtime).</summary>
-    public static bool IsAvailable() => SignInWindow.IsAvailable();
+    /// <summary>
+    /// Whether a page can be shown inside Modal here. On Windows that needs the Microsoft Edge WebView2 runtime, which
+    /// ships with Windows 11 and almost every Windows 10 PC; without it Modal uses the browser.
+    /// </summary>
+    public static bool IsAvailable()
+    {
+        if (!OperatingSystem.IsWindows()) return true;
+        const string key = @"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+        foreach (var path in new[] { @"SOFTWARE\WOW6432Node\" + key, @"SOFTWARE\" + key })
+        {
+            foreach (var hive in new[] { Microsoft.Win32.Registry.LocalMachine, Microsoft.Win32.Registry.CurrentUser })
+            {
+                using var k = hive.OpenSubKey(path);
+                if (k?.GetValue("pv") is string version && version.Length > 0 && version != "0.0.0.0") return true;
+            }
+        }
+        return false;
+    }
 
     /// <summary>Opens the console and waits: for a key, the window being closed, or Google turning the window down.</summary>
     /// <param name="dataFolder">The browser engine's own folder (kept, so you stay signed in to the console next time).</param>

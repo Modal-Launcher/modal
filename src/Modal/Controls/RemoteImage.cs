@@ -33,6 +33,13 @@ public static class RemoteImage
     public static readonly AttachedProperty<bool> IsLoadedProperty =
         AvaloniaProperty.RegisterAttached<Image, bool>("IsLoaded", typeof(RemoteImage));
 
+    /// <summary>
+    /// True when there's no picture to show: none was given, or it couldn't be loaded. What stands in for it (an icon)
+    /// shows then: <c>IsVisible="{Binding #Face.(controls:RemoteImage.IsMissing)}"</c>. (Not while it downloads.)
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsMissingProperty =
+        AvaloniaProperty.RegisterAttached<Image, bool>("IsMissing", typeof(RemoteImage), true);
+
     static RemoteImage()
     {
         UrlProperty.Changed.AddClassHandler<Image>((image, e) => _ = LoadAsync(image, e.NewValue as string));
@@ -45,12 +52,14 @@ public static class RemoteImage
     public static bool GetIsIcon(Image image) => image.GetValue(IsIconProperty);
     public static void SetIsIcon(Image image, bool value) => image.SetValue(IsIconProperty, value);
     public static bool GetIsLoaded(Image image) => image.GetValue(IsLoadedProperty);
+    public static bool GetIsMissing(Image image) => image.GetValue(IsMissingProperty);
 
     private static async Task LoadAsync(Image image, string? url)
     {
         AnimatedImage.Stop(image);
         image.Source = null;
         image.SetValue(IsLoadedProperty, string.IsNullOrWhiteSpace(url));
+        image.SetValue(IsMissingProperty, string.IsNullOrWhiteSpace(url));
         if (string.IsNullOrWhiteSpace(url) || AppServices.Current is not { } services) return;
 
         var icon = GetIsIcon(image);
@@ -64,6 +73,7 @@ public static class RemoteImage
         if (icon && bitmap is not null) FitIcon(image, bitmap, services.Images.HasTransparency(bitmap));
         image.Source = bitmap;
         image.SetValue(IsLoadedProperty, true);
+        image.SetValue(IsMissingProperty, bitmap is null);
         // A picture that had to download fades in over where its skeleton was, instead of popping in.
         if (!cached && bitmap is not null) Reveal.FadeIn(image);
         // GIFs play from there (the first frame is what's shown above).

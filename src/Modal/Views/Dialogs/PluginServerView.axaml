@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modal.ViewModels"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Dialogs.PluginServerView"
+             x:DataType="dialogs:PluginServerViewModel"
+             Classes="dialog">
+
+  <StackPanel Classes="dialog-frame">
+    <StackPanel Classes="dialog-head">
+      <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+      <TextBlock Text="Choose the server to add it to. Modal picks the version made for its software and Minecraft version."
+                 Classes="dialog-text" />
+    </StackPanel>
+
+    <!-- Server -->
+    <StackPanel Spacing="8" IsVisible="{Binding HasServers}">
+      <TextBlock Text="Server" Classes="overline" />
+      <ComboBox ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ServerViewModel">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center" />
+              <TextBlock Classes="muted caption" VerticalAlignment="Center">
+                <Run Text="{Binding SoftwareName}" /><Run Text=" · " /><Run Text="{Binding GameVersion}" />
+              </TextBlock>
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+
+    <!-- No plugin servers -->
+    <ui:SquircleBorder Classes="notice" IsVisible="{Binding !HasServers}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <ui:LucideIcon Kind="Info" Classes="accent" VerticalAlignment="Top" />
+        <TextBlock Grid.Column="1" Classes="wrap"
+                   Text="Plugins run on Paper and Purpur servers, and you don't have one yet. Make one first." />
+      </Grid>
+    </ui:SquircleBorder>
+
+    <ui:DialogButtons>
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+      <Panel>
+        <Button Classes="accent" Command="{Binding NewServerCommand}" IsVisible="{Binding !HasServers}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="Plus" />
+            <TextBlock Text="New server" />
+          </StackPanel>
+        </Button>
+        <Button Classes="accent" Command="{Binding ConfirmCommand}" IsVisible="{Binding HasServers}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="Download" />
+            <TextBlock Text="Install" />
+          </StackPanel>
+        </Button>
+      </Panel>
+    </ui:DialogButtons>
+  </StackPanel>
+</UserControl>

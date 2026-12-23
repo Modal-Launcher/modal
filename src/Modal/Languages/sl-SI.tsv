@@ -89,7 +89,7 @@ Unknown author	Neznan avtor
 Know when a game starts and stops	Vedeti, kdaj se igra začne in konča
 Which instance, its Minecraft version, how long you played and whether it crashed.	Katera instanca, njena različica Minecrafta, koliko časa si igral in ali se je sesula.
 Show notifications	Prikazovati obvestila
-Small notes in the corner, with its name on them.	Kratka sporočila v kotu, z njegovim imenom.
+Small notes in the corner, with its name on them. At most 3 a minute.	Kratka sporočila v kotu, z njegovim imenom. Največ 3 na minuto.
 Keep a little data of its own	Hraniti nekaj lastnih podatkov
 Up to 64 KB, only its own. Deleted with the module.	Do 64 KB, samo svoje. Izbrišejo se z modulom.
 Add a card to Home	Dodati kartico na Domov
@@ -149,7 +149,7 @@ Connect to the internet	Povezati se z internetom
 Only {0}. Those sites see your IP address and what it sends them.	Samo {0}. Te strani vidijo tvoj naslov IP in kar jim pošilja.
 The sites it reaches see your IP address and what it sends them.	Strani, ki jih doseže, vidijo tvoj naslov IP in kar jim pošilja.
 See your instances	Videti tvoje instance
-Their names, versions, loaders, mods and memory.	Njihova imena, različice, nalagalnike, mode in pomnilnik.
+Their names, versions, loaders, memory, mods and other content.	Njihova imena, različice, nalagalnike, pomnilnik, mode in drugo vsebino.
 Read and edit instance files	Brati in urejati datoteke instanc
 Text files like configs and options. Never mods or programs, but a bad change can break an instance.	Besedilne datoteke, kot so konfiguracije in možnosti. Nikoli modi ali programi, a slaba sprememba lahko pokvari instanco.
 Start games and change memory	Zaganjati igre in spreminjati pomnilnik
@@ -162,7 +162,7 @@ Deny	Zavrni
 Allow all	Dovoli vse
 Allow selected	Dovoli izbrano
 Add without them	Dodaj brez njih
-The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it.	Rumena segajo dlje: do tvojih instanc ali interneta. Izklopi jih, če avtorju ne zaupaš.
+The ones in yellow reach further: your instances, your worlds or the internet. Turn them off unless you trust who made it.	Rumena segajo dlje: do tvojih primerkov, tvojih svetov ali interneta. Izklopi jih, razen če zaupaš avtorju.
 Nothing else: no programs, nothing on your PC outside Modal.	Nič drugega: nobenih programov, nič na tvojem računalniku zunaj Modala.
 From {0}	Od {0}
 A page from {0}, not part of Modal	Stran od {0}, ni del Modala
@@ -270,9 +270,9 @@ Add modpacks from Modrinth and CurseForge to your Instances page. Modal asks you
 Delete instances	Brisanje primerkov
 Modal asks you each time. A deleted instance can't be brought back.	Modal te vsakič vpraša. Izbrisanega primerka ni mogoče obnoviti.
 Access logs	Dostop do dnevnikov
-Your instances' logs and crash reports, past ones too. They can include your username and folder names.	Dnevniki in poročila o sesutjih tvojih primerkov, tudi starejši. Lahko vsebujejo tvoje uporabniško ime in imena map.
+Your instances' logs and crash reports, past ones too, and what a game logs while it runs. They can include your username and folder names.	Dnevniki in poročila o sesutjih tvojih primerkov, tudi starejši, in kar igra beleži, medtem ko teče. Lahko vsebujejo tvoje uporabniško ime in imena map.
 Access console	Dostop do konzole
-What your servers' consoles say, including players' names and addresses. It can't type in them.	Kaj pravijo konzole tvojih strežnikov, vključno z imeni in naslovi igralcev. Vanje ne more pisati.
+What your servers' consoles say, including players' names and addresses.	Kar izpisujejo konzole tvojih strežnikov, vključno z imeni in naslovi igralcev.
 Add and manage instances from files	Dodajanje in upravljanje primerkov iz datotek
 Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	Dodajanje datotek JAR in primerkov od koder koli ter spreminjanje argumentov Jave in Jave. To lahko zažene programe na tvojem računalniku. Modal te vsakič vpraša.
 Edit the sidebar	Urejanje stranske vrstice
@@ -342,7 +342,7 @@ Seasonal events	Sezonski dogodki
 Modal dresses up for times of the year, like Halloween. Open the list to choose which.	Modal se ob določenih časih v letu preobleče, na primer za noč čarovnic. Odpri seznam in izberi katere.
 Choose which events	Izberi dogodke
 Halloween	Noč čarovnic
-31 October: pumpkin colours, a moon and bats, and a different game while you're offline.	31. oktober: bučne barve, luna in netopirji ter druga igra, ko nisi povezan.
+31 October: pumpkin colors, a moon and bats, and a different game while you're offline.	31. oktober: bučne barve, luna in netopirji ter druga igra, ko nisi povezan.
 Float the ghost through the graveyard while you wait to get back online. Candy in a row scores more, and golden pumpkins are worth five.	Vodi duha čez pokopališče, dokler se povezava ne vrne. Bonboni zapored prinesejo več točk, zlate buče pa so vredne pet.
 Click or press Space to float	Klikni ali pritisni preslednico, da poletiš
 Boo! Click or press Space to haunt again	Bu! Klikni ali pritisni preslednico, da spet strašiš
@@ -546,6 +546,97 @@ Modal {0} is out	Izšel je Modal {0}
 Results, and picks on Home	Rezultati in predlogi na Domov
 Recommendations	Priporočila
 For safety, updates install once they've been out for a day.	Zaradi varnosti se posodobitve namestijo šele dan po izidu.
+Skip Fabric's error window	Preskoči Fabricovo okno z napako
+When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	Ko Modal ve, kaj je šlo narobe, ti to pokaže s popravkom, namesto da bi to pokazal še Fabric.
+Checking for malware	Iskanje zlonamerne programske opreme
+Malware found	Najdena zlonamerna programska oprema
+Modgrade found malware in these files, so Minecraft didn't start. Remove them before you play.	Modgrade je v teh datotekah našel zlonamerno programsko opremo, zato se Minecraft ni zagnal. Pred igranjem jih odstrani.
+Don't play	Ne igraj
+Remove and play	Odstrani in igraj
+Removed 1 file with malware	Odstranjena 1 datoteka z zlonamerno programsko opremo
+Removed {0:n} files with malware	Odstranjene datoteke z zlonamerno programsko opremo: {0}
+
+# Module API 4: permissions, instance tabs, launch checks and world backups
+Add a tab to instances	Dodajanje zavihka primerkom
+"{0}" on every instance's page, with its own text and buttons.	»{0}« na strani vsakega primerka, z lastnim besedilom in gumbi.
+A tab on every instance's page, with its own text and buttons.	Zavihek na strani vsakega primerka, z lastnim besedilom in gumbi.
+Know what happens in Modal	Vedeti, kaj se dogaja v Modalu
+When a game starts and stops (which instance, for how long, whether it crashed), instances are added or deleted, and servers start or stop.	Kdaj se igra začne in konča (kateri primerek, kako dolgo, ali se je sesula), kdaj se primerki dodajo ali izbrišejo ter kdaj se strežniki zaženejo ali ustavijo.
+Check games before they start	Preverjanje iger pred začetkom
+It can ask you to wait before a game starts, saying why. You can always play anyway.	Lahko te prosi, da počakaš, preden se igra začne, in pove zakaj. Vedno lahko vseeno igraš.
+Look things up on Modrinth and CurseForge	Iskanje po Modrinthu in CurseForgeu
+Search projects and see their versions, through Modal. It can't add anything with this.	Iskanje projektov in ogled njihovih različic prek Modala. S tem ne more ničesar dodati.
+Copy text	Kopiranje besedila
+Only when you click one of its buttons. It can't read what you copied.	Samo ko klikneš enega od njegovih gumbov. Ne more prebrati, kaj si kopiral.
+Open web pages	Odpiranje spletnih strani
+In your browser, only when you click one of its buttons.	V tvojem brskalniku, samo ko klikneš enega od njegovih gumbov.
+Save and open files you choose	Shranjevanje in odpiranje datotek, ki jih izbereš
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Samo ko klikneš enega od njegovih gumbov, in samo datoteko, ki jo izbereš v oknu svojega računalnika. Samo besedilne datoteke.
+Know your Minecraft name	Poznati tvoje ime v Minecraftu
+Your player name and UUID. Never your password or sign-in.	Tvoje ime igralca in UUID. Nikoli tvojega gesla ali prijave.
+Change instances	Spreminjanje primerkov
+Add mods from Modrinth and CurseForge (Modal asks you first), update mods and modpacks, rename instances, change their icons, memory and game window.	Dodajanje modov z Modrintha in CurseForgea (Modal te najprej vpraša), posodabljanje modov in paketov modov, preimenovanje primerkov, spreminjanje njihovih ikon, pomnilnika in okna igre.
+Start and stop games	Zaganjanje in ustavljanje iger
+It can start an instance, and stop a game when you click one of its buttons. Modal tells you each time. Never Java arguments.	Lahko zažene primerek in ustavi igro, ko klikneš enega od njegovih gumbov. Modal ti vsakič pove. Nikoli argumentov za Javo.
+New instances, and modpacks from Modrinth and CurseForge. Modal asks you each time, showing the size.	Novi primerki ter paketi modov z Modrintha in CurseForgea. Modal te vsakič vpraša in pokaže velikost.
+Back up and restore worlds	Varnostno kopiranje in obnavljanje svetov
+See your worlds and keep backups of them. Putting a backup back asks you first, and backs up the world as it is.	Vidi tvoje svetove in hrani njihove varnostne kopije. Pred obnovitvijo kopije te vpraša in shrani svet, kakršen je.
+See your screenshots	Videti tvoje posnetke zaslona
+Their names and dates, and show them on its pages. The pictures themselves never reach it.	Njihova imena in datume, in jih prikazati na svojih straneh. Same slike ga nikoli ne dosežejo.
+Run your servers	Upravljanje tvojih strežnikov
+Start and stop your servers and type commands in their consoles, like an operator.	Zaganjanje in ustavljanje tvojih strežnikov ter vnašanje ukazov v njihove konzole, kot operater.
+Last used at {0}	Nazadnje uporabljeno ob {0}
+It can see things about you and reach the internet, so it could send what it sees to {0}.	Lahko vidi stvari o tebi in doseže internet, zato bi lahko, kar vidi, poslal na {0}.
+This tab comes from a module made by Modal.	Ta zavihek prihaja iz modula, ki ga je naredil Modal.
+Everything in this tab comes from {0}, not from Modal.	Vse v tem zavihku prihaja iz {0}, ne iz Modala.
+Play anyway	Vseeno igraj
+{0} asks you to wait	{0} te prosi, da počakaš
+Put {0} back as it was?	Vrnem {0} v prejšnje stanje?
+The world is replaced with this backup. The world as it is now is backed up first, so this can be undone.	Svet se zamenja s to kopijo. Svet, kakršen je zdaj, se najprej shrani, zato je to mogoče razveljaviti.
+The world is added back to the instance from this backup.	Svet se iz te kopije vrne v primerek.
+Backup from	Kopija z dne
+Put it back	Obnovi
+A new instance on your Instances page. Modal downloads the game from Mojang, and the loader from its makers.	Nov primerek na strani Primerki. Modal prenese igro od Mojanga, nalagalnik pa od njegovih avtorjev.
+{0} stopped {1}	{0} je ustavil {1}
+{0} is stopping {1}	{0} ustavlja {1}
+{0} put {1} back	{0} je obnovil {1}
+The world as it was is kept as a backup too.	Svet, kakršen je bil, ostane tudi kot kopija.
+Save a file from {0}	Shrani datoteko iz {0}
+Open a file for {0}	Odpri datoteko za {0}
+Text files	Besedilne datoteke
+
+# Module API 4: modules' parts in Modal's own screens
+Add to Modal's screens	Dodajanje na zaslone Modala
+Parts of its own, with its name on them, on: {0}. You can hide each one where it shows.	Lastni deli z njegovim imenom na: {0}. Vsakega lahko skriješ tam, kjer se prikaže.
+an instance's Content tab	zavihku Content primerka
+an instance's Logs tab	zavihku Logs primerka
+an instance's Settings tab	zavihku Nastavitve primerka
+a server's page	strani strežnika
+a project's page in Discover	strani projekta v Odkrivaj
+Hide here	Skrij tukaj
+Show it again in Settings › Modules	Znova ga prikažeš v Nastavitve › Moduli
+Show it again in Settings › Modules.	Znova ga prikažeš v Nastavitve › Moduli.
+{0} is hidden from {1}	{0} je skrit na {1}
+Hidden from {0}	Skrito na: {0}
+Name (3 to 16 letters, digits or _)	Ime (3 do 16 črk, števk ali _)
+Pick an account to keep playing.	Izberite račun in igrajte naprej.
+Offline play isn't unlocked on this PC yet.	Igranje brez povezave na tem računalniku še ni odklenjeno.
+Your Microsoft account name	Ime vašega računa Microsoft
+Add offline name	Dodaj ime brez povezave
+Try connecting again	Poskusi se znova povezati
+Play as {0}	Igraj kot {0}
+Don't own it yet?	Igre še nimate?
+Get Minecraft	Kupi Minecraft
+Still no connection.	Še vedno ni povezave.
+Sign in once with a Microsoft account that owns Minecraft: Java Edition. After that, you can play offline whenever Modal has been online in the last two weeks.	Enkrat se prijavite z računom Microsoft, ki ima Minecraft: Java Edition. Potem lahko igrate brez povezave, če je bil Modal v zadnjih dveh tednih povezan.
+Modal hasn't checked in the last two weeks that your Microsoft account owns Minecraft: Java Edition. Connect to the internet and open Modal once, and you can play offline again.	Modal v zadnjih dveh tednih ni preveril, ali ima vaš račun Microsoft Minecraft: Java Edition. Povežite se z internetom in enkrat odprite Modal, nato boste spet lahko igrali brez povezave.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	Ura tega računalnika zaostaja, zato Modal ne more ugotoviti, kako dolgo nazaj je preveril, ali ima vaš račun Microsoft Minecraft: Java Edition. Nastavite pravilen čas in poskusite znova.
+You're online, so play with your Microsoft account. Offline accounts are only for when there's no internet.	Povezani ste, zato igrajte s svojim računom Microsoft. Računi brez povezave so samo za čas brez interneta.
+A name is 3 to 16 letters, digits or underscores.	Ime ima od 3 do 16 črk, številk ali podčrtajev.
+That's your Microsoft account's name, which is already in the list.	To je ime vašega računa Microsoft, ki je že na seznamu.
+This account isn't in Modal any more.	Tega računa ni več v Modalu.
+You're offline	Brez povezave ste
+Try again	Poskusi znova
 Sandbox the game	Igra v peskovniku
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Modi lahko spreminjajo samo svojo instanco in ne morejo brati vaših drugih datotek ali prijave. Nekateri modi, ki uporabljajo datoteke drugje, morda ne bodo delovali.
 Let it reach your local network	Dovoli dostop do lokalnega omrežja
@@ -571,3 +662,27 @@ This instance shares folders with {0} (Settings › Sync), which runs without th
 Modal is locked while the game runs	Modal je zaklenjen, dokler se igra izvaja
 The game runs in the sandbox, but it shares this X11 display with Modal, and X11 lets any program click and type in other windows. So that a mod can't use Modal to get out, Modal unlocks when the game closes.	Igra se izvaja v peskovniku, a si ta zaslon X11 deli z Modalom, X11 pa vsakemu programu dovoli, da klika in tipka v druga okna. Da mod Modala ne bi mogel uporabiti za pobeg, se Modal odklene, ko se igra zapre.
 Stop the game	Ustavi igro
+# Modal 2.0: buttons
+Close	Zapri
+
+# Modal 2.0: instance categories
+New category	Nova kategorija
+Category options	Možnosti kategorije
+Rename	Preimenuj
+Move up	Premakni gor
+Move down	Premakni dol
+Delete category	Izbriši kategorijo
+Its instances stay: they move out of the category.	Njene instance ostanejo: le iz kategorije se umaknejo.
+Drag instances here to file them in this category.	Povleci instance sem, da jih uvrstiš v to kategorijo.
+Move to	Premakni v
+No category	Brez kategorije
+New	Novo
+Any version, modded or not	Katera koli različica, z modi ali brez
+Category	Kategorija
+A group to drag instances into	Skupina, v katero povlečete primerke
+A Modrinth .mrpack on this PC	Modrinth .mrpack na tem računalniku
+Rename category	Preimenuj kategorijo
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Povlecite vanjo primerke, da bodo skupaj. Odpre in zapre se, zato niso v napoto, dokler jih ne potrebujete.
+Its instances stay in it.	Njeni primerki ostanejo v njej.
+Create category	Ustvari kategorijo
+Category name	Ime kategorije

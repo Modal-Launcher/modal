@@ -4,7 +4,7 @@ using System.Text;
 namespace Modal.Services;
 
 /// <summary>
-/// Gets a <c>modal://</c> link to the Modal that's already open. Windows starts a new Modal.exe for every link; when one
+/// Gets a <c>modal://</c> link (or a module's file, double-clicked) to the Modal that's already open. Windows starts a new Modal.exe for every link; when one
 /// is running, the new one hands the link over through a named pipe (this Windows user's only) and quits, and the open
 /// one shows it. The first Modal listens until it closes (<see cref="Stop"/>).
 /// </summary>
@@ -102,7 +102,7 @@ public static class LinkHandoff
                 var buffer = new char[4096];
                 var read = reader.ReadBlock(buffer, 0, buffer.Length);
                 var text = new string(buffer, 0, read).Trim();
-                if (ModalLink.IsLink(text)) Received?.Invoke(text);
+                if (ModalLink.IsLink(text) || ModalLink.ModuleFile(text) is not null) Received?.Invoke(text);
             }
             catch (IOException) when (!_stopping)
             {

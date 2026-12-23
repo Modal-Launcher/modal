@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.ModalLauncher.Modal</string>
+  <key>CFBundleName</key>
+  <string>Modal</string>
+  <key>CFBundleDisplayName</key>
+  <string>Modal</string>
+  <key>CFBundleExecutable</key>
+  <string>Modal</string>
+  <key>CFBundleIconFile</key>
+  <string>Modal.icns</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@SHORT_VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@SHORT_VERSION@</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>@MINIMUM@</string>
+  <key>LSArchitecturePriority</key>
+  <array>
+    <string>@ARCH@</string>
+  </array>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.games</string>
+  <key>NSPrincipalClass</key>
+  <string>NSApplication</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSSupportsAutomaticGraphicsSwitching</key>
+  <true/>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright © Modal</string>
+
+  <!-- Games run inside Modal's permissions: these are the reasons macOS shows when one asks. -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Voice chat mods in your games use the microphone. Modal itself doesn't.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>To open or save the files you pick on your Desktop.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>To open or save the files you pick in Documents.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>To open the modpacks, mods and skins you pick in Downloads.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>To open or save the files you pick on another drive.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>To find and join Minecraft worlds and servers on your network.</string>
+
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>io.github.ModalLauncher.Modal</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>modal</string>
+      </array>
+    </dict>
+  </array>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Modal module</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>io.github.modallauncher.module</string>
+      </array>
+    </dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>io.github.modallauncher.module</string>
+      <key>UTTypeDescription</key>
+      <string>Modal module</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+        <string>public.archive</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>modalmodule</string>
+        </array>
+        <key>public.mime-type</key>
+        <string>application/x-modal-module</string>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>

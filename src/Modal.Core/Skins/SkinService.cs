@@ -101,6 +101,7 @@ public sealed class SkinService
 
     private async Task<JsonNode?> SendAsync(MinecraftAccount account, HttpMethod method, string url, HttpContent? content, CancellationToken ct)
     {
+        if (account.Offline) throw new AuthException("Skins and capes belong to a Microsoft account: an offline account plays with the default skin.");
         var launch = await _accounts.GetLaunchAccountAsync(account, ct);
         using var request = new HttpRequestMessage(method, url) { Content = content };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", launch.AccessToken);

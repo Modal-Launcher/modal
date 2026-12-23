@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
+             x:Class="Modal.Views.Dialogs.FriendModsView"
+             x:DataType="dialogs:FriendModsViewModel"
+             Classes="dialog large">
+
+  <!-- Every mod that would change is in here by name, whatever the list's length -->
+  <DockPanel Classes="dialog-frame">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+        <TextBlock Text="{Binding Message}" Classes="dialog-text" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" IsVisible="{Binding HasMore}">
+      <Button Classes="ghost icon dialog-close" ToolTip.Tip="More">
+        <ui:LucideIcon Kind="Ellipsis" />
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" VerticalOffset="6">
+            <StackPanel Width="264" Spacing="4" controls:MenuRows.ClosesOnClick="True">
+              <Button Classes="menu-row" Command="{Binding PutBackCommand}" IsVisible="{Binding CanPutBack}">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <ui:LucideIcon Kind="Undo2" Size="16" />
+                  <TextBlock Text="Put my old mods back" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="menu-row" Command="{Binding OpenModsFolderCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <ui:LucideIcon Kind="FolderOpen" Size="16" />
+                  <TextBlock Text="Open the mods folder" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="menu-row" Command="{Binding OtherInstanceCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <ui:LucideIcon Kind="Box" Size="16" />
+                  <TextBlock Text="Use it for another instance" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="menu-row" Command="{Binding StopFollowingCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <ui:LucideIcon Kind="X" Size="16" />
+                  <TextBlock Text="{Binding StopText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button Classes="ghost icon dialog-close" Command="{Binding DismissCommand}" ToolTip.Tip="Close">
+        <ui:LucideIcon Kind="X" />
+      </Button>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Bottom" Spacing="16">
+      <TextBlock Text="{Binding Footer}" Classes="muted caption wrap" IsVisible="{Binding HasChanges}" />
+      <ui:DialogButtons>
+        <Button Classes="quiet" Content="{Binding CloseText}" Command="{Binding DismissCommand}" />
+        <Panel>
+          <Button x:Name="Go" Classes="accent" Content="{Binding ChangeText}" Command="{Binding ChangeCommand}" IsVisible="{Binding HasChanges}" />
+          <Button Classes="accent" Content="Use another instance" Command="{Binding OtherInstanceCommand}" IsVisible="{Binding IsOtherVersion}" />
+          <Button Classes="accent" Content="Try again" Command="{Binding LookAgainCommand}" IsVisible="{Binding CanLookAgain}" />
+        </Panel>
+      </ui:DialogButtons>
+    </StackPanel>
+
+    <ui:DialogBody>
+      <StackPanel Spacing="24">
+        <!-- The instance's mods, and what the list does to them: each by name below -->
+        <StackPanel Spacing="16" IsVisible="{Binding HasPicture}">
+          <scenes:ModsScene Picture="{Binding Picture}" IsLooking="{Binding IsLooking}" IsDone="{Binding IsDone}" ArmedBy="{Binding #Go}" />
+          <TextBlock Text="Looking at the mods" Classes="secondary caption" HorizontalAlignment="Center" IsVisible="{Binding IsLooking}" />
+        </StackPanel>
+
+        <ui:SquircleBorder Classes="notice" IsVisible="{Binding HasNote}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding NoteFrom}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Note}" Classes="wrap" />
+          </StackPanel>
+        </ui:SquircleBorder>
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasWarning}">
+          <TextBlock Text="{Binding Warning}" Classes="wrap" />
+        </ui:SquircleBorder>
+        <ui:SquircleBorder Classes="notice" IsVisible="{Binding HasNotice}">
+          <TextBlock Text="{Binding Notice}" Classes="wrap" />
+        </ui:SquircleBorder>
+
+        <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding HasGroups}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="24" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="dialogs:FriendModGroup">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding About}" Classes="muted caption wrap" IsVisible="{Binding HasAbout}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="ghost small" Content="{Binding OpenText}" Command="{Binding ToggleCommand}" IsVisible="{Binding CanClose}" VerticalAlignment="Center" />
+                </Grid>
+                <controls:RowsList ItemsSource="{Binding Rows}" IsVisible="{Binding IsOpen}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="dialogs:FriendModRow">
+                      <Grid ColumnDefinitions="32,*,Auto,Auto" Margin="0,4">
+                        <ui:SquircleBorder Classes="tile" Width="32" Height="32" CornerRadius="9" ClipToBounds="True" VerticalAlignment="Center"
+                                           Background="{DynamicResource ModalSubtleFillHoverBrush}">
+                          <Panel>
+                            <ui:LucideIcon Kind="Puzzle" Size="16" Classes="muted" IsVisible="{Binding HasNoIcon}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" />
+                          </Panel>
+                        </ui:SquircleBorder>
+                        <StackPanel Grid.Column="1" Spacing="4" Margin="16,0" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                          <TextBlock Text="{Binding Detail}" Classes="muted caption wrap" IsVisible="{Binding HasDetail}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="small" Command="{Binding OpenPageCommand}" IsVisible="{Binding HasPage}" VerticalAlignment="Center" Margin="0,0,8,0">
+                          <StackPanel Classes="label">
+                            <TextBlock Text="Open page" />
+                            <ui:LucideIcon Kind="ExternalLink" />
+                          </StackPanel>
+                        </Button>
+                        <Button Grid.Column="3" Classes="ghost small" Content="{Binding ActionText}" Command="{Binding ActCommand}" IsVisible="{Binding HasAction}" VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </controls:RowsList>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
+</UserControl>

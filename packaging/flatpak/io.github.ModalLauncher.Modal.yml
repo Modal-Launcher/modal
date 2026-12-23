@@ -2,7 +2,7 @@
 # Build: flatpak-builder --user --force-clean --repo=repo build packaging/flatpak/io.github.ModalLauncher.Modal.yml
 app-id: io.github.ModalLauncher.Modal
 runtime: org.freedesktop.Platform
-runtime-version: '24.08'
+runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
 command: modal
 finish-args:
@@ -30,6 +30,7 @@ modules:
       - chmod 755 /app/lib/modal/Modal
       - install -Dm755 modal.sh /app/bin/modal
       - install -Dm644 io.github.ModalLauncher.Modal.desktop /app/share/applications/io.github.ModalLauncher.Modal.desktop
+      - install -Dm644 io.github.ModalLauncher.Modal.mime.xml /app/share/mime/packages/io.github.ModalLauncher.Modal.xml
       - install -Dm644 io.github.ModalLauncher.Modal.metainfo.xml /app/share/metainfo/io.github.ModalLauncher.Modal.metainfo.xml
       - install -Dm644 app/modal.png /app/share/icons/hicolor/256x256/apps/io.github.ModalLauncher.Modal.png
     sources:
@@ -38,6 +39,8 @@ modules:
         dest: app
       - type: file
         path: io.github.ModalLauncher.Modal.desktop
+      - type: file
+        path: io.github.ModalLauncher.Modal.mime.xml
       - type: file
         path: io.github.ModalLauncher.Modal.metainfo.xml
       - type: script

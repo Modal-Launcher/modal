@@ -97,7 +97,7 @@ Icon=modal
 Terminal=false
 Categories=Game;
 Keywords=minecraft;launcher;mods;modpacks;
-MimeType=x-scheme-handler/modal;
+MimeType=x-scheme-handler/modal;application/x-modal-module;
 StartupWMClass=Modal
 '@
 WriteLf (Join-Path $appDir "modal.desktop") $desktop

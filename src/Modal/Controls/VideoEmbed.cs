@@ -229,7 +229,7 @@ public sealed class VideoEmbed : Decorator
     private void Play()
     {
         if (_playing) return;
-        if (!SignInWindow.IsAvailable())
+        if (!CurseForgeKeyWindow.IsAvailable())
         {
             Platform.OpenUrl(_watchUrl);
             return;

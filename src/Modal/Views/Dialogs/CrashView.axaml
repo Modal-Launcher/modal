@@ -2,89 +2,101 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Modal.ViewModels.Dialogs"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
              x:Class="Modal.Views.Dialogs.CrashView"
              x:DataType="dialogs:CrashViewModel"
-             Width="540">
+             Classes="dialog">
 
-  <StackPanel Margin="32,24,32,24" Spacing="16">
-    <!-- What happened -->
-    <Grid ColumnDefinitions="Auto,*">
-      <ui:SquircleBorder Classes="tile" Width="44" Height="44" VerticalAlignment="Top" Background="{DynamicResource ModalDangerSoftBrush}">
-        <ui:LucideIcon Kind="{Binding Icon}" Foreground="{DynamicResource ModalDangerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </ui:SquircleBorder>
-      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-        <TextBlock Text="{Binding Overline}" Classes="overline" />
-        <TextBlock Text="{Binding Title}" Classes="h2 wrap" />
-        <TextBlock Text="{Binding Explanation}" Classes="secondary wrap" FontSize="13.5" LineHeight="20" />
-      </StackPanel>
-    </Grid>
+  <UserControl.Styles>
+    <Style Selector="TextBlock.working"><Setter Property="Opacity" Value="0" /></Style>
+  </UserControl.Styles>
 
-    <!-- The line it was recognised by -->
-    <StackPanel Spacing="8" IsVisible="{Binding HasEvidence}">
-      <TextBlock Text="From the log" Classes="muted caption" FontWeight="Medium" />
-      <ui:SquircleBorder CornerRadius="10" Padding="16,8" Background="{DynamicResource ModalSubtleFillBrush}">
-        <SelectableTextBlock Text="{Binding Evidence}" Classes="log" TextWrapping="Wrap" MaxHeight="72" />
-      </ui:SquircleBorder>
-    </StackPanel>
-
-    <!-- What the button will do -->
-    <ui:SquircleBorder Classes="notice" IsVisible="{Binding ShowSummary}">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-        <ui:LucideIcon Kind="Wrench" Classes="accent" Size="16" VerticalAlignment="Top" Margin="0,4,0,0" />
-        <StackPanel Grid.Column="1" Spacing="4">
-          <TextBlock Text="Modal can fix this" FontWeight="SemiBold" FontSize="13.5" />
-          <TextBlock Text="{Binding FixSummary}" Classes="wrap" FontSize="13" LineHeight="19" />
-        </StackPanel>
-      </Grid>
-    </ui:SquircleBorder>
-
-    <!-- Done -->
-    <ui:SquircleBorder Classes="notice" Background="{DynamicResource ModalSuccessSoftBrush}" IsVisible="{Binding IsFixed}">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-        <ui:LucideIcon Kind="CircleCheck" Foreground="{DynamicResource ModalSuccessBrush}" Size="16" VerticalAlignment="Top" Margin="0,4,0,0" />
-        <StackPanel Grid.Column="1" Spacing="4">
-          <TextBlock Text="Fixed" FontWeight="SemiBold" FontSize="13.5" />
-          <TextBlock Text="{Binding Result}" Classes="wrap" FontSize="13" LineHeight="19" IsVisible="{Binding HasResult}" />
-          <!-- Mods changed: they're marked at the top of the instance's Content tab -->
-          <Button Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Left" Margin="0,4,0,0" FontSize="13"
-                  Command="{Binding ShowContentCommand}" IsVisible="{Binding ShowContentButton}">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <TextBlock Text="See it in Content" VerticalAlignment="Center" />
-              <ui:LucideIcon Kind="ArrowRight" Size="13" Foreground="{DynamicResource ModalAccentTextBrush}" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
-      </Grid>
-    </ui:SquircleBorder>
-
-    <TextBlock Text="{Binding Error}" Classes="danger caption wrap" IsVisible="{Binding HasError}" />
-
-    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-      <Button Classes="ghost" Command="{Binding ViewLogsCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="ScrollText" Size="16" />
-          <TextBlock Text="View logs" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-      <Button Grid.Column="2" Classes="ghost" Content="Close" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsFixing}" />
-      <Panel Grid.Column="3">
-        <Button Classes="accent" Command="{Binding FixCommand}" IsVisible="{Binding ShowFixButton}" IsEnabled="{Binding !IsFixing}">
+  <DockPanel Classes="dialog-frame open-top">
+    <ui:DialogButtons DockPanel.Dock="Bottom">
+      <Button Classes="quiet" Content="Close" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsFixing}" />
+      <Panel>
+        <Button x:Name="Fix" Classes="accent" Command="{Binding FixCommand}" IsVisible="{Binding ShowFixButton}" IsEnabled="{Binding !IsFixing}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Panel>
               <ui:LucideIcon Kind="{Binding FixIcon}" IsVisible="{Binding !IsFixing}" />
               <ui:LucideIcon Kind="LoaderCircle" Classes="spin" IsVisible="{Binding IsFixing}" />
             </Panel>
-            <TextBlock Text="{Binding FixButtonText}" VerticalAlignment="Center" IsVisible="{Binding !IsFixing}" />
-            <TextBlock Text="{Binding Status}" VerticalAlignment="Center" IsVisible="{Binding IsFixing}" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+            <!-- The name keeps its room while it works, so the buttons stay where they are -->
+            <Panel VerticalAlignment="Center">
+              <TextBlock Text="{Binding FixButtonText}" Classes.working="{Binding IsFixing}" />
+              <TextBlock Text="{Binding Status}" IsVisible="{Binding IsFixing}" MaxWidth="160" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}" />
+            </Panel>
           </StackPanel>
         </Button>
         <Button Classes="accent" Command="{Binding PlayAgainCommand}" IsVisible="{Binding IsFixed}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="Play" />
-            <TextBlock Text="Play again" VerticalAlignment="Center" />
+            <TextBlock Text="Play again" />
           </StackPanel>
         </Button>
       </Panel>
-    </Grid>
-  </StackPanel>
+    </ui:DialogButtons>
+
+    <!-- All but the buttons scrolls, picture and all -->
+    <ui:DialogBody IsUnderTitle="False">
+      <StackPanel Spacing="24">
+        <scenes:CrashScene Block="{Binding Block}" IsFixing="{Binding IsFixing}" IsFixed="{Binding IsFixed}" ArmedBy="{Binding #Fix}" />
+
+        <controls:StepPanel>
+          <StackPanel Spacing="24" controls:StepPanel.IsShown="{Binding !IsFixed}">
+            <!-- What happened -->
+            <StackPanel Classes="dialog-head">
+              <TextBlock Text="{Binding Overline}" Classes="overline" />
+              <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+              <TextBlock Text="{Binding Explanation}" Classes="dialog-text" />
+            </StackPanel>
+
+            <!-- The line it was recognized by, and the way to the rest -->
+            <StackPanel Spacing="8">
+              <TextBlock Text="From the log" Classes="overline" IsVisible="{Binding HasEvidence}" />
+              <ui:SquircleBorder IsVisible="{Binding HasEvidence}" CornerRadius="10" Padding="16,8" Background="{DynamicResource ModalSubtleFillBrush}">
+                <SelectableTextBlock Text="{Binding Evidence}" Classes="log" Foreground="{DynamicResource ModalTextSecondaryBrush}" TextWrapping="Wrap" MaxHeight="72" />
+              </ui:SquircleBorder>
+              <Button Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Left" FontSize="13" Command="{Binding ViewLogsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="View logs" VerticalAlignment="Center" />
+                  <ui:LucideIcon Kind="ArrowRight" Foreground="{DynamicResource ModalAccentTextBrush}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+
+            <!-- What the button will do -->
+            <ui:SquircleBorder Classes="notice" IsVisible="{Binding ShowSummary}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <ui:LucideIcon Kind="Wrench" Classes="accent" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock Text="Modal can fix this" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding FixSummary}" Classes="wrap" />
+                </StackPanel>
+              </Grid>
+            </ui:SquircleBorder>
+          </StackPanel>
+
+          <!-- Done: it's whole again, and what was changed -->
+          <StackPanel Spacing="16" controls:StepPanel.IsShown="{Binding IsFixed}">
+            <StackPanel Classes="dialog-head">
+              <TextBlock Text="{Binding FixedTitle}" Classes="dialog-title" />
+              <TextBlock Text="{Binding Result}" Classes="dialog-text" IsVisible="{Binding HasResult}" />
+            </StackPanel>
+            <!-- Mods changed: they're marked at the top of the instance's Content tab -->
+            <Button Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Left" FontSize="13"
+                    Command="{Binding ShowContentCommand}" IsVisible="{Binding ShowContentButton}">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock Text="See it in Content" VerticalAlignment="Center" />
+                <ui:LucideIcon Kind="ArrowRight" Foreground="{DynamicResource ModalAccentTextBrush}" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </controls:StepPanel>
+
+        <TextBlock Text="{Binding Error}" Classes="danger caption wrap" IsVisible="{Binding HasError}" />
+      </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
 </UserControl>

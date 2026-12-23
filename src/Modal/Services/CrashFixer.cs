@@ -413,12 +413,11 @@ public static class CrashFixer
         {
             var path = Path.Combine(game, file);
             if (!File.Exists(path)) continue;
-            var lines = ReadLines(game, path).Select(l => l.TrimStart().StartsWith("enableShaders", StringComparison.Ordinal) ? "enableShaders=false" : l).ToList();
-            Core.Util.SafeFiles.WriteAllLines(game, path, lines);
+            EditLines(game, path, lines => lines.Select(l => l.TrimStart().StartsWith("enableShaders", StringComparison.Ordinal) ? "enableShaders=false" : l));
         }
         var optifine = Path.Combine(game, "optionsshaders.txt");
         if (File.Exists(optifine))
-            Core.Util.SafeFiles.WriteAllLines(game, optifine, ReadLines(game, optifine).Select(l => l.StartsWith("shaderPack=", StringComparison.Ordinal) ? "shaderPack=OFF" : l).ToList());
+            EditLines(game, optifine, lines => lines.Select(l => l.StartsWith("shaderPack=", StringComparison.Ordinal) ? "shaderPack=OFF" : l));
     }
 
     /// <summary>
@@ -439,7 +438,18 @@ public static class CrashFixer
     {
         var path = Path.Combine(game, "options.txt");
         if (!File.Exists(path)) return;
-        Core.Util.SafeFiles.WriteAllLines(game, path, change(ReadLines(game, path)).ToList());
+        EditLines(game, path, change);
+    }
+
+    /// <summary>
+    /// Changes a game config file line by line, written back whole or not at all and in its own encoding and line
+    /// ends (an "ANSI" file read as UTF-8 would have every accented letter replaced for good). Read only as a plain file
+    /// in the game folder and written as a new file over it (TextFile), never through a link the game left there.
+    /// </summary>
+    private static void EditLines(string game, string path, Func<IEnumerable<string>, IEnumerable<string>> change)
+    {
+        var file = Modal.Core.Files.TextFile.Read(game, path);
+        file.Write(string.Join("\n", change(file.Text.Replace("\r\n", "\n").Split('\n'))));
     }
 
     /// <summary>The built-in packs of a pack list (["vanilla","file/x.zip","fabric"] → ["vanilla","fabric"]).</summary>

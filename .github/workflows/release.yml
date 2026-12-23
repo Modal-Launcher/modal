@@ -1,8 +1,8 @@
-# Builds Modal's Linux packages and attaches them to a GitHub release.
+# Builds Modal's Linux and macOS packages and attaches them to a GitHub release.
 # Mirrors build/build-appimage.ps1: self-contained linux-x64, single file, ReadyToRun.
 # The publish job makes Modal-linux-x64.tar.gz; every package job starts from that same tarball,
 # so one package failing doesn't stop the others from being uploaded.
-name: Release (Linux)
+name: Release (Linux and macOS)
 
 on:
   release:
@@ -84,6 +84,7 @@ jobs:
           chmod 755 out/Modal/Modal
           test -x out/Modal/modal-sandbox || { echo "The sandbox helper is missing"; exit 1; }
           cp packaging/linux/modal.desktop out/Modal/modal.desktop
+          cp packaging/linux/modal-module.xml out/Modal/modal-module.xml
           cp build/linux/modal.png out/Modal/modal.png
           cp LICENSE out/Modal/LICENSE
           mkdir -p artifacts
@@ -128,7 +129,7 @@ jobs:
           D=Modal.AppDir
           mkdir -p "$D/usr/bin" "$D/usr/share/applications" "$D/usr/share/icons/hicolor/256x256/apps" releases
           tar -xzf artifacts/Modal-linux-x64.tar.gz -C "$D/usr/bin" --strip-components=1
-          rm -f "$D/usr/bin/modal.desktop" "$D/usr/bin/modal.png"
+          rm -f "$D/usr/bin/modal.desktop" "$D/usr/bin/modal-module.xml" "$D/usr/bin/modal.png"
           install -m755 packaging/linux/AppRun "$D/AppRun"
           cp packaging/linux/modal.desktop "$D/modal.desktop"
           cp packaging/linux/modal.desktop "$D/usr/share/applications/modal.desktop"
@@ -173,6 +174,7 @@ jobs:
           tar -xzf artifacts/Modal-linux-x64.tar.gz -C "$P/opt/modal" --strip-components=1
           ln -s /opt/modal/Modal "$P/usr/bin/modal"
           install -m644 packaging/linux/modal.desktop "$P/usr/share/applications/modal.desktop"
+          install -Dm644 packaging/linux/modal-module.xml "$P/usr/share/mime/packages/modal-module.xml"
           install -m644 build/linux/modal.png "$P/usr/share/icons/hicolor/256x256/apps/modal.png"
           install -m644 LICENSE "$P/usr/share/doc/modal/copyright"
           SIZE=$(du -sk --exclude=DEBIAN "$P" | cut -f1)
@@ -223,6 +225,7 @@ jobs:
           tar -xzf artifacts/Modal-linux-x64.tar.gz -C "$S/opt/modal" --strip-components=1
           ln -s /opt/modal/Modal "$S/usr/bin/modal"
           install -m644 packaging/linux/modal.desktop "$S/usr/share/applications/modal.desktop"
+          install -Dm644 packaging/linux/modal-module.xml "$S/usr/share/mime/packages/modal-module.xml"
           install -m644 build/linux/modal.png "$S/usr/share/icons/hicolor/256x256/apps/modal.png"
           rpmbuild -bb packaging/rpm/modal.spec \
             --define "_topdir $PWD/rpmbuild" \
@@ -250,7 +253,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08
       - name: Build Modal.flatpak
         run: |
           flatpak-builder --user --force-clean --disable-rofiles-fuse --repo=flatpak-repo flatpak-build \
@@ -301,3 +304,140 @@ jobs:
           # Release assets can't start with a dot: uploaded as SRCINFO (save it as .SRCINFO in the AUR repo)
           cp aur/.SRCINFO SRCINFO
           gh release upload "$TAG" SRCINFO --clobber --repo "$GITHUB_REPOSITORY"
+
+  macos:
+    name: macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    env:
+      ARCH: ${{ matrix.arch }}
+      # All optional: without them the app is signed ad hoc, and macOS asks before its first opening (README.md)
+      CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}                   # a Developer ID Application .p12, in base64
+      CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}               # "Developer ID Application: Name (TEAM)"
+      NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+      NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}           # an app-specific password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - name: Version from tag
+        run: |
+          VERSION="${TAG##*/}"
+          VERSION="${VERSION#v}"
+          case "$VERSION" in
+            ''|[!0-9]*|*[!0-9A-Za-z.+-]*) echo "Tag '$TAG' doesn't give a package-safe version"; exit 1;;
+          esac
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Install vpk (Velopack's packaging tool)
+        # The same version as the Velopack package in src/Modal/Modal.csproj
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Developer ID
+        if: env.CERTIFICATE != '' && env.SIGN_IDENTITY != ''
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/modal.keychain-db"
+          PASSWORD="$(uuidgen)"
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/modal.p12"
+          security create-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 7200 "$KEYCHAIN"
+          security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/modal.p12" -k "$KEYCHAIN" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/modal.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$PASSWORD" "$KEYCHAIN" > /dev/null
+          security default-keychain -s "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          echo "MACOS_SIGN_IDENTITY=$SIGN_IDENTITY" >> "$GITHUB_ENV"
+          if [ -n "$NOTARY_APPLE_ID" ] && [ -n "$NOTARY_TEAM_ID" ] && [ -n "$NOTARY_PASSWORD" ]; then
+            xcrun notarytool store-credentials modal --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
+            echo "MACOS_NOTARY_PROFILE=modal" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Modal.app and the disk image
+        env:
+          MODAL_LAST_RELEASE: https://github.com/${{ github.repository }}
+        run: bash packaging/macos/build.sh "$ARCH" "$VERSION" out
+
+      # Nothing is uploaded unless what comes out of the disk image opens, shows its window and prepares games here.
+      - name: Install it from the disk image
+        run: |
+          hdiutil attach out/Modal-macos-"$ARCH".dmg -nobrowse -mountpoint "$RUNNER_TEMP/dmg"
+          test -L "$RUNNER_TEMP/dmg/Applications"
+          ditto "$RUNNER_TEMP/dmg/Modal.app" /Applications/Modal.app
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict --verbose=2 /Applications/Modal.app
+          codesign -d --entitlements - --xml /Applications/Modal.app | grep -q com.apple.security.cs.allow-jit
+          file /Applications/Modal.app/Contents/MacOS/Modal
+      - name: It opens and shows its window
+        run: |
+          cat > "$RUNNER_TEMP/window.swift" <<'SWIFT'
+          import CoreGraphics
+          import Foundation
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+          let big = windows.contains { w in
+            guard w[kCGWindowOwnerName as String] as? String == "Modal", let b = w[kCGWindowBounds as String] as? [String: Any] else { return false }
+            return (b["Width"] as? Double ?? 0) >= 600 && (b["Height"] as? Double ?? 0) >= 400
+          }
+          exit(big ? 0 : 1)
+          SWIFT
+          swiftc "$RUNNER_TEMP/window.swift" -o "$RUNNER_TEMP/window"
+          mkdir -p "$RUNNER_TEMP/home"
+          open --env MODAL_HOME="$RUNNER_TEMP/home" --stdout "$RUNNER_TEMP/modal.out" --stderr "$RUNNER_TEMP/modal.err" /Applications/Modal.app
+          shown=no
+          for _ in $(seq 60); do
+            if "$RUNNER_TEMP/window"; then shown=yes; break; fi
+            sleep 1
+          done
+          sleep 10 # and it stays open
+          screencapture -x "$RUNNER_TEMP/modal.png" || true
+          cat "$RUNNER_TEMP/modal.out" "$RUNNER_TEMP/modal.err" "$RUNNER_TEMP/home/logs/modal.log" 2>/dev/null || true
+          [ "$shown" = yes ] || { echo "Modal showed no window"; exit 1; }
+          pgrep -x Modal > /dev/null || { echo "Modal closed by itself"; exit 1; }
+          pkill -x Modal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-${{ matrix.arch }}-window
+          path: ${{ runner.temp }}/modal.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Games are prepared, and their Java runs
+        env:
+          MODAL_HOME: ${{ runner.temp }}/games
+        run: |
+          # 1.16.5 is Intel only: Apple silicon needs Rosetta for it
+          if [ "$ARCH" = arm64 ]; then softwareupdate --install-rosetta --agree-to-license; fi
+          dotnet build tests/Modal.Smoke/Modal.Smoke.csproj -c Release -o smoke
+          dotnet smoke/Modal.Smoke.dll mac x
+          dotnet smoke/Modal.Smoke.dll install 1.21.1 vanilla
+          dotnet smoke/Modal.Smoke.dll install 1.16.5 vanilla
+          found=0
+          while IFS= read -r java; do file "$java"; "$java" -version; found=$((found + 1)); done < <(find "$MODAL_HOME/runtimes" -path '*/Home/bin/java')
+          [ "$found" -ge 2 ] || { echo "Expected two Javas, found $found"; exit 1; }
+      - name: A game starts
+        # Not required: the runner may have no graphics Minecraft can use
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          MODAL_HOME: ${{ runner.temp }}/games
+        run: dotnet smoke/Modal.Smoke.dll boot 1.21.1 vanilla
+
+      - name: Upload to release
+        run: |
+          # The packages before the feed that points at them, so a copy checking in between never finds a missing file
+          gh release upload "$TAG" out/Modal-macos-"$ARCH".dmg out/releases/Modal-"$VERSION"-osx-"$ARCH"-*.nupkg --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" out/releases/releases.osx-"$ARCH".json --clobber --repo "$GITHUB_REPOSITORY"

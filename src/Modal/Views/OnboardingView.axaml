@@ -146,13 +146,14 @@
 
     <!-- ============================================================ The steps -->
     <Grid x:Name="Steps" Width="520" RowDefinitions="Auto,*,Auto">
-      <StackPanel Orientation="Horizontal" Spacing="16" Margin="64,40,0,0">
+      <StackPanel x:Name="Brand" Orientation="Horizontal" Spacing="16" Margin="64,40,0,0">
         <ui:ModalLogo Width="48" Height="48" />
         <TextBlock Text="Modal" FontSize="28" FontWeight="Bold" LetterSpacing="-0.6" VerticalAlignment="Center" />
       </StackPanel>
 
       <!-- Where it starts is set by the window's height (see OnSizeChanged), the same on every step, so nothing jumps -->
-      <StackPanel x:Name="Words" Grid.Row="1" Margin="64,120,56,0" VerticalAlignment="Top">
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Words" Margin="64,120,56,0" VerticalAlignment="Top">
         <!-- The dots' buttons reach 5 past their dots: pulled left by that, the first dot lines up with the words -->
         <ItemsControl ItemsSource="{Binding Marks}" Margin="-4,0,0,24">
           <ItemsControl.ItemsPanel>
@@ -257,13 +258,13 @@
 
           <!-- 5 · Signing in -->
           <StackPanel ui:Reveal.IsShown="{Binding IsSignInStep}" ui:Reveal.Distance="8">
-            <TextBlock Classes="step-title" Text="{Binding SignInTitle}" ui:Reveal.Order="0" />
-            <TextBlock Classes="step-text" Text="{Binding SignInText}" ui:Reveal.Order="1" />
+            <TextBlock Classes="step-title" Text="{Binding SignInTitle}" IsVisible="{Binding !IsSigningIn}" ui:Reveal.Order="0" />
+            <TextBlock Classes="step-text" Text="{Binding SignInText}" IsVisible="{Binding !IsSigningIn}" ui:Reveal.Order="1" />
 
             <!-- What it brings, then the ways to sign in -->
             <ContentControl Content="{Binding SignIn}" ContentTemplate="{StaticResource Facts}" Margin="0,32,0,0"
                             IsVisible="{Binding NeedsAccount}" ui:Reveal.Order="2" />
-            <StackPanel Spacing="8" Margin="0,32,0,0" IsVisible="{Binding NeedsAccount}" ui:Reveal.Order="3">
+            <StackPanel Spacing="16" Margin="0,32,0,0" IsVisible="{Binding NeedsAccount}" ui:Reveal.Order="3">
               <Button Classes="microsoft" Command="{Binding SignInCommand}" HorizontalAlignment="Stretch" MinHeight="48">
                 <StackPanel Orientation="Horizontal" Spacing="16">
                   <Grid Width="18" Height="18" RowDefinitions="*,1,*" ColumnDefinitions="*,1,*" VerticalAlignment="Center">
@@ -275,24 +276,19 @@
                   <TextBlock Text="Continue with Microsoft" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-                <Button Classes="ghost" Command="{Binding UseDeviceCodeCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ui:LucideIcon Kind="Smartphone" Size="16" />
-                    <TextBlock Text="Use another device" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-                <Button Classes="ghost" Command="{Binding UseBrowserCommand}" IsVisible="{Binding CanUseSystemBrowser}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ui:LucideIcon Kind="Globe" Size="16" />
-                    <TextBlock Text="Use my browser" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
+              <!-- What the button does, and the other way in as part of the sentence -->
+              <StackPanel Spacing="4">
+                <TextBlock Classes="muted caption wrap" TextAlignment="Center" Text="Your browser opens, and you pick your account there." />
+                <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                  <TextBlock Classes="muted caption" Text="Signed in on your phone instead?" />
+                  <Button Theme="{StaticResource ModalLinkButton}" FontSize="12" Content="Use another device" VerticalAlignment="Center"
+                          Command="{Binding UseDeviceCodeCommand}" />
+                </StackPanel>
               </StackPanel>
             </StackPanel>
 
-            <!-- Signing in, right here -->
-            <ContentControl Content="{Binding Login}" IsVisible="{Binding IsSigningIn}" Margin="-40,4,-40,0" />
+            <!-- Signing in, right here: its own picture and title in place of the step's -->
+            <ContentControl Content="{Binding Login}" IsVisible="{Binding IsSigningIn}" Margin="-32,-16,-32,0" />
 
             <!-- Already signed in: who, and into Modal -->
             <StackPanel Spacing="32" Margin="0,32,0,0" IsVisible="{Binding HasAccount}" ui:Reveal.Order="2">
@@ -308,21 +304,21 @@
                 <TextBlock Text="What would you like to do first?" Classes="secondary" Margin="0,0,0,8" />
                 <!-- The one they made, when they made one -->
                 <Button Classes="accent large" Command="{Binding StartWithFirstCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding HasFirst}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Classes="label">
                     <ui:LucideIcon Kind="ArrowRight" />
-                    <TextBlock Text="{Binding FinalOpenText}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FinalOpenText}" />
                   </StackPanel>
                 </Button>
                 <Button Classes="accent large" Command="{Binding StartWithInstanceCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding IsMakingFirst}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Classes="label">
                     <ui:LucideIcon Kind="Plus" />
-                    <TextBlock Text="Create an instance" VerticalAlignment="Center" />
+                    <TextBlock Text="Create an instance" />
                   </StackPanel>
                 </Button>
                 <Button Classes="large" Command="{Binding StartWithModpacksCommand}" HorizontalAlignment="Stretch">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Classes="label">
                     <ui:LucideIcon Kind="Package" />
-                    <TextBlock Text="Browse modpacks" VerticalAlignment="Center" />
+                    <TextBlock Text="Browse modpacks" />
                   </StackPanel>
                 </Button>
                 <Button Classes="ghost large" Command="{Binding DoneCommand}" HorizontalAlignment="Stretch" Content="Go to Modal" />
@@ -331,33 +327,34 @@
           </StackPanel>
         </Panel>
       </StackPanel>
+      </ScrollViewer>
 
       <!-- Back, and Next (or, on the last step, skipping): Back's text lines up with the words above -->
-      <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="48,0,56,48">
+      <Grid x:Name="Ways" Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="48,0,56,48">
         <!-- The arrows are Modal's own, whatever icons are picked: the tour is where they're shown off -->
-        <Button Classes="ghost" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" MinHeight="44" Padding="16,0,16,0">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <ui:LucideIcon Kind="ArrowLeft" Size="16" VerticalAlignment="Center" />
-            <TextBlock Text="Back" VerticalAlignment="Center" />
+        <Button Classes="ghost large" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="ArrowLeft" />
+            <TextBlock Text="Back" />
           </StackPanel>
         </Button>
         <!-- Every step can be skipped (Esc too): straight to signing in -->
-        <Button Grid.Column="1" Classes="ghost" Command="{Binding SkipTourCommand}" IsVisible="{Binding IsTourStep}" MinHeight="44" Padding="16,0"
+        <Button Grid.Column="1" Classes="ghost large" Command="{Binding SkipTourCommand}" IsVisible="{Binding IsTourStep}"
                 HorizontalAlignment="Right" Margin="0,0,8,0" ToolTip.Tip="Straight to signing in (Esc)" Content="{Binding SkipTourText}" />
-        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Padding="24,0,16,0" Command="{Binding NextCommand}" IsVisible="{Binding ShowNext}">
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-            <TextBlock Text="Next" VerticalAlignment="Center" />
-            <ui:LucideIcon Kind="ArrowRight" Size="16" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Command="{Binding NextCommand}" IsVisible="{Binding ShowNext}">
+          <StackPanel HorizontalAlignment="Center" Classes="label">
+            <TextBlock Text="Next" />
+            <ui:LucideIcon Kind="ArrowRight" />
           </StackPanel>
         </Button>
         <!-- Making their first instance: Create in Next's place (Next comes back once it's made, to look round it first) -->
-        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Padding="16,0,24,0" Command="{Binding CreateFirstCommand}" IsVisible="{Binding IsMakingFirstStep}">
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-            <ui:LucideIcon Kind="Plus" Size="16" VerticalAlignment="Center" />
-            <TextBlock Text="Create" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Command="{Binding CreateFirstCommand}" IsVisible="{Binding IsMakingFirstStep}">
+          <StackPanel HorizontalAlignment="Center" Classes="label">
+            <ui:LucideIcon Kind="Plus" />
+            <TextBlock Text="Create" />
           </StackPanel>
         </Button>
-        <Button Grid.Column="2" Classes="ghost" Command="{Binding SkipCommand}" IsVisible="{Binding ShowSkip}" MinHeight="44" Padding="16,0"
+        <Button Grid.Column="2" Classes="ghost large" Command="{Binding SkipCommand}" IsVisible="{Binding ShowSkip}"
                 ToolTip.Tip="Sign in later from the bottom of the sidebar" Content="Skip for now" />
       </Grid>
     </Grid>

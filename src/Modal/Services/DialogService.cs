@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 
 namespace Modal.Services;
 
@@ -17,6 +18,23 @@ public abstract partial class DialogViewModel : ObservableObject
     internal void PrepareToShow()
     {
         if (_result.Task.IsCompleted) _result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IsDone = false;
+        Stays = TimeSpan.Zero;
+    }
+
+    /// <summary>It was answered with the thing it's for, and its picture (Controls.Scenes) plays that. It takes no more clicks.</summary>
+    [ObservableProperty] private bool _isDone;
+
+    /// <summary>How long it stays up for that. What was asked for doesn't wait for it: <see cref="Result"/> is there at once.</summary>
+    public TimeSpan Stays { get; private set; }
+
+    /// <summary>Closes it with an answer its picture has an ending for, which the pop-up stays up for.</summary>
+    protected void Finish(object? result, TimeSpan stays)
+    {
+        if (_result.Task.IsCompleted) return;
+        Stays = BlockScene.IsWatched ? stays : TimeSpan.Zero;
+        IsDone = true;
+        Close(result);
     }
 
     /// <summary>Whether clicking the backdrop or pressing Escape closes the dialog.</summary>

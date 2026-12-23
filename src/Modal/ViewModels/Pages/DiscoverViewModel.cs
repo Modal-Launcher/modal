@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Mods;
 using Modal.Core.Net;
 using Modal.Core.Servers;
@@ -19,7 +20,7 @@ public sealed record SortOption(string Name, ModSort Sort)
 }
 
 /// <summary>
-/// A tab in Discover: one content type, the server list (Type null), the modules that come with Modal, or a module's own
+/// A tab in Discover: one content type, the server list (Type null), Modal's list of modules, or a module's own
 /// tab (<see cref="Module"/>: what it finds, from its own sites).
 /// </summary>
 public sealed record DiscoverCategory(string Title, LucideIconKind Icon, ContentType? Type, bool IsModules = false, ModuleViewModel? Module = null)
@@ -32,16 +33,24 @@ public sealed record DiscoverCategory(string Title, LucideIconKind Icon, Content
 /// An entry of the instance picker: the instance being added to (results only show what works in it), or
 /// Instance null for no instance at all (everything shows; Install asks where it goes).
 /// </summary>
-public sealed record TargetOption(InstanceViewModel? Instance, bool ForServers = false)
+/// <remarks>On the Plugins tab the entries are servers instead (<see cref="Server"/>; <see cref="ForPlugins"/> for none).</remarks>
+public sealed record TargetOption(InstanceViewModel? Instance, bool ForServers = false, ServerViewModel? Server = null, bool ForPlugins = false)
 {
-    public bool IsBrowsing => Instance is null;
-    public string Name => Instance?.Name ?? "No instance";
-    public string Subtitle => Instance?.Subtitle ?? (ForServers ? "Play asks which instance" : "Shows everything · Install asks which instance");
+    public bool IsBrowsing => Instance is null && Server is null;
+    public bool IsInstance => Instance is not null;
+    public bool IsServer => Server is not null;
+
+    public string Name => Instance?.Name ?? Server?.Name ?? (ForPlugins ? "No server" : "No instance");
+
+    public string Subtitle => Instance?.Subtitle ?? ServerSubtitle
+        ?? (ForServers ? "Play asks which instance" : ForPlugins ? "Shows everything · Install asks which server" : "Shows everything · Install asks which instance");
 
     /// <summary>The picker button reads as one line: "For Survival Plus" and, quieter, "Fabric · 1.21.1".</summary>
-    public string PickerText => Instance is { } i ? $"For {i.Name}" : "For any instance";
+    public string PickerText => Instance is { } i ? $"For {i.Name}" : Server is { } s ? $"For {s.Name}" : ForPlugins ? "For any server" : "For any instance";
 
-    public string PickerDetail => Instance?.Subtitle ?? "Shows everything";
+    public string PickerDetail => Instance?.Subtitle ?? ServerSubtitle ?? "Shows everything";
+
+    private string? ServerSubtitle => Server is { } s ? $"{s.SoftwareName} · {s.GameVersion}" : null;
 }
 
 public sealed partial class ModResultViewModel : ObservableObject
@@ -358,6 +367,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
     private int _offset;
     private HashSet<(ModSource, string)> _installed = new();
     private InstanceViewModel? _preferredTarget;
+    private ServerViewModel? _preferredServer;
     private bool _syncingTargets;
 
     internal AppServices Services => _services;
@@ -383,8 +393,9 @@ public sealed partial class DiscoverViewModel : PageViewModel
         _selectedSource = Modrinth;
         _selectedSort = Sorts[0];
         foreach (var s in ServerDirectory.Featured) Servers.Add(new ServerCardViewModel(this, s));
-        // Modules: read from what comes with Modal; Added follows Settings › Modules
+        // Modules: what comes with Modal and what its library adds; Added follows Settings › Modules
         foreach (var entry in ModuleCatalog.All) _moduleListings.Add(new ModuleListingViewModel(services, entry));
+        ModuleCatalog.Changed += () => Avalonia.Threading.Dispatcher.UIThread.Post(ListModules);
         _makeModule = new MakeModuleViewModel(services);
         services.Modules.Items.CollectionChanged += (_, _) =>
         {
@@ -393,6 +404,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         services.Modules.SurfacesUpdated += SyncModuleTabs;
         SyncModuleTabs();
         services.InstanceStore.All.CollectionChanged += (_, _) => RefreshTargets();
+        services.Servers.All.CollectionChanged += (_, _) => RefreshTargets();
         RefreshSources();
         RefreshTargets();
         _isFilterPaneOpen = services.Settings.Current.DiscoverFiltersOpen;
@@ -495,9 +507,16 @@ public sealed partial class DiscoverViewModel : PageViewModel
         var key = (SelectedCategory.Type, IsServers ? IsModrinthServers : IsProjects && IsCurseForge);
         if (!_filterSets.TryGetValue(key, out var set))
             _filterSets[key] = set = new DiscoverFiltersViewModel(_services, key.Item1, !IsServers && key.Item2, OnFiltersChanged, IsServers && key.Item2);
-        set.ApplyTarget(IsModpacks ? null : Target);
+        ApplyTargetTo(set);
         Filters = set;
         _ = LoadFiltersAsync(set);
+    }
+
+    /// <summary>What decides the filters' version: the picked server for plugins, the instance for the rest (not modpacks).</summary>
+    private void ApplyTargetTo(DiscoverFiltersViewModel set)
+    {
+        if (IsPlugins) set.ApplyServer(TargetServer);
+        else set.ApplyTarget(IsModpacks ? null : Target);
     }
 
     private async Task LoadFiltersAsync(DiscoverFiltersViewModel set)
@@ -505,7 +524,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         if (set.IsCurseForge && !_services.CurseForge.IsAvailable) return; // loads once a key is connected
         await set.LoadAsync();
         // Loading may have locked the loader to the instance (groups only exist once loaded).
-        if (ReferenceEquals(set, Filters)) set.ApplyTarget(IsModpacks ? null : Target);
+        if (ReferenceEquals(set, Filters)) ApplyTargetTo(set);
         if (set is { IsServers: true, IsModrinthServers: false } && ReferenceEquals(set, Filters)) ApplyServerFilters();
     }
 
@@ -561,9 +580,12 @@ public sealed partial class DiscoverViewModel : PageViewModel
         new DiscoverCategory("Data packs", LucideIconKind.PackageOpen, ContentType.DataPack),
         new DiscoverCategory("Shaders", LucideIconKind.Sun, ContentType.Shader),
         new DiscoverCategory("Worlds", LucideIconKind.Earth, ContentType.World),
+        new DiscoverCategory("Plugins", LucideIconKind.Plug, ContentType.Plugin),
         new DiscoverCategory("Servers", LucideIconKind.Server, null),
-        new DiscoverCategory("Modules", LucideIconKind.Blocks, null, IsModules: true),
     };
+
+    /// <summary>In the list only while there are modules to find in it (they can always be added in Settings › Modules).</summary>
+    private static readonly DiscoverCategory ModulesCategory = new("Modules", LucideIconKind.Blocks, null, IsModules: true);
 
     // ------------------------------------------------------------ modules
 
@@ -574,6 +596,25 @@ public sealed partial class DiscoverViewModel : PageViewModel
     public ObservableCollection<object> VisibleModules { get; } = new();
 
     [ObservableProperty] private bool _noModulesMatch;
+
+    /// <summary>The library changed: cards for what's in it now (the ones that are the same stay as they are).</summary>
+    private void ListModules()
+    {
+        var old = _moduleListings.ToList();
+        _moduleListings.Clear();
+        foreach (var entry in ModuleCatalog.All)
+            _moduleListings.Add(old.FirstOrDefault(l => l.Entry == entry) ?? new ModuleListingViewModel(_services, entry));
+        var shown = Categories.Contains(ModulesCategory);
+        if (_moduleListings.Count > 0 && !shown) Categories.Insert(Categories.TakeWhile(c => !c.IsModuleTab).Count(), ModulesCategory);
+        else if (_moduleListings.Count == 0 && shown && !IsModules) Categories.Remove(ModulesCategory);
+        ApplyModuleSearch();
+    }
+
+    /// <summary>Discover is open: anything new in the library shows up as it arrives.</summary>
+    private void LookForModules()
+    {
+        if (!_services.IsDemo) _ = ModuleCatalog.RefreshAsync();
+    }
 
     private void ApplyModuleSearch()
     {
@@ -685,6 +726,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         ContentType.Shader => LucideIconKind.Sun,
         ContentType.World => LucideIconKind.Earth,
         ContentType.Modpack => LucideIconKind.Package,
+        ContentType.Plugin => LucideIconKind.Plug,
         _ => LucideIconKind.Puzzle,
     };
 
@@ -724,7 +766,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsServers), nameof(IsModules), nameof(ShowModuleList), nameof(IsModuleTab), nameof(ShowModuleGate),
-        nameof(ShowModuleResults), nameof(ModuleGateText), nameof(ModuleTabFrom), nameof(IsModpacks), nameof(ShowTargetPicker), nameof(ContentType), nameof(SearchPlaceholder),
+        nameof(ShowModuleResults), nameof(ModuleGateText), nameof(ModuleTabFrom), nameof(IsModpacks), nameof(IsPlugins), nameof(ShowTargetPicker), nameof(ContentType), nameof(SearchPlaceholder),
         nameof(ShowResults), nameof(ShowSourcePicker), nameof(EmptyTitle), nameof(ShowPlatformSwitch), nameof(ShowSortPicker),
         nameof(ShowServerList), nameof(ShowNoServers), nameof(ShowEmptyResults), nameof(ShowList), nameof(ShowSkeleton), nameof(IsModrinthServers),
         nameof(ShowHeaderNote), nameof(TargetTip), nameof(HeaderNoteIcon), nameof(HeaderNote), nameof(ShowOfflineGame), nameof(BackOnlineAction))]
@@ -1003,6 +1045,9 @@ public sealed partial class DiscoverViewModel : PageViewModel
 
     public bool ShowTargetPicker => (IsProjects && !IsModpacks) || (IsServers && !IsModrinthServers);
 
+    /// <summary>Plugins go into one of the servers (Paper or Purpur), so the picker lists servers there.</summary>
+    public bool IsPlugins => SelectedCategory.Type == ContentType.Plugin;
+
     /// <summary>
     /// Only a module's own tab says something at the top (whose results they are). Modal's own tabs have nothing
     /// there besides the instance picker, where they have one.
@@ -1010,6 +1055,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
     public bool ShowHeaderNote => IsModuleTab;
 
     public string TargetTip => IsServers ? "The instance Play joins with, and Add to instance adds to."
+        : IsPlugins ? "The server you're adding to. Results only show plugins made for its software."
         : "The instance you're adding to. Results only show what works in it.";
 
     // Where the instance picker would be (same size, so nothing shifts).
@@ -1083,6 +1129,9 @@ public sealed partial class DiscoverViewModel : PageViewModel
 
     private InstanceViewModel? Target => SelectedTarget?.Instance;
 
+    /// <summary>The server picked on the Plugins tab.</summary>
+    internal ServerViewModel? TargetServer => SelectedTarget?.Server;
+
     partial void OnSelectedCategoryChanged(DiscoverCategory value)
     {
         if (!_followingLink) _beforeLink = null; // picked by hand: that's where to stay
@@ -1107,6 +1156,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         if (value.IsModules)
         {
             ApplyModuleSearch();
+            LookForModules();
             return;
         }
         if (value.IsModuleTab)
@@ -1125,15 +1175,18 @@ public sealed partial class DiscoverViewModel : PageViewModel
     partial void OnSelectedTargetChanged(TargetOption? value)
     {
         if (_syncingTargets) return;
-        _preferredTarget = value?.Instance;
+        // Each picker keeps its own pick: the instance for most tabs, the server for plugins.
+        if (value is { ForPlugins: true } or { Server: not null }) _preferredServer = value.Server;
+        else _preferredTarget = value?.Instance;
         _installed = InstalledNow();
-        Filters?.ApplyTarget(IsModpacks ? null : Target);
+        if (Filters is { } set) ApplyTargetTo(set);
         if (IsProjects) Search();
     }
 
     /// <summary>What counts as installed for the current tab: in the picked instance, or (modpacks) as an instance.</summary>
     private HashSet<(ModSource, string)> InstalledNow() => IsModpacks
         ? _services.Modpacks.Installed()
+        : IsPlugins ? TargetServer is { } server ? ServerPlugins.InstalledProjects(server.Model) : new()
         : Target is { } instance ? ModInstaller.InstalledProjects(instance.Model, ContentType) : new();
 
     partial void OnSelectedSourceChanged(string value)
@@ -1176,7 +1229,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         {
             _beforeLink ??= (SelectedSource, SelectedCategory);
             _followingLink = true;
-            SelectedCategory = Categories.FirstOrDefault(c => c.Type == (link.Type ?? ContentType.Mod)) ?? Categories[0];
+            SelectedCategory = LinkCategory(link) ?? Categories.FirstOrDefault(c => c.Type == ContentType.Mod) ?? Categories[0];
             _followingLink = false;
         }
         if (IsModrinthServers) _ = SearchServersAsync(append: false, debounce: true);
@@ -1212,6 +1265,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         if (IsOffline) WatchConnection();
         RefreshTargets();
         UpdateKeyState();
+        LookForModules(); // the Modules tab is there once the library has a module
         if (IsServers)
         {
             if (IsModrinthServers ? VisibleServers.Count == 0 : Servers.All(s => s.IsLoading)) _ = RefreshServersAsync();
@@ -1244,6 +1298,15 @@ public sealed partial class DiscoverViewModel : PageViewModel
         SelectedTarget = Targets.FirstOrDefault(o => o.Instance == target) ?? Targets[0];
     }
 
+    /// <summary>Opens the Plugins tab for a server (its Plugins tab's Browse).</summary>
+    public void ShowPlugins(ServerViewModel server)
+    {
+        _preferredServer = server;
+        SelectedCategory = Categories.First(c => c.Type == ContentType.Plugin);
+        RefreshTargets();
+        SelectedTarget = Targets.FirstOrDefault(o => o.Server == server) ?? Targets[0];
+    }
+
     /// <summary>Tidying names was turned on or off (Settings): the results show their names again.</summary>
     public void RefreshNames()
     {
@@ -1261,6 +1324,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         var wanted = SelectedCategory.IsServers ? new[] { ModalList, Modrinth } : SelectedCategory.Type switch
         {
             ContentType.World => new[] { CurseForge },
+            ContentType.Plugin => new[] { Modrinth },
             _ => new[] { Modrinth, CurseForge },
         };
         if (Sources.SequenceEqual(wanted)) return;
@@ -1283,22 +1347,27 @@ public sealed partial class DiscoverViewModel : PageViewModel
     private string _serverSource = ModalList;
     private bool _changingSources;
 
-    /// <summary>Mods need a modded instance; packs, shaders, worlds and servers work with any.</summary>
+    /// <summary>Mods and shaders need a modded instance; packs, worlds and servers work with any. Plugins go into a server.</summary>
     private void RefreshTargets()
     {
-        var eligible = _services.InstanceStore.All
-            .Where(i => SelectedCategory.Type is not ContentType.Mod || i.SupportsMods)
-            .ToList();
-        var options = new List<TargetOption> { new(null, IsServers) };
-        options.AddRange(eligible.Select(i => new TargetOption(i)));
+        var options = new List<TargetOption> { new(null, IsServers, ForPlugins: IsPlugins) };
+        if (IsPlugins)
+            options.AddRange(_services.Servers.All.Where(s => s.HasPlugins).Select(s => new TargetOption(null, Server: s)));
+        else
+            options.AddRange(_services.InstanceStore.All
+                .Where(i => SelectedCategory.Type is not { } type || !ContentTypes.NeedsLoader(type) || i.SupportsMods)
+                .Select(i => new TargetOption(i)));
 
         _syncingTargets = true;
-        if (!options.Select(o => o.Instance).SequenceEqual(Targets.Select(o => o.Instance)) || Targets.FirstOrDefault()?.ForServers != IsServers)
+        if (!options.Select(o => (o.Instance, o.Server)).SequenceEqual(Targets.Select(o => (o.Instance, o.Server)))
+            || Targets.FirstOrDefault() is not { } first || first.ForServers != IsServers || first.ForPlugins != IsPlugins)
         {
             Targets.Clear();
             foreach (var o in options) Targets.Add(o);
         }
-        var wanted = Targets.FirstOrDefault(o => o.Instance is not null && o.Instance == _preferredTarget) ?? Targets[0];
+        var wanted = (IsPlugins
+            ? Targets.FirstOrDefault(o => o.Server is not null && o.Server == _preferredServer)
+            : Targets.FirstOrDefault(o => o.Instance is not null && o.Instance == _preferredTarget)) ?? Targets[0];
         var changed = !Equals(SelectedTarget, wanted);
         SelectedTarget = wanted;
         _syncingTargets = false;
@@ -1323,8 +1392,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         // A link to the other platform (or another tab's kind of project): there first, even from CurseForge's key
         // prompt. The move searches again, from there.
         if (!append && ProjectAddress.Parse(Query) is { } address
-            && MoveForLink(address.Source == ModSource.CurseForge ? CurseForge : Modrinth,
-                address.Type is { } linkType ? Categories.FirstOrDefault(c => c.Type == linkType) : null)) return;
+            && MoveForLink(address.Source == ModSource.CurseForge ? CurseForge : Modrinth, LinkCategory(address))) return;
         if (!IsProjects || NeedsCurseForgeKey) return;
 
         // No way out to the internet: straight to the offline page, rather than waiting for the request to fail (or hang).
@@ -1376,9 +1444,11 @@ public sealed partial class DiscoverViewModel : PageViewModel
             // The instance decides version and loader; without one, the filters can.
             var filters = Filters;
             // Unlocked (not for mods), the version picked in the panel wins over the instance's.
-            var version = filters.VersionLocked ? target?.GameVersion : filters.GameVersion;
+            var server = type == ContentType.Plugin ? TargetServer : null;
+            var version = filters.VersionLocked ? server?.Config.GameVersion ?? target?.GameVersion : filters.GameVersion;
             var query = new ModSearchQuery(Query.Trim(), version,
-                type == ContentType.Mod ? target?.Loader : null, SelectedSort.Sort, _offset, PageSize, type, filters.Build());
+                type == ContentType.Mod ? target?.Loader : null, SelectedSort.Sort, _offset, PageSize, type, filters.Build(),
+                server is not null ? ServerPlugins.Platforms(server.Software) : null);
             // Loading states stay up for a moment (longer for the next page while scrolling), so they read as loading.
             // The next page while scrolling only shows its skeleton rows; the top bar is for new searches.
             using var busy = append ? null : _services.Loading.Begin();
@@ -1411,6 +1481,8 @@ public sealed partial class DiscoverViewModel : PageViewModel
             IsEmpty = !ResultCards.Any();
             var noun = ContentTypes.Noun(type, page.TotalHits);
             ResultSummary = page.TotalHits == 0 ? ""
+                : server is not null ? version is null ? $"{Formatting.Count(page.TotalHits)} {noun} for {server.SoftwareName}"
+                    : $"{Formatting.Count(page.TotalHits)} {noun} for {server.SoftwareName} {version}"
                 : target is null ? $"{Formatting.Count(page.TotalHits)} {noun} on {SelectedSource}"
                 : type == ContentType.Mod ? $"{Formatting.Count(page.TotalHits)} {noun} for {target.LoaderName} {target.GameVersion}"
                 : version is null ? $"{Formatting.Count(page.TotalHits)} {noun} on {SelectedSource}"
@@ -1465,13 +1537,15 @@ public sealed partial class DiscoverViewModel : PageViewModel
     private async Task ShowLinkAsync(ProjectAddress link, CancellationToken ct)
     {
         var source = link.Source == ModSource.CurseForge ? CurseForge : Modrinth;
-        var category = link.Type is { } type ? Categories.FirstOrDefault(c => c.Type == type) : null;
+        var category = LinkCategory(link);
         if (MoveForLink(source, category)) return; // the move searches again, from there
         if (NeedsCurseForgeKey) return;
 
         var hit = await link.ResolveAsync(_services.Modrinth, _services.CurseForge, ct);
         if (ct.IsCancellationRequested) return;
         // An address that didn't say what kind it is (modrinth.com/project/…): to its tab, once known.
+        // Modrinth files plugins as mods, so a plugin's link stays on the Plugins tab, as a plugin.
+        if (hit is not null && link.SaysPlugin) hit = hit with { Type = ContentType.Plugin };
         if (hit is not null && hit.Type != ContentType && Categories.FirstOrDefault(c => c.Type == hit.Type) is { } its && MoveForLink(source, its)) return;
 
         Results.Clear();
@@ -1487,6 +1561,11 @@ public sealed partial class DiscoverViewModel : PageViewModel
         IsEmpty = false;
         ResultSummary = $"The project at that link, on {SelectedSource}";
     }
+
+    /// <summary>The tab a link's kind of project goes on (null: the link doesn't say).</summary>
+    private DiscoverCategory? LinkCategory(ProjectAddress link) => link.SaysPlugin
+        ? Categories.FirstOrDefault(c => c.Type == ContentType.Plugin)
+        : link.Type is { } type ? Categories.FirstOrDefault(c => c.Type == type) : null;
 
     /// <summary>To the link's platform and tab, remembering where Discover was; true if it had to move.</summary>
     private bool MoveForLink(string source, DiscoverCategory? category)
@@ -1606,6 +1685,12 @@ public sealed partial class DiscoverViewModel : PageViewModel
             return;
         }
 
+        if (type == ContentType.Plugin)
+        {
+            await InstallPluginAsync(result, versionId);
+            return;
+        }
+
         var target = targetOverride ?? Target;
         string? world = null;
 
@@ -1666,6 +1751,62 @@ public sealed partial class DiscoverViewModel : PageViewModel
         }
     }
 
+    /// <summary>
+    /// A plugin goes into a server: the one picked, or (with none picked) the one asked for. Modal picks the file made for
+    /// the server's software and Minecraft version, and brings the plugins it needs.
+    /// </summary>
+    private async Task InstallPluginAsync(ModResultViewModel result, string? versionId)
+    {
+        var server = TargetServer ?? await PluginServerViewModel.ShowAsync(_services, result.Title);
+        if (server is null) return;
+        if (!server.HasPlugins)
+        {
+            _services.Toasts.Warning($"{server.Name} doesn't run plugins", "Plugins need a Paper or Purpur server.");
+            return;
+        }
+
+        result.IsInstalling = true;
+        try
+        {
+            var status = new Progress<string>(s => result.InstallStatus = s);
+            var outcome = await Task.Run(() => ServerPlugins.InstallAsync(_services.Modrinth, result.Hit.ProjectId, server.Model, versionId,
+                status, CancellationToken.None));
+
+            if (TargetServer == server) RefreshInstalled();
+            else result.IsInstalled = result.IsInstalled || outcome.Installed.Count > 0;
+
+            if (outcome.Installed.Count > 0)
+            {
+                var extra = outcome.Installed.Count - 1;
+                var what = extra > 0 ? $"Added to {server.Name}, with {extra} {(extra == 1 ? "plugin" : "plugins")} it needs." : $"Added to {server.Name}.";
+                var when = server.IsOnline ? "Restart the server to load it." : "It loads the next time the server starts.";
+                var versionNote = outcome.MadeForOtherVersion
+                    ? $" It isn't marked for Minecraft {server.Config.GameVersion}, but plugins usually keep working."
+                    : "";
+                _services.Toasts.Show(outcome.MadeForOtherVersion ? ToastKind.Warning : ToastKind.Success, $"Installed {result.Title}",
+                    $"{what} {when}{versionNote}", "Open server", () => _services.Navigator?.OpenServer(server));
+                _services.Taste.Installed(result.Hit);
+            }
+            if (outcome.Missing.Count > 0)
+                _services.Toasts.Warning($"{result.Title} needs more plugins",
+                    $"{string.Join(", ", outcome.Missing.Take(3))} {(outcome.Missing.Count == 1 ? "has" : "have")} no file for {server.SoftwareName}. Find {(outcome.Missing.Count == 1 ? "it" : "them")} elsewhere and add {(outcome.Missing.Count == 1 ? "it" : "them")} on the server's Plugins tab.");
+            foreach (var (title, url) in outcome.NeedsManualDownload)
+                _services.Toasts.Show(ToastKind.Warning, $"{title} needs a manual download",
+                    "Its author doesn't allow downloads through other apps. Download it from the website and add it on the server's Plugins tab.",
+                    "Open page", () => Platform.OpenUrl(url));
+        }
+        catch (Exception ex)
+        {
+            _services.Toasts.Error($"Couldn't install {result.Title}",
+                ex is ModPlatformException ? ex.Message : "Check your internet connection and try again.");
+        }
+        finally
+        {
+            result.IsInstalling = false;
+            result.InstallStatus = null;
+        }
+    }
+
     private void ShowInstalledToast(ModResultViewModel result, ContentType type, InstanceViewModel target, string? world,
         ModInstallResult outcome)
     {
@@ -1687,7 +1828,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
             case ContentType.Shader when !HasShaderLoader(target):
                 _services.Toasts.Show(ToastKind.Warning, $"Installed {result.Title}",
                     $"Shaders need Iris (Fabric, Quilt, NeoForge) or OptiFine, and {target.Name} has neither yet.{versionNote}",
-                    target.SupportsMods ? "Find Iris" : null, target.SupportsMods ? () => FindIris(target) : null);
+                    "Find Iris", () => FindIris(target));
                 break;
             case ContentType.Shader:
                 _services.Toasts.Success($"Installed {result.Title}", $"Pick it in Video Settings → Shader Packs.{versionNote}");
@@ -1895,7 +2036,8 @@ public sealed partial class DiscoverViewModel : PageViewModel
         if (_services.InstanceStore.All.FirstOrDefault(i => i.Model.Config.ModpackProjectId == listed.PackProjectId) is { } have) return have;
         var pack = listed.PackName ?? "its";
         if (!await ConfirmViewModel.ShowAsync(_services, $"{listed.Name} needs a modpack",
-                $"It's played with {pack}. Modal installs that as a new instance, then joins.", "Install and play")) return null;
+                $"It's played with {pack}. Modal installs that as a new instance, then joins.", "Install and play",
+                picture: new(ConfirmAct.Land, BlockArt.FromUrl(listed.IconUrl, BlockArt.For(pack == "its" ? listed.Name : pack))))) return null;
         try
         {
             var hit = (await Task.Run(() => _services.Modrinth.GetProjectsAsync(new[] { listed.PackProjectId! }))).FirstOrDefault();
@@ -2093,6 +2235,8 @@ public sealed partial class DiscoverViewModel : PageViewModel
     /// <summary>A dependency opened from a version: in the panel when that's where the version is.</summary>
     internal void OpenDependency(ProjectDetailViewModel from, ModSearchHit hit, InstanceViewModel? target)
     {
+        // What a plugin needs is a plugin (Modrinth's API calls it a mod): it goes into the same server, not an instance.
+        if (from.Hit.Type == ContentType.Plugin && hit.Type == ContentType.Mod) hit = hit with { Type = ContentType.Plugin };
         if (ReferenceEquals(from, PanelProject) && ReferenceEquals(_services.Navigator?.CurrentPage, this))
         {
             _services.Taste.Viewed(hit);
@@ -2135,6 +2279,8 @@ public sealed partial class DiscoverViewModel : PageViewModel
     private bool InstalledFor(ModSearchHit hit, InstanceViewModel? target)
     {
         var check = target ?? Target;
+        if (hit.Type == ContentType.Plugin)
+            return TargetServer is { } server && ServerPlugins.InstalledProjects(server.Model).Contains((hit.Source, hit.ProjectId));
         return hit.Type == ContentType.Modpack
             ? _services.Modpacks.Installed().Contains((hit.Source, hit.ProjectId))
             : check is not null && ModInstaller.InstalledProjects(check.Model, hit.Type).Contains((hit.Source, hit.ProjectId));

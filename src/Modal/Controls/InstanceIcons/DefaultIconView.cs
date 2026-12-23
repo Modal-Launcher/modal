@@ -209,3 +209,71 @@ public sealed class InstanceIconView : Panel
         _glyph.Foreground = Converters.LoaderBrushConverter.Instance.Convert(instance.Loader, typeof(IBrush), null, System.Globalization.CultureInfo.InvariantCulture) as IBrush;
     }
 }
+
+/// <summary>A server's icon wherever it's shown: the picture chosen for it, or its letter.</summary>
+public sealed class ServerIconView : Panel
+{
+    public static readonly StyledProperty<ViewModels.ServerViewModel?> ServerProperty = AvaloniaProperty.Register<ServerIconView, ViewModels.ServerViewModel?>(nameof(Server));
+
+    private readonly DefaultIconView _letter = new() { IconStyle = InstanceIconStyle.Letter };
+    private readonly Image _picture = new() { Stretch = Stretch.UniformToFill };
+    private ViewModels.ServerViewModel? _watching;
+
+    public ServerIconView()
+    {
+        Children.Add(_letter);
+        Children.Add(_picture);
+        Update();
+    }
+
+    public ViewModels.ServerViewModel? Server
+    {
+        get => GetValue(ServerProperty);
+        set => SetValue(ServerProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != ServerProperty) return;
+        Watch(VisualRoot is null ? null : Server);
+        Update();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Watch(Server);
+        Update();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Watch(null);
+    }
+
+    private void Watch(ViewModels.ServerViewModel? server)
+    {
+        if (ReferenceEquals(_watching, server)) return;
+        if (_watching is not null) _watching.PropertyChanged -= OnServerChanged;
+        _watching = server;
+        if (_watching is not null) _watching.PropertyChanged += OnServerChanged;
+    }
+
+    private void OnServerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or "" or nameof(ViewModels.ServerViewModel.IconImage) or nameof(ViewModels.ServerViewModel.Name)) Update();
+    }
+
+    private void Update()
+    {
+        var picture = Server?.IconImage;
+        _picture.Source = picture;
+        _picture.IsVisible = picture is not null;
+        _letter.IsVisible = Server is not null && picture is null;
+        if (Server is not { } server) return;
+        _letter.Seed = server.Model.Id;
+        _letter.Title = server.Name;
+    }
+}

@@ -3,12 +3,13 @@
              xmlns:vm="using:Modal.ViewModels"
              xmlns:dialogs="using:Modal.ViewModels.Dialogs"
              xmlns:ui="using:Modal.UI.Controls"
-             xmlns:art="using:Modal.Controls.InstanceIcons"
+             xmlns:scenes="using:Modal.Controls.Scenes"
              xmlns:controls="using:Modal.Controls"
+             xmlns:art="using:Modal.Controls.InstanceIcons"
              xmlns:conv="using:Modal.Converters"
              x:Class="Modal.Views.Dialogs.LinkInstallView"
              x:DataType="dialogs:LinkInstallViewModel"
-             Width="480">
+             Classes="dialog">
 
   <!--
     A website's "Install with Modal" link, laid out like Modal's other install dialogs (InstallTargetView): the project
@@ -28,142 +29,149 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Margin="32,24,32,24" Spacing="24">
-    <!-- The project: its icon, name, and what it is and who made it -->
-    <Grid ColumnDefinitions="Auto,*">
-      <ui:SquircleBorder Classes="tile" Width="44" Height="44" VerticalAlignment="Top" ClipToBounds="True"
-                         Background="{DynamicResource ModalAccentSoftBrush}">
-        <Panel>
-          <ui:LucideIcon Kind="Download" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         IsVisible="{Binding IconUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-          <Image controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" controls:RemoteImage.DecodeWidth="96"
-                 IsVisible="{Binding IconUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </Panel>
-      </ui:SquircleBorder>
-      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8" VerticalAlignment="Center">
-        <TextBlock Text="{Binding Title}" Classes="h2" TextWrapping="Wrap" MaxLines="2" />
-        <TextBlock Text="{Binding Byline}" Classes="secondary wrap" FontSize="13" />
-      </StackPanel>
-    </Grid>
+  <StackPanel Classes="dialog-frame">
+    <!-- The project, over the instance it goes into (or the empty place a modpack's own instance comes in) -->
+    <scenes:PlaceScene Pack="{Binding Block}" Places="{Binding Places}" IsDone="{Binding IsDone}" ArmedBy="{Binding #Go}" />
 
-    <!-- Looking it up: the shape of the details to come -->
-    <StackPanel Spacing="16" IsVisible="{Binding IsLoading}">
-      <ui:Skeleton Height="14" Width="260" HorizontalAlignment="Left" CornerRadius="5" />
-      <ui:Skeleton Height="14" Width="200" HorizontalAlignment="Left" CornerRadius="5" />
-      <ui:Skeleton Height="14" Width="230" HorizontalAlignment="Left" CornerRadius="5" />
+    <!-- Its name, and what it is and who made it -->
+    <StackPanel Classes="dialog-head">
+      <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+      <TextBlock Text="{Binding Byline}" Classes="dialog-text" />
     </StackPanel>
 
-    <!-- 1 · Where it goes (not for a modpack: that becomes an instance of its own) -->
-    <StackPanel Spacing="24" IsVisible="{Binding IsPicking}">
-      <TextBlock Text="{Binding PickMessage}" Classes="secondary wrap" FontSize="13" />
-
-      <StackPanel Spacing="8" IsVisible="{Binding HasInstances}">
-        <TextBlock Text="Instance" Classes="secondary caption" FontWeight="Medium" />
-        <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}" HorizontalAlignment="Stretch">
-          <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:InstanceViewModel">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <ui:SquircleBorder Classes="tile" Width="24" Height="24" CornerRadius="6" ClipToBounds="True"
-                                   Background="{Binding Loader, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft}">
-                  <art:InstanceIconView Instance="{Binding}" GlyphSize="14" />
-                </ui:SquircleBorder>
-                <TextBlock Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Subtitle}" Classes="muted caption" VerticalAlignment="Center" />
-              </StackPanel>
-            </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
+    <controls:StepPanel>
+      <!-- Looking it up: the shape of the details to come -->
+      <StackPanel Spacing="16" controls:StepPanel.IsShown="{Binding IsLoading}">
+        <ui:Skeleton Height="14" Width="260" HorizontalAlignment="Left" CornerRadius="5" />
+        <ui:Skeleton Height="14" Width="200" HorizontalAlignment="Left" CornerRadius="5" />
+        <ui:Skeleton Height="14" Width="230" HorizontalAlignment="Left" CornerRadius="5" />
       </StackPanel>
 
-      <!-- World (data packs) -->
-      <StackPanel Spacing="8" IsVisible="{Binding HasWorlds}">
-        <TextBlock Text="World" Classes="secondary caption" FontWeight="Medium" />
-        <ComboBox ItemsSource="{Binding Worlds}" SelectedItem="{Binding SelectedWorld}" HorizontalAlignment="Stretch" />
-      </StackPanel>
-      <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasNoWorlds}">
-        <Grid ColumnDefinitions="Auto,*">
-          <ui:LucideIcon Kind="Globe" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13"
-                     Text="This instance has no worlds yet. Play it once and create a world, then open the link again." />
-        </Grid>
-      </ui:SquircleBorder>
+      <!-- 1 · Where it goes (not for a modpack: that becomes an instance of its own) -->
+      <StackPanel Spacing="24" controls:StepPanel.IsShown="{Binding IsPicking}">
+        <TextBlock Text="{Binding PickMessage}" Classes="secondary wrap" FontSize="13" />
 
-      <ui:SquircleBorder Classes="notice" IsVisible="{Binding !HasInstances}">
-        <Grid ColumnDefinitions="Auto,*">
-          <ui:LucideIcon Kind="Info" Classes="accent" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13" Text="{Binding EmptyText}" />
-        </Grid>
-      </ui:SquircleBorder>
-    </StackPanel>
-
-    <!-- 2 · What's about to be downloaded, and the last word before it is -->
-    <StackPanel Spacing="24" IsVisible="{Binding IsConfirming}">
-      <Grid Classes="details" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="8"
-            IsVisible="{Binding File, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="label" Text="Into" />
-        <TextBlock Grid.Column="1" Classes="value" Text="{Binding IntoText}" />
-        <TextBlock Grid.Row="1" Classes="label" Text="Version" />
-        <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding VersionText}" />
-        <TextBlock Grid.Row="2" Classes="label" Text="Size" />
-        <TextBlock Grid.Row="2" Grid.Column="1" Classes="value" Text="{Binding SizeText}" />
-        <TextBlock Grid.Row="3" Classes="label" Text="From" />
-        <TextBlock Grid.Row="3" Grid.Column="1" Classes="value" Text="{Binding SourceName}" />
-      </Grid>
-
-      <!-- What's about to be downloaded, plainly: a note, not a warning (Modrinth and CurseForge check projects) -->
-      <ui:SquircleBorder Classes="notice">
-        <ui:SquircleBorder.IsVisible>
-          <MultiBinding Converter="{x:Static BoolConverters.And}">
-            <Binding Path="File" Converter="{x:Static ObjectConverters.IsNotNull}" />
-            <Binding Path="!Blocked" />
-          </MultiBinding>
-        </ui:SquircleBorder.IsVisible>
-        <Grid ColumnDefinitions="Auto,*">
-          <ui:LucideIcon Kind="ShieldCheck" Classes="accent" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13" Text="{Binding Disclaimer}" />
-        </Grid>
-      </ui:SquircleBorder>
-
-      <!-- A CurseForge file its author only lets CurseForge's own site hand out -->
-      <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding Blocked}">
-        <Grid ColumnDefinitions="Auto,*">
-          <ui:LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13"
-                     Text="Its author only allows downloads from CurseForge's website, so Modal can't install it. Download it from its page there instead." />
-        </Grid>
-      </ui:SquircleBorder>
-
-      <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding NoFileText, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <Grid ColumnDefinitions="Auto,*">
-          <ui:LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13" Text="{Binding NoFileText}" />
-        </Grid>
-      </ui:SquircleBorder>
-    </StackPanel>
-
-    <!-- It couldn't be looked up -->
-    <ui:SquircleBorder Classes="notice danger" IsVisible="{Binding IsFailed}">
-      <Grid ColumnDefinitions="Auto,*">
-        <ui:LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ModalDangerBrush}" VerticalAlignment="Top" />
-        <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13" Text="{Binding Failure}" />
-      </Grid>
-    </ui:SquircleBorder>
-
-    <!--
-      Back on the left (the second step of an instance's install), its arrow on the content's edge like the text above
-      (the button's own padding hangs into the margin); the step's own buttons on the right
-    -->
-    <Grid ColumnDefinitions="Auto,*,Auto">
-      <Button Classes="ghost" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" Padding="16,0" Margin="-16,0,0,0">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="ArrowLeft" />
-          <TextBlock Text="Back" VerticalAlignment="Center" />
+        <StackPanel Spacing="8" IsVisible="{Binding HasInstances}">
+          <TextBlock Text="Instance" Classes="overline" />
+          <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:InstanceViewModel">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <ui:SquircleBorder Classes="tile" Width="24" Height="24" CornerRadius="6" ClipToBounds="True"
+                                     Background="{Binding Loader, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft}">
+                    <art:InstanceIconView Instance="{Binding}" GlyphSize="14" />
+                  </ui:SquircleBorder>
+                  <TextBlock Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Subtitle}" Classes="muted caption" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
         </StackPanel>
-      </Button>
 
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-        <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding !IsFailed}" />
+        <!-- World (data packs) -->
+        <StackPanel Spacing="8" IsVisible="{Binding HasWorlds}">
+          <TextBlock Text="World" Classes="overline" />
+          <ComboBox ItemsSource="{Binding Worlds}" SelectedItem="{Binding SelectedWorld}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasNoWorlds}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="Globe" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap"
+                       Text="This instance has no worlds yet. Play it once and create a world, then open the link again." />
+          </Grid>
+        </ui:SquircleBorder>
 
+        <ui:SquircleBorder Classes="notice" IsVisible="{Binding !HasInstances}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="Info" Classes="accent" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap" Text="{Binding EmptyText}" />
+          </Grid>
+        </ui:SquircleBorder>
+      </StackPanel>
+
+      <!-- 2 · What's about to be downloaded, and the last word before it is -->
+      <StackPanel Spacing="24" controls:StepPanel.IsShown="{Binding IsConfirming}">
+        <Grid Classes="details" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="8"
+              IsVisible="{Binding File, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Classes="label" Text="Into" />
+          <TextBlock Grid.Column="1" Classes="value" Text="{Binding IntoText}" />
+          <TextBlock Grid.Row="1" Classes="label" Text="Version" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding VersionText}" />
+          <TextBlock Grid.Row="2" Classes="label" Text="Size" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Classes="value" Text="{Binding SizeText}" />
+          <TextBlock Grid.Row="3" Classes="label" Text="From" />
+          <TextBlock Grid.Row="3" Grid.Column="1" Classes="value" Text="{Binding SourceName}" />
+        </Grid>
+
+        <!-- What's about to be downloaded, plainly: a note, not a warning (Modrinth and CurseForge check projects) -->
+        <ui:SquircleBorder Classes="notice">
+          <ui:SquircleBorder.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="File" Converter="{x:Static ObjectConverters.IsNotNull}" />
+              <Binding Path="!Blocked" />
+            </MultiBinding>
+          </ui:SquircleBorder.IsVisible>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="ShieldCheck" Classes="accent" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap" Text="{Binding Disclaimer}" />
+          </Grid>
+        </ui:SquircleBorder>
+
+        <!-- A CurseForge file its author only lets CurseForge's own site hand out -->
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding Blocked}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap"
+                       Text="Its author only allows downloads from CurseForge's website, so Modal can't install it. Download it from its page there instead." />
+          </Grid>
+        </ui:SquircleBorder>
+
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding NoFileText, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap" Text="{Binding NoFileText}" />
+          </Grid>
+        </ui:SquircleBorder>
+      </StackPanel>
+
+      <!-- It couldn't be looked up -->
+      <ui:SquircleBorder Classes="notice danger" controls:StepPanel.IsShown="{Binding IsFailed}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+          <ui:LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ModalDangerBrush}" VerticalAlignment="Top" />
+          <TextBlock Grid.Column="1" Classes="wrap" Text="{Binding Failure}" />
+        </Grid>
+      </ui:SquircleBorder>
+    </controls:StepPanel>
+
+    <!-- The way out (on the second step of an instance's install, back to the first), then the step's own button -->
+    <ui:DialogButtons>
+      <Panel>
+        <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}">
+          <Button.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!IsFailed" />
+              <Binding Path="!CanGoBack" />
+            </MultiBinding>
+          </Button.IsVisible>
+        </Button>
+        <Button Classes="quiet" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="ArrowLeft" />
+            <TextBlock Text="Back" />
+          </StackPanel>
+        </Button>
+        <Button Classes="quiet" Content="Close" Command="{Binding CancelCommand}">
+          <Button.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsFailed" />
+              <Binding Path="NeedsKey" />
+            </MultiBinding>
+          </Button.IsVisible>
+        </Button>
+      </Panel>
+
+      <Panel>
         <Button Classes="accent" Command="{Binding NewInstanceCommand}">
           <Button.IsVisible>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -171,9 +179,9 @@
               <Binding Path="!HasInstances" />
             </MultiBinding>
           </Button.IsVisible>
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="Plus" />
-            <TextBlock Text="New instance" VerticalAlignment="Center" />
+            <TextBlock Text="New instance" />
           </StackPanel>
         </Button>
         <Button Classes="accent" Command="{Binding NextCommand}">
@@ -185,23 +193,23 @@
           </Button.IsVisible>
           <Panel>
             <TextBlock Text="Next" VerticalAlignment="Center" IsVisible="{Binding !IsWorking}" />
-            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsWorking}">
+            <StackPanel Classes="label" IsVisible="{Binding IsWorking}">
               <ui:LucideIcon Kind="LoaderCircle" Classes="spin" />
-              <TextBlock Text="Checking" VerticalAlignment="Center" />
+              <TextBlock Text="Checking" />
             </StackPanel>
           </Panel>
         </Button>
 
-        <Button Classes="accent" Command="{Binding InstallCommand}">
+        <Button x:Name="Go" Classes="accent" Command="{Binding InstallCommand}">
           <Button.IsVisible>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
               <Binding Path="IsConfirming" />
               <Binding Path="!Blocked" />
             </MultiBinding>
           </Button.IsVisible>
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="Download" />
-            <TextBlock Text="Download and install" VerticalAlignment="Center" />
+            <TextBlock Text="Download and install" />
           </StackPanel>
         </Button>
         <Button Classes="accent" Command="{Binding OpenProjectPageCommand}">
@@ -211,20 +219,12 @@
               <Binding Path="Blocked" />
             </MultiBinding>
           </Button.IsVisible>
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="ExternalLink" />
-            <TextBlock Text="Open on CurseForge" VerticalAlignment="Center" />
+            <TextBlock Text="Open on CurseForge" />
           </StackPanel>
         </Button>
 
-        <Button Classes="ghost" Content="Close" Command="{Binding CancelCommand}">
-          <Button.IsVisible>
-            <MultiBinding Converter="{x:Static BoolConverters.And}">
-              <Binding Path="IsFailed" />
-              <Binding Path="NeedsKey" />
-            </MultiBinding>
-          </Button.IsVisible>
-        </Button>
         <Button Classes="accent" Command="{Binding OpenPlatformSettingsCommand}">
           <Button.IsVisible>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -232,9 +232,9 @@
               <Binding Path="NeedsKey" />
             </MultiBinding>
           </Button.IsVisible>
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="Settings" />
-            <TextBlock Text="Open Settings" VerticalAlignment="Center" />
+            <TextBlock Text="Open Settings" />
           </StackPanel>
         </Button>
         <Button Classes="accent" Content="Close" Command="{Binding CancelCommand}">
@@ -245,7 +245,7 @@
             </MultiBinding>
           </Button.IsVisible>
         </Button>
-      </StackPanel>
-    </Grid>
+      </Panel>
+    </ui:DialogButtons>
   </StackPanel>
 </UserControl>

@@ -24,19 +24,26 @@ public static class ThemePalette
         var text = Parse(theme.Text);
         var secondary = Parse(theme.SecondaryText);
 
-        var accentHover = light ? Mix(accent, Colors.Black, 0.08) : Mix(accent, Colors.White, 0.18);
-        var accentPressed = light ? Mix(accent, Colors.Black, 0.16) : Mix(accent, Colors.Black, 0.08);
-        var accentText = Readable(accent, bg, light);
-        var onAccent = Luminance(accent) > 0.42 ? Mix(accent, Colors.Black, 0.9) : Colors.White;
-        var surfaceHover = Mix(surface, text, light ? 0.035 : 0.05);
-        var surfacePressed = Mix(surface, text, light ? 0.06 : 0.08);
-        var raised = light ? surface : Mix(surface, text, 0.02);
-        var input = light ? surface : Mix(bg, surface, 0.45);
-        var inputHover = light ? Mix(surface, text, 0.02) : Mix(input, text, 0.025);
-        var borderStrong = Mix(border, text, 0.12);
-        var muted = Mix(secondary, bg, 0.15);
-        var tooltip = light ? Mix(text, bg, 0.12) : Mix(surface, text, 0.1);
+        // Four layers: the sidebar, the page, what lies on it, and what floats over all of it. In the dark each is lighter
+        // than the one under it; in the light a card is as light as it gets, and a pop-up stands out by the dimmed page behind it.
+        var raised = light ? surface : Lift(surface, 0.025);
+        var layers = new[] { bg, sidebar, surface, raised };
+        var surfaceHover = Lift(surface, light ? -0.018 : 0.03);
+        var surfacePressed = Lift(surface, light ? -0.036 : 0.055);
+        var input = light ? surface : Mix(bg, surface, 0.25);
+        var inputHover = Lift(input, light ? -0.01 : 0.015);
+        var borderStrong = Lift(border, light ? -0.065 : 0.065);
+        var muted = Readable(Mix(secondary, bg, 0.2), layers, light);
+        var tooltip = light ? Mix(text, bg, 0.12) : Lift(surface, 0.08);
         var tooltipText = light ? bg : text;
+
+        // The accent as a scale: hovering takes the next step down it, pressing the one after
+        var (accentHover, accentPressed, onAccent) = Steps(accent);
+        // Read on every layer, and on the accent's own soft fill over each (the sidebar's open page, badges)
+        var soft = light ? 0x20 : 0x1F;
+        var softHover = light ? 0x33 : 0x2E;
+        var accentText = Readable(light ? accent : Lift(accent, 0.04), [.. layers, .. layers.Select(l => Mix(l, accent, soft / 255.0))], light);
+        var onPicture = AtLeast(accent, 0.85);
 
         var r = new ResourceDictionary();
         void Brush(string key, Color color) => r[key] = new SolidColorBrush(color);
@@ -51,10 +58,10 @@ public static class ThemePalette
         Brush("ModalInputBrush", input);
         Brush("ModalBorderBrush", border);
         Brush("ModalBorderStrongBrush", borderStrong);
-        Brush("ModalSubtleFillBrush", WithAlpha(text, light ? 0x0A : 0x0D));
-        Brush("ModalSubtleFillHoverBrush", WithAlpha(text, light ? 0x12 : 0x16));
-        Brush("ModalQuietHoverBrush", WithAlpha(text, light ? 0x20 : 0x26));
-        Brush("ModalQuietPressedBrush", WithAlpha(text, light ? 0x17 : 0x1C));
+        Brush("ModalSubtleFillBrush", WithAlpha(text, light ? 0x0A : 0x12));
+        Brush("ModalSubtleFillHoverBrush", WithAlpha(text, light ? 0x12 : 0x1C));
+        Brush("ModalQuietHoverBrush", WithAlpha(text, light ? 0x20 : 0x2E));
+        Brush("ModalQuietPressedBrush", WithAlpha(text, light ? 0x17 : 0x24));
         Brush("ModalTextBrush", text);
         Brush("ModalTextSecondaryBrush", secondary);
         Brush("ModalTextMutedBrush", muted);
@@ -73,15 +80,19 @@ public static class ThemePalette
         Brush("ModalAccentPressedBrush", accentPressed);
         Brush("ModalOnAccentBrush", onAccent);
         Brush("ModalAccentTextBrush", accentText);
-        Brush("ModalAccentSoftBrush", WithAlpha(accent, light ? 0x29 : 0x1F));
-        Brush("ModalAccentSoftHoverBrush", WithAlpha(accent, light ? 0x3D : 0x2E));
+        Brush("ModalAccentSoftBrush", WithAlpha(accent, soft));
+        Brush("ModalAccentSoftHoverBrush", WithAlpha(accent, softHover));
         Brush("ModalSelectionBrush", WithAlpha(accent, light ? 0x66 : 0x61));
-        Brush("ModalSwitchTickBrush", Mix(accent, Colors.Black, 0.22));
+        Brush("ModalSwitchTickBrush", light ? accent : AtMost(accent, 0.66));
+        // Over a picture, which is darkened whatever the theme
+        Brush("ModalAccentOnPictureBrush", onPicture);
+        Brush("ModalAccentOnPictureSoftBrush", WithAlpha(onPicture, 0x40));
+        Brush("ModalAccentGlassBrush", WithAlpha(accent, 0xD9));
         r["ModalAccentGradientBrush"] = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
             EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Mix(accent, Colors.White, 0.35), 0), new GradientStop(Mix(accent, Colors.Black, 0.08), 1) },
+            GradientStops = { new GradientStop(Lift(accent, 0.08), 0), new GradientStop(Lift(accent, -0.04), 1) },
         };
 
         // Check boxes and switches
@@ -94,8 +105,8 @@ public static class ThemePalette
 
         // The Lines layout
         Brush("Lines.LineBrush", border);
-        Brush("Lines.RowHoverBrush", WithAlpha(text, light ? 0x0A : 0x0B));
-        Brush("Lines.RowSelectedBrush", WithAlpha(text, light ? 0x12 : 0x14));
+        Brush("Lines.RowHoverBrush", WithAlpha(text, light ? 0x0A : 0x0F));
+        Brush("Lines.RowSelectedBrush", WithAlpha(text, light ? 0x12 : 0x1A));
         Brush("Lines.ConsoleRegionBrush", light ? Color.Parse("#0E141B") : Mix(bg, surface, 0.5));
 
         // Fluent's stock controls, the way Resources.axaml pins them
@@ -143,11 +154,11 @@ public static class ThemePalette
         }
         foreach (var prefix in new[] { "ComboBoxItem", "ListBoxItem" })
         {
-            Brush(prefix + "BackgroundPointerOver", WithAlpha(text, light ? 0x12 : 0x16));
-            Brush(prefix + "BackgroundPressed", WithAlpha(text, light ? 0x0A : 0x0D));
-            Brush(prefix + "BackgroundSelected", WithAlpha(accent, light ? 0x29 : 0x1F));
-            Brush(prefix + "BackgroundSelectedPointerOver", WithAlpha(accent, light ? 0x3D : 0x2E));
-            Brush(prefix + "BackgroundSelectedPressed", WithAlpha(accent, light ? 0x29 : 0x1F));
+            Brush(prefix + "BackgroundPointerOver", WithAlpha(text, light ? 0x12 : 0x1C));
+            Brush(prefix + "BackgroundPressed", WithAlpha(text, light ? 0x0A : 0x12));
+            Brush(prefix + "BackgroundSelected", WithAlpha(accent, soft));
+            Brush(prefix + "BackgroundSelectedPointerOver", WithAlpha(accent, softHover));
+            Brush(prefix + "BackgroundSelectedPressed", WithAlpha(accent, soft));
         }
         Brush("ButtonBackgroundPressed", surfacePressed);
         Brush("RepeatButtonBackgroundPressed", surfacePressed);
@@ -160,36 +171,38 @@ public static class ThemePalette
 
     /// <summary>
     /// Every colour of a theme from just one, worked out in OKLCH (lightness, chroma, hue: a colour space where equal
-    /// steps look equally different, unlike RGB or HSL). The neutrals (background, sidebar, surface, borders, text) sit
-    /// at fixed lightness steps for the base, tinted towards the colour's hue so they belong with it, and less the
-    /// further they are from the middle (text is barely tinted, so it stays clean). The accent is the colour itself,
-    /// its lightness clamped so it stands out from those neutrals in both bases. A grey colour gives plain greys.
-    /// Steps and tints follow Modal's own dark and light themes: blue in, Modal's look out.
+    /// steps look equally different, unlike RGB or HSL). The neutrals are Modal's own steps, tinted (see
+    /// <see cref="Tinted"/>): a colour gives all of the tint, a greyish one less, and a grey plain greys.
     /// </summary>
     public static CustomTheme FromSeed(Color seed, bool light, string? name = null)
     {
-        var (sl, sc, sh) = ToOklch(seed);
-        // How much the neutrals are tinted: a share of the colour's own chroma, capped so they stay neutrals.
-        var tint = Math.Min(sc * 0.16, 0.02);
+        var (_, c, h) = ToOklch(seed);
+        return Tinted(name ?? "My theme", seed, light, h, Math.Clamp(c / 0.08, 0, 1));
+    }
 
-        string N(double l, double tintShare) => Hex(FromOklch(l, tint * tintShare, sh));
-
-        var accent = light
-            ? FromOklch(Math.Clamp(sl, 0.48, 0.6), sc, sh)
-            : FromOklch(Math.Clamp(sl, 0.70, 0.84), sc, sh);
-
+    /// <summary>
+    /// Modal's neutrals taken to another hue, for any accent. The steps between the layers stay as they are: about 0.04
+    /// of lightness in the dark, where shades look more alike, and about half that in the light. Each neutral gets up to
+    /// 0.02 of chroma, and 0.03 less lightness, so the colour has room to show.
+    /// </summary>
+    /// <param name="tint">How much, from 0 (plain greys) to 1.</param>
+    internal static CustomTheme Tinted(string name, Color accent, bool light, double hue, double tint)
+    {
+        // Text takes half the drop, so it stays clean
+        string N(double l, double share, double drop = 1) => Hex(FromOklch(l - 0.03 * tint * drop, 0.02 * tint * share, hue));
+        var (al, ac, ah) = ToOklch(accent);
         return light
             ? new CustomTheme
             {
-                Name = name ?? "My theme", IsLight = true, Accent = Hex(accent),
-                Background = N(0.972, 0.55), Sidebar = N(0.948, 0.8), Surface = N(0.996, 0.12),
-                Border = N(0.905, 0.9), Text = N(0.215, 0.7), SecondaryText = N(0.47, 0.8),
+                Name = name, IsLight = true, Accent = Hex(FromOklch(Math.Clamp(al, 0.48, 0.54), ac, ah)),
+                Background = N(0.972, 0.7), Sidebar = N(0.945, 1), Surface = N(1, 0.3, 0.35),
+                Border = N(0.885, 1.4), Text = N(0.225, 1.2, 0.5), SecondaryText = N(0.45, 1.6),
             }
             : new CustomTheme
             {
-                Name = name ?? "My theme", IsLight = false, Accent = Hex(accent),
-                Background = N(0.155, 0.9), Sidebar = N(0.178, 1), Surface = N(0.208, 1),
-                Border = N(0.282, 1.1), Text = N(0.945, 0.35), SecondaryText = N(0.735, 0.8),
+                Name = name, IsLight = false, Accent = Hex(FromOklch(Math.Clamp(al, 0.72, 0.84), ac, ah)),
+                Background = N(0.185, 0.9), Sidebar = N(0.145, 0.8), Surface = N(0.23, 1.1),
+                Border = N(0.31, 1.5), Text = N(0.93, 0.6, 0.5), SecondaryText = N(0.74, 1.6),
             };
     }
 
@@ -283,50 +296,77 @@ public static class ThemePalette
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
     }
 
-    /// <summary>The accent, nudged until it reads as text on the background (lighter on dark, deeper on light).</summary>
-    private static Color Readable(Color accent, Color bg, bool light)
+    /// <summary>Lighter (or darker, below zero) by this much OKLCH lightness, in the same colour.</summary>
+    internal static Color Lift(Color color, double by)
     {
-        var color = light ? Mix(accent, Colors.Black, 0.22) : Mix(accent, Colors.White, 0.18);
-        for (var i = 0; i < 10 && Contrast(color, bg) < 4.5; i++)
-            color = Mix(color, light ? Colors.Black : Colors.White, 0.15);
+        var (l, c, h) = ToOklch(color);
+        return FromOklch(l + by, c, h);
+    }
+
+    private static Color AtLeast(Color color, double lightness) => Lift(color, Math.Max(0, lightness - ToOklch(color).L));
+    private static Color AtMost(Color color, double lightness) => Lift(color, Math.Min(0, lightness - ToOklch(color).L));
+
+    /// <summary>
+    /// An accent's hover and pressed shades, and the words on all three: white, or nearly black in its hue. A step is
+    /// deeper, unless the words are dark and would get hard to read: then it's lighter.
+    /// </summary>
+    private static (Color Hover, Color Pressed, Color Words) Steps(Color accent)
+    {
+        var (_, c, h) = ToOklch(accent);
+        var dark = FromOklch(0.17, Math.Min(c, 0.035), h);
+        if (Contrast(Colors.White, accent) >= 4.5) return (Lift(accent, -0.05), Lift(accent, -0.09), Colors.White);
+        var pressed = Lift(accent, -0.09);
+        return Contrast(dark, pressed) >= 4.5 ? (Lift(accent, -0.05), pressed, dark) : (Lift(accent, 0.05), Lift(accent, 0.09), dark);
+    }
+
+    /// <summary>
+    /// The colour, taken lighter on dark layers and deeper on light ones until it reads as text on each (4.5:1). On layers
+    /// too far apart for that, as close as it gets.
+    /// </summary>
+    private static Color Readable(Color color, Color[] layers, bool light)
+    {
+        for (var i = 0; i < 30 && layers.Any(l => Contrast(color, l) < 4.5); i++) color = Lift(color, light ? -0.015 : 0.015);
         return color;
     }
+
+    /// <summary>The red of a theme's warnings (ModalDangerBrush in Resources.axaml).</summary>
+    public static Color Danger(bool light) => Parse(light ? "#AC041A" : "#FF847D");
 }
 
 /// <summary>Starting points for a new theme (and the built-in looks, as editable colours).</summary>
 public static class ThemePresets
 {
-    public static CustomTheme ModalDark => new()
-    {
-        Name = "Modal Dark", Accent = "#5CC8FF", Background = "#0B0E13", Sidebar = "#0F1319", Surface = "#141920",
-        Border = "#212934", Text = "#E7EDF3", SecondaryText = "#98A4B3",
-    };
+    /// <summary>Its colours are <see cref="CustomTheme"/>'s own defaults.</summary>
+    public static CustomTheme ModalDark => new() { Name = "Modal Dark" };
 
     public static CustomTheme ModalLight => new()
     {
-        Name = "Modal Light", IsLight = true, Accent = "#5CC8FF", Background = "#F3F6F9", Sidebar = "#EAEFF4", Surface = "#FFFFFF",
-        Border = "#DCE3EA", Text = "#0E1621", SecondaryText = "#4B5968",
+        Name = "Modal Light", IsLight = true, Accent = "#006FBF", Background = "#F3F6F9", Sidebar = "#E8EDF3", Surface = "#FFFFFF",
+        Border = "#D3DAE1", Text = "#171C22", SecondaryText = "#4C5661",
     };
 
-    public static IReadOnlyList<CustomTheme> All => new[]
+    /// <summary>
+    /// The others are an accent and the hue of their neutrals, on Modal's own steps (<see cref="ThemePalette.Tinted"/>):
+    /// usually the accent's hue, or one that goes with it.
+    /// </summary>
+    public static IReadOnlyList<CustomTheme> All { get; } = new[]
     {
         ModalDark,
         ModalLight,
-        new CustomTheme { Name = "Midnight", Accent = "#8B9CFF", Background = "#0A0B14", Sidebar = "#0E1020", Surface = "#141729",
-            Border = "#232842", Text = "#E6E8F5", SecondaryText = "#9CA2C2" },
-        new CustomTheme { Name = "Forest", Accent = "#5EDC8F", Background = "#0A110D", Sidebar = "#0D1611", Surface = "#121D17",
-            Border = "#1F2E25", Text = "#E3EFE7", SecondaryText = "#93AC9C" },
-        new CustomTheme { Name = "Ember", Accent = "#FF8A4C", Background = "#120D0B", Sidebar = "#18110E", Surface = "#1E1613",
-            Border = "#30231D", Text = "#F3E9E4", SecondaryText = "#B39E93" },
-        new CustomTheme { Name = "Grape", Accent = "#C08BFF", Background = "#100C16", Sidebar = "#150F1D", Surface = "#1B1425",
-            Border = "#2C2239", Text = "#EEE7F6", SecondaryText = "#A99BBB" },
-        new CustomTheme { Name = "Rose", Accent = "#FF6F9C", Background = "#130B0F", Sidebar = "#190F14", Surface = "#20141A",
-            Border = "#33212A", Text = "#F5E6EC", SecondaryText = "#B89AA6" },
-        new CustomTheme { Name = "Graphite", Accent = "#E2E2E2", Background = "#0E0E0F", Sidebar = "#131314", Surface = "#19191B",
-            Border = "#2A2A2D", Text = "#EDEDED", SecondaryText = "#A0A0A5" },
-        new CustomTheme { Name = "Paper", IsLight = true, Accent = "#2F7DE1", Background = "#F7F5F0", Sidebar = "#EFECE4", Surface = "#FFFFFF",
-            Border = "#E2DDD2", Text = "#22201B", SecondaryText = "#615C52" },
-        new CustomTheme { Name = "Mint", IsLight = true, Accent = "#13A36E", Background = "#F1F7F4", Sidebar = "#E6F0EA", Surface = "#FFFFFF",
-            Border = "#D3E3DA", Text = "#10201A", SecondaryText = "#4A6358" },
+        Make("Midnight", "#8B9CFF", 277),
+        Make("Forest", "#5EDC8F", 158),
+        Make("Ember", "#FF8A4C", 46),
+        Make("Grape", "#C08BFF", 303),
+        Make("Rose", "#FF6F9C", 355),
+        Christmas(light: false),
+        Make("Graphite", "#E2E2E2", 0, 0),
+        Make("Paper", "#2F7DE1", 85, 0.6, light: true),
+        Make("Mint", "#13A36E", 163, light: true),
     };
+
+    /// <summary>Candle gold on evergreen: a preset, and what the built-in themes wear at Christmas (ThemeService).</summary>
+    internal static CustomTheme Christmas(bool light) => Make("Christmas", light ? "#946D24" : "#EBC98A", 162, light: light);
+
+    private static CustomTheme Make(string name, string accent, double hue, double tint = 1, bool light = false) =>
+        ThemePalette.Tinted(name, ThemePalette.Parse(accent), light, hue, tint);
 }

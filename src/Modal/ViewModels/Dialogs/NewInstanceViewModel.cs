@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modal.Core.Loaders;
@@ -8,10 +10,36 @@ using Modal.UI.Icons;
 
 namespace Modal.ViewModels.Dialogs;
 
-public sealed record LoaderChoice(LoaderType Type, string Name, LucideIconKind Icon, string Description);
+/// <summary>
+/// A loader the dialog offers. <paramref name="Logo"/> is the loader's own logo, for the loaders whose logo is free to use
+/// (Fabric and Quilt: CC0; NeoForge: CC BY 4.0, credited in THIRD-PARTY-NOTICES.txt). Vanilla has a pixel grass block and
+/// Forge a pixel anvil, both drawn for Modal: they aren't Mojang's art or Forge's logo, whose license doesn't clearly
+/// cover it.
+/// </summary>
+public sealed record LoaderChoice(LoaderType Type, string Name, LucideIconKind Icon, string Description, string? Logo = null)
+{
+    private static readonly Dictionary<string, Bitmap> Loaded = new();
+
+    /// <summary>The logo, read once from the app's assets; null when the loader has none.</summary>
+    public Bitmap? LogoImage
+    {
+        get
+        {
+            if (Logo is null) return null;
+            if (!Loaded.TryGetValue(Logo, out var bitmap))
+                Loaded[Logo] = bitmap = new Bitmap(AssetLoader.Open(new Uri("avares://Modal/Assets/Loaders/" + Logo)));
+            return bitmap;
+        }
+    }
+
+    public bool HasLogo => Logo is not null;
+}
 
 public sealed partial class NewInstanceViewModel : DialogViewModel
 {
+    /// <summary>The docs' section on which loader suits what, linked from the mod loader's info pop-up.</summary>
+    public const string LoaderDocsUrl = "https://modallauncher.com/docs#mod-loaders";
+
     private readonly AppServices _services;
     private List<ManifestVersion> _allVersions = new();
     private CancellationTokenSource? _loaderCts;
@@ -28,14 +56,14 @@ public sealed partial class NewInstanceViewModel : DialogViewModel
 
     public IReadOnlyList<LoaderChoice> Loaders => AllLoaders;
 
-    /// <summary>Every loader a new instance can use, in the order the dialog shows them (also read by tools/Modal.SiteExport).</summary>
+    /// <summary>Every loader a new instance can use, in the order the dialog shows them.</summary>
     public static IReadOnlyList<LoaderChoice> AllLoaders { get; } = new[]
     {
-        new LoaderChoice(LoaderType.Vanilla, "Vanilla", InstanceViewModel.LoaderIcon(LoaderType.Vanilla), "The game as Mojang ships it"),
-        new LoaderChoice(LoaderType.Fabric, "Fabric", InstanceViewModel.LoaderIcon(LoaderType.Fabric), "Lightweight, fast updates"),
-        new LoaderChoice(LoaderType.Forge, "Forge", InstanceViewModel.LoaderIcon(LoaderType.Forge), "The classic big-modpack loader"),
-        new LoaderChoice(LoaderType.NeoForge, "NeoForge", InstanceViewModel.LoaderIcon(LoaderType.NeoForge), "Modern community fork of Forge"),
-        new LoaderChoice(LoaderType.Quilt, "Quilt", InstanceViewModel.LoaderIcon(LoaderType.Quilt), "Fabric-compatible, community-run"),
+        new LoaderChoice(LoaderType.Vanilla, "Vanilla", InstanceViewModel.LoaderIcon(LoaderType.Vanilla), "The game as Mojang ships it", "vanilla.png"),
+        new LoaderChoice(LoaderType.Fabric, "Fabric", InstanceViewModel.LoaderIcon(LoaderType.Fabric), "Lightweight, fast updates", "fabric.png"),
+        new LoaderChoice(LoaderType.Forge, "Forge", InstanceViewModel.LoaderIcon(LoaderType.Forge), "The classic big-modpack loader", "forge.png"),
+        new LoaderChoice(LoaderType.NeoForge, "NeoForge", InstanceViewModel.LoaderIcon(LoaderType.NeoForge), "Modern community fork of Forge", "neoforge.png"),
+        new LoaderChoice(LoaderType.Quilt, "Quilt", InstanceViewModel.LoaderIcon(LoaderType.Quilt), "Fabric-compatible, community-run", "quilt.png"),
     };
 
     public ObservableCollection<string> GameVersions { get; } = new();
@@ -171,6 +199,9 @@ public sealed partial class NewInstanceViewModel : DialogViewModel
             Error = "Couldn't create the instance: " + ex.Message;
         }
     }
+
+    [RelayCommand]
+    private static void OpenLoaderDocs() => Platform.OpenUrl(LoaderDocsUrl);
 
     [RelayCommand]
     private void Cancel() => Close();

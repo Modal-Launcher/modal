@@ -10,7 +10,7 @@ namespace Modal.Core.Instances;
 /// lists of what's installed); every other one waits in <c>versions/&lt;key&gt;/</c> with its own. Switching moves the two
 /// (renames on the same drive, so it's instant), and each version keeps its own mods, packs, configs and worlds.
 /// </summary>
-public static class InstanceVersions
+public static partial class InstanceVersions
 {
     /// <summary>The lists that belong with a version's files (beside instance.json).</summary>
     private static readonly string[] Lists = { "mods.json", "content.json", "modpack-files.json" };
@@ -23,7 +23,10 @@ public static class InstanceVersions
 
     private sealed class Journal
     {
-        /// <summary>The key the version that was in use is kept under: once it's among the waiting ones, the switch finished.</summary>
+        /// <summary>
+        /// The key the version (or, with <see cref="LoaderMark"/>, the loader's mods) that was in use is kept under: once
+        /// it's among the waiting ones, the switch finished.
+        /// </summary>
         public string Kept { get; set; } = "";
 
         /// <summary>Each move as [from, to], from the instance's folder.</summary>
@@ -53,6 +56,10 @@ public static class InstanceVersions
     {
         if (Has(instance, key)) throw new InvalidOperationException("That version is already one of this instance's.");
         var folder = Folder(instance, key);
+        // Keys tell upper from lower case (Modrinth's ids do), folders on Windows don't: a folder another version
+        // waits in is never emptied for this one
+        if (Claimed(instance, folder, exceptKey: null))
+            throw new InvalidOperationException("Another of this instance's versions keeps its files where this one would go.");
         if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         Directory.CreateDirectory(Path.Combine(folder, "minecraft"));
         var config = new InstanceConfig
@@ -90,7 +97,7 @@ public static class InstanceVersions
         try
         {
             var folder = Folder(instance, key);
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            if (Directory.Exists(folder) && !Claimed(instance, folder, exceptKey: key)) Directory.Delete(folder, recursive: true);
         }
         catch (IOException)
         {
@@ -188,7 +195,7 @@ public static class InstanceVersions
             {
                 // unreadable: as if there were none
             }
-            if (journal is null || instance.Config.OtherVersions.Any(v => v.Key == journal.Kept)) TryDelete(journalPath); // it had finished
+            if (journal is null || Finished(instance, journal)) TryDelete(journalPath);
             else Undo(instance, journal);
         }
 
@@ -216,7 +223,17 @@ public static class InstanceVersions
         }
     }
 
+    private static bool Finished(Instance instance, Journal journal) => journal.Kept.StartsWith(LoaderMark, StringComparison.Ordinal)
+        ? instance.Config.KeptLoaders.Any(k => k.Key == journal.Kept[LoaderMark.Length..])
+        : instance.Config.OtherVersions.Any(v => v.Key == journal.Kept);
+
     private static string JournalPath(Instance instance) => Path.Combine(instance.Directory, JournalName);
+
+    /// <summary>Whether another version (waiting, or the one in use) has <paramref name="folder"/> as its place, whatever the case of its key.</summary>
+    private static bool Claimed(Instance instance, string folder, string? exceptKey) =>
+        instance.Config.OtherVersions.Select(v => v.Key).Append(ActiveKey(instance.Config))
+            .Where(k => k != exceptKey)
+            .Any(k => string.Equals(Path.GetFullPath(Folder(instance, k)), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase));
 
     private static void MoveContents(Instance instance, Journal journal, string from, string to)
     {
@@ -250,12 +267,13 @@ public static class InstanceVersions
     }
 
     /// <summary>
-    /// Where a version switch moves things: inside the game folder, inside a version's own folder, or one of the
-    /// instance's lists (mods.json, …) at the top of the instance folder.
+    /// Where a switch moves things: inside the game folder, inside a version's (or a kept loader's) own folder, or one of
+    /// the instance's lists (mods.json, …) at the top of the instance folder.
     /// </summary>
     private static bool IsSwitchPlace(Instance instance, string path) =>
         IsInside(path, instance.GameDirectory)
         || IsInside(path, Path.Combine(instance.Directory, "versions"))
+        || IsInside(path, LoadersFolder(instance))
         || Lists.Any(list => string.Equals(path, Path.GetFullPath(Path.Combine(instance.Directory, list)), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Takes back the moves written down, newest first. Returns whether all of them went back.</summary>

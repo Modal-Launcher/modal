@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
 using Modal.Core.Skins;
 
 namespace Modal.Controls;
@@ -27,10 +28,10 @@ public enum BodyParts
 /// <para>
 /// Uses an orthographic projection, under which every box face maps exactly onto an affine transform of its
 /// texture rectangle, so each face is a transformed, pixel-sharp image. Boxes are drawn back to front; faces
-/// pointing away are skipped.
+/// pointing away are skipped. <see cref="SkinRig"/> puts the boxes in place, and <see cref="SkinWalk"/> has the walk.
 /// </para>
 /// </summary>
-public class SkinViewer3D : Control
+public partial class SkinViewer3D : Control
 {
     public static readonly StyledProperty<Bitmap?> TextureProperty =
         AvaloniaProperty.Register<SkinViewer3D, Bitmap?>(nameof(Texture));
@@ -66,28 +67,18 @@ public class SkinViewer3D : Control
 
     public BodyParts HiddenParts { get => GetValue(HiddenPartsProperty); set => SetValue(HiddenPartsProperty, value); }
 
-    /// <summary>
-    /// Stands like a player in the inventory screen: the arms sway a little, the head nods, the cape stirs. Off in the
-    /// editor (it would get in the way of painting) and with Reduce motion.
-    /// </summary>
-    public static readonly StyledProperty<bool> IdleMotionProperty =
-        AvaloniaProperty.Register<SkinViewer3D, bool>(nameof(IdleMotion));
-
     /// <summary>The mouse wheel zooms in and out (0.6–3×); double-click goes back to the usual size.</summary>
     public static readonly StyledProperty<bool> CanZoomProperty =
         AvaloniaProperty.Register<SkinViewer3D, bool>(nameof(CanZoom));
 
-    public bool IdleMotion { get => GetValue(IdleMotionProperty); set => SetValue(IdleMotionProperty, value); }
     public bool CanZoom { get => GetValue(CanZoomProperty); set => SetValue(CanZoomProperty, value); }
 
-    private readonly Stopwatch _idle = Stopwatch.StartNew();
-    private bool _idleFrameRequested;
-    private double _lastIdleFrame;
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private bool _walkFrameRequested;
+    private double _lastWalkFrame;
 
     private const double RestingPitch = 12;
     private const double TurnMs = 520;
-
-    private static readonly IBrush GroundShadow = new SolidColorBrush(Color.FromArgb(56, 0, 0, 0));
 
     private double _yaw, _pitch = RestingPitch;
     private double _fromYaw, _toYaw;
@@ -109,7 +100,8 @@ public class SkinViewer3D : Control
 
     static SkinViewer3D()
     {
-        AffectsRender<SkinViewer3D>(TextureProperty, ModelProperty, ShowOverlayProperty, CapeProperty, RevisionProperty, HiddenPartsProperty);
+        AffectsRender<SkinViewer3D>(TextureProperty, ModelProperty, ShowOverlayProperty, CapeProperty, RevisionProperty, HiddenPartsProperty,
+            WalksProperty);
     }
 
     public SkinViewer3D()
@@ -132,95 +124,18 @@ public class SkinViewer3D : Control
         _yaw = RestingYaw + (ShowBack ? 180 : 0);
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        StandStill();
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == ShowBackProperty) TurnTo(_yaw + 180);
         else if (change.Property == RestingYawProperty) _yaw = RestingYaw + (ShowBack ? 180 : 0);
         else if (change.Property == IsInteractiveProperty) Cursor = IsInteractive ? new Cursor(StandardCursorType.SizeWestEast) : null;
-    }
-
-    // ------------------------------------------------------------ model
-
-    /// <summary>One box of the figure, in model pixels (y up, feet at 0, the player faces +z).</summary>
-    private readonly record struct Box(SkinPart Part, double X0, double Y0, double Z0, double X1, double Y1, double Z1,
-        Point3 Pivot, double Roll, double Tilt, bool Mirrored, bool IsCape = false);
-
-    private readonly record struct Point3(double X, double Y, double Z)
-    {
-        public static Point3 operator -(Point3 a, Point3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
-        public static Point3 operator +(Point3 a, Point3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
-    }
-
-    /// <summary>
-    /// The idle sway at this moment, in degrees: Minecraft's own (arms drifting out and back, and forward and back,
-    /// at their own slow rhythms), plus a slight nod and the cape stirring. All zero when it stands still.
-    /// </summary>
-    private (double ArmOut, double ArmSwing, double Nod, double Cape) IdlePose()
-    {
-        if (!IdleMotion || !Modal.UI.Controls.Motion.IsEnabled) return default;
-        var t = _idle.Elapsed.TotalSeconds;
-        const double amount = 0.05 * 180 / Math.PI; // the game's 0.05 radians
-        return ((Math.Cos(t * 1.8) + 1) * amount, Math.Sin(t * 1.34) * amount, Math.Sin(t * 0.6) * 1.5, Math.Sin(t * 1.1) * 2);
-    }
-
-    private IEnumerable<Box> Boxes(bool legacy, bool overlay, bool cape)
-    {
-        var parts = SkinLayout.Parts(Model);
-        SkinPart P(string name) => parts.First(p => p.Name == name);
-        var arm = Model == SkinModel.Slim ? 3 : 4;
-        const double armRoll = 5; // arms hang slightly away from the body, as in the inventory screen
-        var idle = IdlePose();
-
-        IEnumerable<(SkinPart Part, string Base)> Limbs()
-        {
-            yield return (P("Head"), "Head");
-            yield return (P("Body"), "Body");
-            yield return (P("Right arm"), "Right arm");
-            yield return (P("Left arm"), "Left arm");
-            yield return (P("Right leg"), "Right leg");
-            yield return (P("Left leg"), "Left leg");
-            if (!overlay) yield break;
-            yield return (P("Hat"), "Head");
-            if (legacy) yield break; // old 64×32 skins have no outer layer below the hat
-            yield return (P("Jacket"), "Body");
-            yield return (P("Right sleeve"), "Right arm");
-            yield return (P("Left sleeve"), "Left arm");
-            yield return (P("Right trouser"), "Right leg");
-            yield return (P("Left trouser"), "Left leg");
-        }
-
-        foreach (var (part, name) in Limbs())
-        {
-            var inflate = !part.IsOverlay ? 0 : name == "Head" ? 0.5 : 0.25;
-            var (x0, y0, z0, x1, y1, z1) = name switch
-            {
-                "Head" => (-4.0, 24.0, -4.0, 4.0, 32.0, 4.0),
-                "Body" => (-4.0, 12.0, -2.0, 4.0, 24.0, 2.0),
-                "Right arm" => (-4.0 - arm, 12.0, -2.0, -4.0, 24.0, 2.0),
-                "Left arm" => (4.0, 12.0, -2.0, 4.0 + arm, 24.0, 2.0),
-                "Right leg" => (-4.0, 0.0, -2.0, 0.0, 12.0, 2.0),
-                _ => (0.0, 0.0, -2.0, 4.0, 12.0, 2.0),
-            };
-            var roll = name switch { "Right arm" => -armRoll - idle.ArmOut, "Left arm" => armRoll + idle.ArmOut, _ => 0 };
-            var tilt = name switch { "Right arm" => idle.ArmSwing, "Left arm" => -idle.ArmSwing, "Head" => idle.Nod, _ => 0 };
-            // Limbs turn at the shoulder (or hip), the head at the neck.
-            var pivot = name == "Head" ? new Point3(0, 24, 0) : new Point3((x0 + x1) / 2, 22, 0);
-            // Old skins have no left limbs: the game mirrors the right ones.
-            var mirrored = legacy && name.StartsWith("Left", StringComparison.Ordinal);
-            var source = mirrored ? P(part.Name.Replace("Left", "Right")) : part;
-            yield return new Box(source, x0 - inflate, y0 - inflate, z0 - inflate, x1 + inflate, y1 + inflate, z1 + inflate,
-                pivot, roll, tilt, mirrored);
-        }
-
-        if (cape)
-        {
-            // 10×16×1, hanging from the shoulders behind the back and swinging out a little. Its inside sits just clear
-            // of the jacket layer (2.25 behind the middle): any closer and, drawn whole box by whole box (no depth
-            // buffer), the jacket cuts across its top from the side.
-            yield return new Box(new SkinPart("Cape", 0, 0, 10, 16, 1, false), -5, 8, -3.55, 5, 24, -2.55,
-                new Point3(0, 24, -2.55), 0, 8 + idle.Cape, false, IsCape: true);
-        }
     }
 
     // ------------------------------------------------------------ drawing
@@ -235,94 +150,94 @@ public class SkinViewer3D : Control
         // editor's right-click there brings hidden parts back). Without it, clicks there would fall through.
         context.FillRectangle(Brushes.Transparent, new Rect(0, 0, width, height));
 
-        // Fits the figure at any angle: up to ~20 px wide (arms plus a turned head) and 33 tall.
+        var pose = CurrentPose();
+
+        // Fits the figure at any angle: up to ~20 px wide (arms plus a turned head, or a stride) and 33 tall.
         var scale = Math.Min(width / 22, height / 38) * ViewZoom;
         var center = new Point(width / 2, height / 2 + 2 * scale) + ViewPan;
         DrawnFaces.Clear();
 
-        context.DrawEllipse(GroundShadow, null, new Point(center.X, center.Y + 16.5 * scale), 6.5 * scale, 1.6 * scale);
-
         var texture = Texture;
-        if (texture is null || texture.PixelSize.Width < 64) return;
-        var t = texture.PixelSize.Width / 64.0; // HD skins are multiples of 64
-        var legacy = texture.PixelSize.Height * 2 == texture.PixelSize.Width;
-        var cape = Cape is { PixelSize.Width: >= 22 } capeTexture ? capeTexture : null;
-
         var yaw = _yaw * Math.PI / 180;
         var pitch = _pitch * Math.PI / 180;
         var (sinY, cosY, sinP, cosP) = (Math.Sin(yaw), Math.Cos(yaw), Math.Sin(pitch), Math.Cos(pitch));
 
         // Model space → screen: turn around the vertical axis, tilt towards the viewer, then scale (y down).
-        (Point Screen, double Depth) Project(Point3 p)
+        Point Project(Vec3 p)
         {
             var x = p.X * cosY + p.Z * sinY;
             var z = -p.X * sinY + p.Z * cosY;
-            var y = (p.Y - 16) * cosP - z * sinP;
-            var depth = (p.Y - 16) * sinP + z * cosP;
-            return (new Point(center.X + x * scale, center.Y - y * scale), depth);
+            return new Point(center.X + x * scale, center.Y - ((p.Y - 16) * cosP - z * sinP) * scale);
         }
+        var towards = new Vec3(-sinY * cosP, sinP, cosY * cosP); // the viewer's side
+        var across = new Vec3(cosY, 0, sinY);
+        var upwards = new Vec3(sinY * sinP, cosP, -cosY * sinP);
 
-        var hidden = HiddenParts;
-        var boxes = Boxes(legacy, ShowOverlay, cape is not null)
-            .Where(b => b.IsCape || (PartOf(b.Part.Name) & hidden) == 0)
-            .Select(b => (Box: b, Depth: Project(Pose(b, new Point3((b.X0 + b.X1) / 2, (b.Y0 + b.Y1) / 2, (b.Z0 + b.Z1) / 2))).Depth))
-            .ToList();
-        // Box centres alone put the tall, thin, tilted cape in front of the legs when seen from above. It's always
-        // behind the body, so: seen from the front, drawn before everything; from behind, after the body and legs
-        // (the arms keep their own order: one on the near side, turned a little, covers the cape's edge), and before
-        // the head (the back of the head reaches out further than the cape).
-        if (boxes.FindIndex(b => b.Box.IsCape) is >= 0 and var capeAt && boxes.Count > 1)
+        if (texture is null || texture.PixelSize.Width < 64)
         {
-            var fromBehind = ViewNormal(boxes[capeAt].Box, new Point3(0, 0, -1), sinY, cosY, sinP, cosP).Z > 0;
-            var torso = boxes.Where(b => !b.Box.IsCape && PartOf(b.Box.Part.Name) is BodyParts.Body or BodyParts.RightLeg or BodyParts.LeftLeg)
-                .Select(b => b.Depth).ToList();
-            if (torso.Count > 0)
-                boxes[capeAt] = (boxes[capeAt].Box, fromBehind ? torso.Max() + 0.001 : boxes.Where(b => !b.Box.IsCape).Min(b => b.Depth) - 0.001);
+            DrawShadow(context, new Point(center.X, center.Y + 16.5 * scale), scale, 1);
+            return;
         }
-        boxes = boxes
-            .OrderBy(b => b.Depth)
-            .ThenBy(b => b.Box.Part.IsOverlay) // the outer layer after its own box
-            .ToList();
+        var t = texture.PixelSize.Width / 64.0; // HD skins are multiples of 64
+        var legacy = texture.PixelSize.Height * 2 == texture.PixelSize.Width;
+        var cape = Cape is { PixelSize.Width: >= 22 } capeTexture ? capeTexture : null;
+        var pieces = SkinRig.Build(pose, Model, legacy, ShowOverlay, cape is not null, HiddenParts);
+
+        // Under the figure, and darker under each foot that's down as it walks.
+        DrawShadow(context, Project(new(pose[Joint.Step], -0.5, 0)), scale, 1);
+        if (_striding > 0)
+            foreach (var foot in pieces.Where(p => p.Of is BodyParts.RightLeg or BodyParts.LeftLeg && p.Base.HasBottom))
+            {
+                var sole = foot.At.Apply(new((foot.Base.Min.X + foot.Base.Max.X) / 2, foot.Base.Min.Y, 0));
+                DrawShadow(context, Project(new(sole.X, -0.3, sole.Z)), scale * 0.52, _striding * 0.8 / (1 + Math.Max(0, sole.Y - 0.5) * 0.9));
+            }
 
         using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
         {
-            foreach (var (box, _) in boxes)
-            {
-                var image = box.IsCape ? cape! : texture;
-                var scaleT = box.IsCape ? cape!.PixelSize.Width / 64.0 : t;
-                foreach (var (rect, p00, p10, p01, normal) in Faces(box))
+            foreach (var piece in SkinRig.BackToFront(pieces, towards))
+                foreach (var box in piece.Outer is { } outer ? new[] { piece.Base, outer } : new[] { piece.Base })
                 {
-                    var (nx, ny, nz) = ViewNormal(box, normal, sinY, cosY, sinP, cosP);
-                    if (nz <= 0.001) continue; // facing away
-                    var a = Project(Pose(box, p00)).Screen;
-                    var b = Project(Pose(box, p10)).Screen;
-                    var c = Project(Pose(box, p01)).Screen;
-                    DrawFace(context, image, rect, scaleT, a, b, c, box.Part.IsOverlay ? null : Shade(nx, ny, nz));
-                    DrawnFaces.Add(new DrawnFace(box.Part, rect, a, b, c, box.Part.IsOverlay, box.IsCape));
+                    var image = box.IsCape ? cape! : texture;
+                    var scaleT = box.IsCape ? cape!.PixelSize.Width / 64.0 : t;
+                    foreach (var (rect, p00, p10, p01, normal) in Faces(box))
+                    {
+                        var n = piece.At.Turn(normal);
+                        var facing = Vec3.Dot(n, towards);
+                        if (facing <= 0.001) continue; // facing away
+                        var a = Project(piece.At.Apply(p00));
+                        var b = Project(piece.At.Apply(p10));
+                        var c = Project(piece.At.Apply(p01));
+                        DrawFace(context, image, rect, scaleT, a, b, c, box.Part.IsOverlay ? null : Shade(Vec3.Dot(n, across), Vec3.Dot(n, upwards), facing));
+                        DrawnFaces.Add(new DrawnFace(box.Part, rect, a, b, c, box.Part.IsOverlay, box.IsCape));
+                    }
                 }
-            }
         }
 
         RenderOverlay(context);
-        if (IdleMotion && Modal.UI.Controls.Motion.IsEnabled) RequestIdleFrame();
+        if (IsMoving) RequestWalkFrame();
     }
 
-    /// <summary>The idle sway is slow: about 30 frames a second is plenty, and half the drawing.</summary>
-    private void RequestIdleFrame()
+    private static readonly IBrush[] Shadows = Enumerable.Range(0, 57).Select(a => (IBrush)new ImmutableSolidColorBrush(Color.FromArgb((byte)a, 0, 0, 0))).ToArray();
+
+    private static void DrawShadow(DrawingContext context, Point at, double scale, double strength)
+        => context.DrawEllipse(Shadows[(int)Math.Round(56 * strength)], null, at, 6.5 * scale, 1.6 * scale);
+
+    /// <summary>Asks for the next moment of the walk: about 60 a second, and half that behind another window (a game, say).</summary>
+    private void RequestWalkFrame()
     {
-        if (_idleFrameRequested || !IsEffectivelyVisible || !Modal.UI.Controls.AnimationPause.MayContinue(this)) return;
+        if (_walkFrameRequested || !IsEffectivelyVisible || !Modal.UI.Controls.AnimationPause.MayContinue(this)) return;
         if (TopLevel.GetTopLevel(this) is not { } top) return;
-        _idleFrameRequested = true;
+        _walkFrameRequested = true;
         top.RequestAnimationFrame(_ =>
         {
-            _idleFrameRequested = false;
-            var now = _idle.Elapsed.TotalSeconds;
-            if (now - _lastIdleFrame < 1 / 32.0)
+            _walkFrameRequested = false;
+            var now = _clock.Elapsed.TotalSeconds;
+            if (now - _lastWalkFrame < (top is Window { IsActive: false } ? 1 / 32.0 : 1 / 75.0) - 0.001)
             {
-                RequestIdleFrame();
+                RequestWalkFrame();
                 return;
             }
-            _lastIdleFrame = now;
+            _lastWalkFrame = now;
             InvalidateVisual();
         });
     }
@@ -423,15 +338,6 @@ public class SkinViewer3D : Control
         InvalidateVisual();
     }
 
-    /// <summary>A face's outward normal in view space (z towards the viewer).</summary>
-    private static (double X, double Y, double Z) ViewNormal(Box box, Point3 normal, double sinY, double cosY, double sinP, double cosP)
-    {
-        var n = Rotate(normal, box);
-        var x = n.X * cosY + n.Z * sinY;
-        var z = -n.X * sinY + n.Z * cosY;
-        return (x, n.Y * cosP - z * sinP, n.Y * sinP + z * cosP);
-    }
-
     /// <summary>Darkens faces turned away from a light above and to the front-left, for a sense of depth.</summary>
     private static IBrush? Shade(double x, double y, double z)
     {
@@ -458,26 +364,31 @@ public class SkinViewer3D : Control
     }
 
     /// <summary>
-    /// The six faces with their texture rectangles and three corners each: the texture's top-left, top-right and
-    /// bottom-left, as seen from outside the box.
+    /// The box's faces with their texture rectangles and three corners each: the texture's top-left, top-right and
+    /// bottom-left, as seen from outside the box. Where a limb bends there's no face: the skin has no picture for it.
     /// </summary>
-    private static IEnumerable<(TextureRect Rect, Point3 P00, Point3 P10, Point3 P01, Point3 Normal)> Faces(Box b)
+    private static IEnumerable<(TextureRect Rect, Vec3 P00, Vec3 P10, Vec3 P01, Vec3 Normal)> Faces(RigBox b)
     {
-        var part = b.Part;
-        TextureRect Tex(SkinFace face) => b.IsCape ? CapeFace(face) : part.Face(face);
+        TextureRect Tex(SkinFace face)
+        {
+            var rect = b.IsCape ? CapeFace(face) : b.Part.Face(face);
+            return face is SkinFace.Top or SkinFace.Bottom ? rect : rect with { Y = rect.Y + b.FirstRow, Height = b.Rows };
+        }
         // Mirrored (legacy left limbs): the outer and inner sides swap, and every face flips left to right.
         var rightFace = b.Mirrored ? SkinFace.Left : SkinFace.Right;
         var leftFace = b.Mirrored ? SkinFace.Right : SkinFace.Left;
 
-        (TextureRect, Point3, Point3, Point3, Point3) F(TextureRect rect, Point3 p00, Point3 p10, Point3 p01, Point3 normal)
+        (TextureRect, Vec3, Vec3, Vec3, Vec3) F(TextureRect rect, Vec3 p00, Vec3 p10, Vec3 p01, Vec3 normal)
             => b.Mirrored ? (rect, p10, p00, p01 + (p10 - p00), normal) : (rect, p00, p10, p01, normal);
 
-        yield return F(Tex(SkinFace.Front), new(b.X0, b.Y1, b.Z1), new(b.X1, b.Y1, b.Z1), new(b.X0, b.Y0, b.Z1), new(0, 0, 1));
-        yield return F(Tex(SkinFace.Back), new(b.X1, b.Y1, b.Z0), new(b.X0, b.Y1, b.Z0), new(b.X1, b.Y0, b.Z0), new(0, 0, -1));
-        yield return F(Tex(rightFace), new(b.X0, b.Y1, b.Z0), new(b.X0, b.Y1, b.Z1), new(b.X0, b.Y0, b.Z0), new(-1, 0, 0));
-        yield return F(Tex(leftFace), new(b.X1, b.Y1, b.Z1), new(b.X1, b.Y1, b.Z0), new(b.X1, b.Y0, b.Z1), new(1, 0, 0));
-        yield return F(Tex(SkinFace.Top), new(b.X0, b.Y1, b.Z0), new(b.X1, b.Y1, b.Z0), new(b.X0, b.Y1, b.Z1), new(0, 1, 0));
-        yield return F(Tex(SkinFace.Bottom), new(b.X0, b.Y0, b.Z1), new(b.X1, b.Y0, b.Z1), new(b.X0, b.Y0, b.Z0), new(0, -1, 0));
+        var (x0, y0, z0) = (b.Min.X, b.Min.Y, b.Min.Z);
+        var (x1, y1, z1) = (b.Max.X, b.Max.Y, b.Max.Z);
+        yield return F(Tex(SkinFace.Front), new(x0, y1, z1), new(x1, y1, z1), new(x0, y0, z1), new(0, 0, 1));
+        yield return F(Tex(SkinFace.Back), new(x1, y1, z0), new(x0, y1, z0), new(x1, y0, z0), new(0, 0, -1));
+        yield return F(Tex(rightFace), new(x0, y1, z0), new(x0, y1, z1), new(x0, y0, z0), new(-1, 0, 0));
+        yield return F(Tex(leftFace), new(x1, y1, z1), new(x1, y1, z0), new(x1, y0, z1), new(1, 0, 0));
+        if (b.HasTop) yield return F(Tex(SkinFace.Top), new(x0, y1, z0), new(x1, y1, z0), new(x0, y1, z1), new(0, 1, 0));
+        if (b.HasBottom) yield return F(Tex(SkinFace.Bottom), new(x0, y0, z1), new(x1, y0, z1), new(x0, y0, z0), new(0, -1, 0));
     }
 
     /// <summary>Where each face of the 10×16×1 cape lives on a 64×32 cape texture (its outside faces backwards).</summary>
@@ -490,24 +401,6 @@ public class SkinViewer3D : Control
         SkinFace.Top => new(1, 0, 10, 1),
         _ => new(11, 0, 10, 1),
     };
-
-    /// <summary>The box's own pose: arms rolled away from the body, the cape tilted back.</summary>
-    private static Point3 Pose(Box b, Point3 p) => b.Pivot + Rotate(p - b.Pivot, b);
-
-    private static Point3 Rotate(Point3 v, Box b)
-    {
-        if (b.Roll != 0)
-        {
-            var r = b.Roll * Math.PI / 180;
-            v = new Point3(v.X * Math.Cos(r) - v.Y * Math.Sin(r), v.X * Math.Sin(r) + v.Y * Math.Cos(r), v.Z);
-        }
-        if (b.Tilt != 0)
-        {
-            var r = b.Tilt * Math.PI / 180;
-            v = new Point3(v.X, v.Y * Math.Cos(r) - v.Z * Math.Sin(r), v.Y * Math.Sin(r) + v.Z * Math.Cos(r));
-        }
-        return v;
-    }
 
     // ------------------------------------------------------------ turning
 

@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             x:Class="Modal.Views.Components.InstanceCategoryMenu"
+             x:DataType="pages:InstanceGroupViewModel">
+  <!-- A category's menu (its … button, or a right-click on it). Deleting it keeps its instances: they move out of it. -->
+  <StackPanel Width="210" Spacing="4" controls:MenuRows.ClosesOnClick="True">
+    <Button Classes="menu-row" Command="{Binding RenameCommand}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="Pencil" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Rename" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Button Classes="menu-row" Command="{Binding MoveUpCommand}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="ChevronUp" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Move up" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Button Classes="menu-row" Command="{Binding MoveDownCommand}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="ChevronDown" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Move down" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Border Classes="divider" Margin="8,4" />
+    <Button Classes="menu-row" Command="{Binding DeleteCommand}"
+            ToolTip.Tip="Its instances stay: they move out of the category.">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="Trash2" Size="16" Foreground="{DynamicResource ModalDangerBrush}" />
+        <TextBlock Text="Delete category" Foreground="{DynamicResource ModalDangerBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+  </StackPanel>
+</UserControl>

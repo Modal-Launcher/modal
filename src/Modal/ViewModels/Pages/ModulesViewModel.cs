@@ -22,6 +22,22 @@ public sealed partial class ModulesViewModel : ObservableObject
         _services = services;
         foreach (var item in Items) item.PropertyChanged += OnItemChanged;
         Items.CollectionChanged += OnItemsChanged;
+        _services.Modules.PauseChanged += OnPauseChanged;
+    }
+
+    /// <summary>All of them paused: a switch above the modules' own, for getting Modal back to only its own parts.</summary>
+    public bool IsPaused
+    {
+        get => _services.Modules.IsPaused;
+        set => _services.Modules.SetPaused(value);
+    }
+
+    public string PauseText => _services.Modules.PauseText;
+
+    private void OnPauseChanged()
+    {
+        OnPropertyChanged(nameof(IsPaused));
+        OnPropertyChanged(nameof(PauseText));
     }
 
     // Items is the app's own list (it outlives Settings): what's attached to it here comes off when Settings closes.
@@ -36,6 +52,7 @@ public sealed partial class ModulesViewModel : ObservableObject
     public void Detach()
     {
         Items.CollectionChanged -= OnItemsChanged;
+        _services.Modules.PauseChanged -= OnPauseChanged;
         foreach (var item in Items) item.PropertyChanged -= OnItemChanged;
     }
 

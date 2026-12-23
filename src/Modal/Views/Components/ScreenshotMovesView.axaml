@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modal.ViewModels"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Components.ScreenshotMovesView"
+             x:DataType="pages:ScreenshotMoves">
+  <!-- The categories screenshots can be moved to, as menu rows: in a screenshot's menu, and in the bar for the picked ones -->
+  <StackPanel Spacing="4">
+    <TextBlock Text="{Binding Title}" Classes="muted caption" Margin="8,4" />
+    <ScrollViewer MaxHeight="232" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Choices}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="4" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CategoryChoice">
+            <Button Classes="menu-row" Classes.current="{Binding IsCurrent}" Command="{Binding Move}" IsEnabled="{Binding !IsCurrent}">
+              <Grid ColumnDefinitions="16,*" ColumnSpacing="16">
+                <Panel Width="16" Height="16">
+                  <ui:LucideIcon Kind="Folder" Size="16" Foreground="{DynamicResource ModalTextBrush}" IsVisible="{Binding ShowsFolder}" />
+                  <!-- The one it's in now: an open folder (and the row can't be picked) -->
+                  <ui:LucideIcon Kind="FolderOpen" Size="16" Foreground="{DynamicResource ModalTextBrush}" IsVisible="{Binding IsCurrent}" />
+                  <ui:LucideIcon Kind="FolderInput" Size="16" Foreground="{DynamicResource ModalTextBrush}" IsVisible="{Binding IsNone}" />
+                </Panel>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Button Classes="menu-row" Command="{Binding New}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="FolderPlus" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="New category…" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+  </StackPanel>
+</UserControl>

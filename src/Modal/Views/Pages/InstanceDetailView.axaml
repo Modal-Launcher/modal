@@ -1,12 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Modal.ViewModels"
+             xmlns:views="using:Modal.Views"
              xmlns:pages="using:Modal.ViewModels.Pages"
              xmlns:ui="using:Modal.UI.Controls"
              xmlns:art="using:Modal.Controls.InstanceIcons"
              xmlns:conv="using:Modal.Converters"
              xmlns:controls="using:Modal.Controls"
+             xmlns:comp="using:Modal.Views.Components"
              xmlns:files="using:Modal.Views.Files"
+             xmlns:loaders="using:Modal.Core.Loaders"
              x:Class="Modal.Views.Pages.InstanceDetailView"
              x:DataType="pages:InstanceDetailViewModel">
 
@@ -48,37 +51,43 @@
                   Command="{Binding $parent[UserControl].((pages:InstanceDetailViewModel)DataContext).BackCommand}">
             <ui:LucideIcon Kind="ArrowLeft" />
           </Button>
+          <!-- The tile is see-through: on a picture it gets the theme's own colour behind it, so the icon reads there too -->
+          <ui:SquircleBorder Grid.Column="1" Width="64" Height="64" CornerRadius="16" Background="{DynamicResource ModalSurfaceBrush}"
+                             IsVisible="{Binding Banner, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <ui:SquircleBorder Grid.Column="1" Classes="tile" Width="64" Height="64" CornerRadius="16" ClipToBounds="True"
                              Background="{Binding Loader, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft}">
             <art:InstanceIconView Instance="{Binding}" GlyphSize="28" GlyphThickness="1.75" />
           </ui:SquircleBorder>
           <StackPanel Grid.Column="2" Margin="16,0,16,0" VerticalAlignment="Center" Spacing="8">
             <TextBlock Text="{Binding Name}" Classes="h1" />
-            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+            <ui:OneLinePanel Spacing="8">
               <ui:SquircleBorder Classes="badge accent">
                 <TextBlock Text="{Binding LoaderName}" />
               </ui:SquircleBorder>
-              <ui:SquircleBorder Grid.Column="1" Classes="badge">
+              <ui:SquircleBorder Classes="badge">
                 <TextBlock Text="{Binding GameVersion}" />
               </ui:SquircleBorder>
-              <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="muted caption status" VerticalAlignment="Center" Margin="4,0,0,0"
+              <TextBlock ui:OneLinePanel.Fill="True" Text="{Binding StatusText}" Classes="muted caption status" VerticalAlignment="Center" Margin="4,0,0,0"
                          TextTrimming="CharacterEllipsis" />
-            </Grid>
+            </ui:OneLinePanel>
           </StackPanel>
 
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
 
+            <!-- Modules' buttons, before Modal's own so Play stays where it is -->
+            <controls:ModulePieces Slot="instance.buttons" About="{Binding}" Large="True" OnBanner="{Binding HasBanner}" />
 
             <!--
               The version picker: the instance's versions in one place, each with its own files. Those it has switch over;
-              a modpack's others download (blue button), a Minecraft version migrates (the wand: projects come along).
+              a modpack's others download (their button), a Minecraft version migrates (the wand: projects come along).
             -->
-            <Button x:Name="VersionButton" Classes="version-picker" Classes.on-banner="{Binding Instance.HasBanner}" Height="44" MaxWidth="260" Padding="16,0,16,0"
+            <Button controls:Part.Id="instance.version" x:Name="VersionButton" Classes="version-picker" Classes.on-banner="{Binding Instance.HasBanner}" Height="44" MaxWidth="260" Padding="16,0,16,0"
                     DataContext="{Binding $parent[UserControl].DataContext}" x:DataType="pages:InstanceDetailViewModel"
-                    Command="{Binding LoadVersionsCommand}" IsEnabled="{Binding Instance.IsIdle}" ToolTip.Tip="This instance's versions">
+                    Command="{Binding LoadVersionsCommand}" IsEnabled="{Binding Instance.IsIdle}" ToolTip.Tip="This instance's versions"
+                    AutomationProperties.Name="{Binding CurrentVersionLabel}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <ui:LucideIcon Kind="History" Size="16" Classes="muted" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding CurrentVersionLabel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="180" VerticalAlignment="Center" />
+                <TextBlock Classes="version-label" Text="{Binding CurrentVersionLabel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="180" VerticalAlignment="Center" />
                 <ui:LucideIcon Kind="ChevronDown" Size="15" Classes="muted" VerticalAlignment="Center" />
               </StackPanel>
               <Button.Flyout>
@@ -99,28 +108,31 @@
                     </StackPanel>
                     <TextBlock Text="{Binding VersionsError}" Classes="danger caption wrap" Margin="8,0"
                                IsVisible="{Binding VersionsError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <ScrollViewer MaxHeight="380" HorizontalScrollBarVisibility="Disabled">
-                      <ItemsControl ItemsSource="{Binding ShownVersions}">
+                    <!-- The list reaches the menu's edges: its scroll bar is in the space beside the rows, not over their buttons,
+                         and rows go out of sight at the edge -->
+                    <Border Classes="divider" Margin="-12,8,-12,-8" />
+                    <ScrollViewer MaxHeight="380" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,-12">
+                      <ItemsControl ItemsSource="{Binding ShownVersions}" Margin="0,8,12,12">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="pages:VersionChoiceViewModel">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0">
+                            <Grid ColumnDefinitions="*,Auto">
                               <Button Classes="menu-row" Command="{Binding PickCommand}" Classes.current="{Binding IsActive}"
                                       IsHitTestVisible="{Binding IsInstalled}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Classes="version-choice" Classes.missing="{Binding !IsInstalled}">
                                   <StackPanel Spacing="0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Detail}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="version-name" Text="{Binding Label}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Detail}" Classes="muted caption" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
                                   </StackPanel>
                                   <ui:LucideIcon Grid.Column="1" Kind="Check" Size="15" Classes="accent" VerticalAlignment="Center" IsVisible="{Binding IsActive}" />
                                 </Grid>
                               </Button>
-                              <Button Grid.Column="1" Classes="accent icon" Width="32" Height="32" CornerRadius="16" VerticalAlignment="Center"
+                              <Button Grid.Column="1" Classes="soft icon small" Margin="0,0,8,0" VerticalAlignment="Center"
                                       Command="{Binding GetCommand}" IsVisible="{Binding CanDownload}" ToolTip.Tip="Download this version">
-                                <ui:LucideIcon Kind="Download" Size="15" />
+                                <ui:LucideIcon Kind="Download" />
                               </Button>
-                              <Button Grid.Column="1" Classes="soft icon" Width="32" Height="32" CornerRadius="16" VerticalAlignment="Center"
+                              <Button Grid.Column="1" Classes="soft icon small" Margin="0,0,8,0" VerticalAlignment="Center"
                                       Command="{Binding GetCommand}" IsVisible="{Binding CanMigrate}" ToolTip.Tip="{Binding MigrateTip}">
-                                <ui:LucideIcon Kind="WandSparkles" Size="15" />
+                                <ui:LucideIcon Kind="WandSparkles" />
                               </Button>
                             </Grid>
                           </DataTemplate>
@@ -131,8 +143,13 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
+            <!-- Sharing it with friends; the accent's color while they can have it -->
+            <Button controls:Part.Id="instance.share" Classes="icon large" Classes.on-banner="{Binding HasBanner}" Command="{Binding ShareModsCommand}" IsVisible="{Binding SupportsMods}"
+                    ToolTip.Tip="{Binding ShareTip}" AutomationProperties.Name="{Binding ShareTip}">
+              <ui:LucideIcon Kind="UsersRound" Classes.accent="{Binding IsShared}" />
+            </Button>
             <!-- More: what's done to an instance less often (its folder, exporting it) -->
-            <Button Classes="icon" Classes.on-banner="{Binding HasBanner}" Width="44" Height="44" CornerRadius="12" ToolTip.Tip="More">
+            <Button controls:Part.Id="instance.more" Classes="icon large" Classes.on-banner="{Binding HasBanner}" ToolTip.Tip="More">
               <ui:LucideIcon Kind="Ellipsis" />
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" VerticalOffset="6">
@@ -149,28 +166,36 @@
                         <TextBlock Text="Export instance" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
+                    <!-- The friend's list it keeps to -->
+                    <Button Classes="menu-row" Command="{Binding OpenFriendModsCommand}" IsVisible="{Binding FriendList, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <StackPanel Orientation="Horizontal" Spacing="16">
+                        <ui:LucideIcon Kind="List" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+                        <TextBlock Text="{Binding FriendList.Title}" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="146" />
+                      </StackPanel>
+                    </Button>
                   </StackPanel>
                 </Flyout>
               </Button.Flyout>
             </Button>
 
             <Panel>
-              <Button Classes="accent large" Classes.on-banner="{Binding HasBanner}" MinWidth="140" Command="{Binding PlayCommand}" IsVisible="{Binding IsIdle}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button controls:Part.Id="instance.play" Classes="accent large main-action" Classes.on-banner="{Binding HasBanner}" Command="{Binding PlayCommand}" IsVisible="{Binding IsIdle}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Play" />
-                  <TextBlock Text="Play" VerticalAlignment="Center" />
+                  <TextBlock Text="Play" />
                 </StackPanel>
               </Button>
-              <Button Classes="large" Classes.on-banner="{Binding HasBanner}" MinWidth="140" Command="{Binding CancelLaunchCommand}" IsVisible="{Binding IsPreparing}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="large main-action" Classes.on-banner="{Binding HasBanner}" Command="{Binding CancelLaunchCommand}" IsVisible="{Binding IsPreparing}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" />
-                  <TextBlock Text="Cancel" VerticalAlignment="Center" />
+                  <TextBlock Text="Cancel" />
                 </StackPanel>
               </Button>
-              <Button Classes="danger large" Classes.on-banner="{Binding HasBanner}" MinWidth="140" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="danger large main-action" Classes.on-banner="{Binding HasBanner}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Square" />
-                  <TextBlock Text="Stop" VerticalAlignment="Center" />
+                  <TextBlock Text="Stop" />
                 </StackPanel>
               </Button>
             </Panel>
@@ -211,33 +236,36 @@
           </ListBox>
         </Grid>
 
+        <!-- Modules' parts on the Content tab ("screens") -->
+        <controls:ModuleSlotView DockPanel.Dock="Top" Slot="instance.content" Context="{Binding Instance}" Margin="0,0,0,16" />
+
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Classes="list-toolbar">
-          <TextBox PlaceholderText="{Binding SearchPlaceholder}" Text="{Binding Search}">
+          <TextBox controls:Part.Id="instance.search" PlaceholderText="{Binding SearchPlaceholder}" Text="{Binding Search}">
             <TextBox.InnerLeftContent>
               <ui:LucideIcon Kind="Search" Classes="muted" Margin="16,0,0,0" />
             </TextBox.InnerLeftContent>
           </TextBox>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-            <Button Classes="icon" Command="{Binding OpenContentFolderCommand}" ToolTip.Tip="Open folder">
+            <Button controls:Part.Id="instance.folder" Classes="icon" Command="{Binding OpenContentFolderCommand}" ToolTip.Tip="Open folder">
               <ui:LucideIcon Kind="FolderOpen" />
             </Button>
-            <Button Classes="icon" Command="{Binding LoadContentCommand}" ToolTip.Tip="Refresh" IsVisible="{Binding !IsIsolated}">
+            <Button controls:Part.Id="instance.refresh" Classes="icon" Command="{Binding LoadContentCommand}" ToolTip.Tip="Refresh" IsVisible="{Binding !IsIsolated}">
               <ui:LucideIcon Kind="RefreshCw" />
             </Button>
             <!-- An Isolated modpack: this spot updates the pack instead (its versions, what each changes) -->
             <Button Command="{Binding UpdatePackCommand}" IsVisible="{Binding IsIsolated}" IsEnabled="{Binding Instance.IsIdle}"
                     ToolTip.Tip="Pick a version of the pack, and see what it changes">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="RefreshCw" />
-                <TextBlock Text="Update" VerticalAlignment="Center" />
+                <TextBlock Text="Update" />
               </StackPanel>
             </Button>
             <!-- Add content, split: the button goes where its menu last picked (Modrinth, CurseForge, or files on this PC) -->
             <StackPanel Orientation="Horizontal" Spacing="4">
-              <Button x:Name="AddContentButton" Command="{Binding AddContentCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button controls:Part.Id="instance.add" x:Name="AddContentButton" Command="{Binding AddContentCommand}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Plus" />
-                  <TextBlock Text="{Binding AddText}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding AddText}" />
                 </StackPanel>
               </Button>
               <Button x:Name="AddFromButton" Classes="icon split-menu" ToolTip.Tip="Where to add from">
@@ -296,13 +324,17 @@
                         </Panel>
                       </ui:SquircleBorder>
                       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <controls:NameRow>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <controls:ListLabel Label="{Binding ListLabel}" Command="{Binding OpenListCommand}" />
+                          <controls:ModulePieces Slot="mod.row" />
+                        </controls:NameRow>
                         <!-- On All, its kind leads the line, as one more detail: "Mod  ·  1.3.1  ·  3 KB" -->
-                        <StackPanel Orientation="Horizontal">
+                        <Grid ColumnDefinitions="Auto,Auto,*">
                           <TextBlock Text="{Binding KindText}" Classes="muted caption" IsVisible="{Binding ShowKind}" />
-                          <TextBlock Text="  ·  " Classes="muted caption" IsVisible="{Binding ShowKind}" />
-                          <TextBlock Text="{Binding Details}" Classes="muted caption" />
-                        </StackPanel>
+                          <TextBlock Grid.Column="1" Text="  ·  " Classes="muted caption" IsVisible="{Binding ShowKind}" />
+                          <TextBlock Grid.Column="2" Text="{Binding Details}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                       </StackPanel>
                       <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center"
                                     ToolTip.Tip="Enable or disable" />
@@ -342,13 +374,16 @@
                         </Panel>
                       </ui:SquircleBorder>
                       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <controls:NameRow>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <controls:ModulePieces Slot="mod.row" />
+                        </controls:NameRow>
                         <!-- On All, its kind leads the line, as one more detail: "Mod  ·  1.3.1  ·  3 KB" -->
-                        <StackPanel Orientation="Horizontal">
+                        <Grid ColumnDefinitions="Auto,Auto,*">
                           <TextBlock Text="{Binding KindText}" Classes="muted caption" IsVisible="{Binding ShowKind}" />
-                          <TextBlock Text="  ·  " Classes="muted caption" IsVisible="{Binding ShowKind}" />
-                          <TextBlock Text="{Binding Details}" Classes="muted caption" />
-                        </StackPanel>
+                          <TextBlock Grid.Column="1" Text="  ·  " Classes="muted caption" IsVisible="{Binding ShowKind}" />
+                          <TextBlock Grid.Column="2" Text="{Binding Details}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                       </StackPanel>
                       <Button Grid.Column="2" Classes="ghost icon" Command="{Binding RevealCommand}" ToolTip.Tip="Show in folder">
                         <ui:LucideIcon Kind="FolderOpen" />
@@ -398,9 +433,9 @@
             <TextBlock Text="{Binding EmptyTitle}" Classes="h2" HorizontalAlignment="Center" />
             <TextBlock Text="{Binding EmptyText}" Classes="secondary wrap" TextAlignment="Center" />
             <Button Classes="soft" HorizontalAlignment="Center" Command="{Binding AddContentCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="Compass" />
-                <TextBlock Text="{Binding AddText}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding AddText}" />
               </StackPanel>
             </Button>
           </StackPanel>
@@ -411,7 +446,7 @@
       <DockPanel IsVisible="{Binding IsLogsTab}">
         <!-- Find: search and level; then what to do with the log -->
         <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="16" Margin="0,0,0,8">
-          <TextBox Width="240" PlaceholderText="Search the log" Text="{Binding LogSearch}">
+          <TextBox controls:Part.Id="instance.logSearch" Width="240" PlaceholderText="Search the log" Text="{Binding LogSearch}">
             <TextBox.InnerLeftContent>
               <ui:LucideIcon Kind="Search" Size="16" Classes="muted" Margin="8,0,0,0" VerticalAlignment="Center" />
             </TextBox.InnerLeftContent>
@@ -419,20 +454,22 @@
           <ListBox Grid.Column="1" Theme="{StaticResource ModalSegmented}" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding LogLevel}"
                    VerticalAlignment="Center" />
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <Button Classes="ghost icon" Command="{Binding CopyLogCommand}" ToolTip.Tip="Copy the lines shown">
+            <Button controls:Part.Id="instance.logCopy" Classes="ghost icon" Command="{Binding CopyLogCommand}" ToolTip.Tip="Copy the lines shown">
               <ui:LucideIcon Kind="ClipboardCopy" />
             </Button>
             <Button Classes="ghost icon" Command="{Binding ClearLogCommand}" ToolTip.Tip="Clear">
               <ui:LucideIcon Kind="Trash2" />
             </Button>
-            <Button Classes="ghost icon" Command="{Binding OpenLogsFolderCommand}" ToolTip.Tip="Log files">
+            <Button controls:Part.Id="instance.logFiles" Classes="ghost icon" Command="{Binding OpenLogsFolderCommand}" ToolTip.Tip="Log files">
               <ui:LucideIcon Kind="ScrollText" />
             </Button>
-            <Button Classes="ghost icon" Command="{Binding OpenCrashReportsCommand}" ToolTip.Tip="Crash reports">
+            <Button controls:Part.Id="instance.crashReports" Classes="ghost icon" Command="{Binding OpenCrashReportsCommand}" ToolTip.Tip="Crash reports">
               <ui:LucideIcon Kind="Bug" />
             </Button>
           </StackPanel>
         </Grid>
+        <!-- Modules' parts on the Logs tab ("screens") -->
+        <controls:ModuleSlotView DockPanel.Dock="Top" Slot="instance.logs" Context="{Binding Instance}" Margin="0,0,0,16" />
         <TextBlock DockPanel.Dock="Top" Text="{Binding LogSummary}" Classes="muted caption" Margin="4,0,0,8" MinHeight="16" />
         <ui:SquircleBorder Classes="console page-console logs-console">
           <Panel>
@@ -471,12 +508,42 @@
         </StackPanel>
       </ui:SquircleBorder>
 
+      <!-- ============================================================ A module's tab: what it draws for this instance, in its own words -->
+      <ScrollViewer Classes="lines" IsVisible="{Binding IsModuleTab}" HorizontalScrollBarVisibility="Disabled">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="920" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Spacing="16" Margin="0,0,24,32">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ui:SquircleBorder Width="20" Height="20" CornerRadius="6" Background="{Binding SelectedModule.Tint}">
+                <ui:LucideIcon Kind="{Binding SelectedModule.Icon}" Size="12" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </ui:SquircleBorder>
+              <TextBlock Text="{Binding ModuleNote}" Classes="muted caption" VerticalAlignment="Center" />
+              <comp:VerifiedBadge IsVisible="{Binding SelectedModule.IsVerified}" VerticalAlignment="Center" />
+            </StackPanel>
+            <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding ShowsModuleGate}">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <ui:LucideIcon Kind="Globe" Size="16" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="wrap" FontSize="12.5" VerticalAlignment="Center" Text="{Binding ModuleGateText}" />
+                <Button Grid.Column="2" Content="I understand" Command="{Binding AgreeModuleNetworkCommand}" />
+              </Grid>
+            </ui:SquircleBorder>
+            <controls:ModuleUiView Node="{Binding ModuleNode}" Module="{Binding SelectedModule}" Surface="{Binding ModuleSurface}" IsVisible="{Binding ShowsModuleContent}" />
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+
       <!-- ============================================================ Settings -->
       <!-- ============================================================ Files: the game folder, edited in the app -->
       <files:FileBrowserView DataContext="{Binding Files}" IsVisible="{Binding $parent[UserControl].((pages:InstanceDetailViewModel)DataContext).IsFilesTab}" />
 
       <ScrollViewer Classes="lines" IsVisible="{Binding IsSettingsTab}">
         <StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,16,32">
+
+          <!-- Modules' parts on the Settings tab ("screens") -->
+          <controls:ModuleSlotView Slot="instance.settings" Context="{Binding Instance}" />
 
           <!-- Changes apply as you make them -->
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,0,0">
@@ -589,6 +656,81 @@
           </ui:SquircleBorder>
           <Border Classes="divider section-rule lines-only" />
 
+          <!--
+            The mod loader and its version. Another loader is reviewed in a pop-up first; a new version installs on the next
+            launch. Mods from loaders it was on wait below, to go back to or delete.
+          -->
+          <ui:SquircleBorder Classes="section">
+            <StackPanel Spacing="16">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Mod loader" Classes="h3" />
+                <TextBlock Text="{Binding LoaderSettingsTip}" Classes="secondary caption wrap" />
+              </StackPanel>
+              <Grid ColumnDefinitions="160,Auto" ColumnSpacing="8" HorizontalAlignment="Left">
+                <ComboBox ItemsSource="{Binding Loaders}" SelectedItem="{Binding SelectedLoader}" HorizontalAlignment="Stretch"
+                          IsEnabled="{Binding CanSwitchLoader}" AutomationProperties.Name="Mod loader">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="pages:LoaderChoice">
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Panel Grid.Column="1" Width="280" IsVisible="{Binding HasLoaderSettings}">
+                  <ComboBox ItemsSource="{Binding LoaderVersions}" SelectedItem="{Binding SelectedLoaderVersion}"
+                            HorizontalAlignment="Stretch" MaxDropDownHeight="320" IsEnabled="{Binding !IsLoadingLoaderVersions}"
+                            AutomationProperties.Name="Mod loader version">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="loaders:LoaderVersion">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock Text="{Binding Version}" VerticalAlignment="Center" />
+                          <ui:SquircleBorder Classes="badge accent" IsVisible="{Binding Recommended}" Padding="8,0">
+                            <TextBlock Text="Recommended" FontSize="11" />
+                          </ui:SquircleBorder>
+                          <ui:SquircleBorder Classes="badge" IsVisible="{Binding !Stable}" Padding="8,0">
+                            <TextBlock Text="Beta" FontSize="11" />
+                          </ui:SquircleBorder>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <ui:Skeleton Classes="text" Width="190" HorizontalAlignment="Left" Margin="16,0,0,0" IsHitTestVisible="False"
+                               IsVisible="{Binding IsLoadingLoaderVersions}" />
+                </Panel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding HasLoaderUpdate}">
+                <ui:LucideIcon Kind="ArrowUp" Size="14" Classes="accent" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding LoaderUpdateText}" Classes="caption" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="small" Content="Update" Command="{Binding UpdateLoaderCommand}" />
+              </Grid>
+              <TextBlock Text="{Binding LoaderVersionsMessage}" Classes="caption wrap" Foreground="{DynamicResource ModalWarningBrush}"
+                         IsVisible="{Binding LoaderVersionsMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <StackPanel Spacing="16" IsVisible="{Binding HasKeptLoaders}">
+                <Border Classes="divider" />
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Kept mods" FontWeight="SemiBold" />
+                  <TextBlock Text="From loaders this instance was on. The game doesn't load them." Classes="secondary caption wrap" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding KeptLoaders}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pages:KeptLoaderViewModel">
+                      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" Classes="secondary caption" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="small" Content="Switch back" Command="{Binding RestoreCommand}" IsVisible="{Binding IsForThisGame}" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="ghost icon small" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete these mods" VerticalAlignment="Center">
+                          <ui:LucideIcon Kind="Trash2" />
+                        </Button>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </ui:SquircleBorder>
+          <Border Classes="divider section-rule lines-only" />
+
           <ui:SquircleBorder Classes="section">
             <StackPanel Spacing="16">
               <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -657,6 +799,24 @@
           </ui:SquircleBorder>
           <Border Classes="divider section-rule lines-only" IsVisible="{Binding ShowSandboxSetting}" />
 
+          <ui:SquircleBorder Classes="section" IsVisible="{Binding ShowLinuxSettings}">
+            <StackPanel Spacing="16">
+              <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="Its own Linux settings" Classes="h3" />
+                  <TextBlock Text="Used for this instance in place of the ones in Settings › Linux." Classes="secondary caption wrap" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseCustomLinux}" />
+              </Grid>
+              <ContentControl IsVisible="{Binding UseCustomLinux}" Content="{Binding LinuxOptions}">
+                <ContentControl.ContentTemplate>
+                  <DataTemplate x:DataType="vm:LinuxOptionsViewModel"><views:LinuxOptionsView /></DataTemplate>
+                </ContentControl.ContentTemplate>
+              </ContentControl>
+            </StackPanel>
+          </ui:SquircleBorder>
+          <Border Classes="divider section-rule lines-only" IsVisible="{Binding ShowLinuxSettings}" />
+
           <ui:SquircleBorder Classes="section">
             <StackPanel Spacing="16">
               <TextBlock Text="Maintenance" Classes="h3" />
@@ -666,9 +826,9 @@
                   <TextBlock Text="Re-check game files and reinstall the mod loader on the next launch." Classes="secondary caption" />
                 </StackPanel>
                 <Button Grid.Column="1" Command="{Binding RepairCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Classes="label">
                     <ui:LucideIcon Kind="Wrench" />
-                    <TextBlock Text="Repair" VerticalAlignment="Center" />
+                    <TextBlock Text="Repair" />
                   </StackPanel>
                 </Button>
               </Grid>
@@ -678,9 +838,9 @@
                   <TextBlock Text="Make a copy with the same mods, worlds and settings." Classes="secondary caption" />
                 </StackPanel>
                 <Button Grid.Column="1" Command="{Binding DuplicateCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Classes="label">
                     <ui:LucideIcon Kind="Copy" />
-                    <TextBlock Text="Duplicate" VerticalAlignment="Center" />
+                    <TextBlock Text="Duplicate" />
                   </StackPanel>
                 </Button>
               </Grid>
@@ -691,9 +851,9 @@
                   <TextBlock Text="Permanently removes the instance, including its worlds." Classes="secondary caption" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="danger" Command="{Binding DeleteInstanceCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Classes="label">
                     <ui:LucideIcon Kind="Trash2" />
-                    <TextBlock Text="Delete" VerticalAlignment="Center" />
+                    <TextBlock Text="Delete" />
                   </StackPanel>
                 </Button>
               </Grid>

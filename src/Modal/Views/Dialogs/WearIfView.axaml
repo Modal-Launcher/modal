@@ -4,7 +4,7 @@
              xmlns:ui="using:Modal.UI.Controls"
              x:Class="Modal.Views.Dialogs.WearIfView"
              x:DataType="dialogs:WearIfViewModel"
-             Width="600">
+             Classes="dialog large">
 
   <UserControl.Styles>
     <!-- Day-of-the-week chips -->
@@ -19,19 +19,31 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*,Auto" MaxHeight="680">
+  <DockPanel Classes="dialog-frame">
     <!-- ============================================================ Header: the title, and what rules do -->
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="32,24,32,24">
-      <StackPanel Spacing="8">
-        <TextBlock Text="{Binding Title}" Classes="h2" TextTrimming="CharacterEllipsis" />
-        <TextBlock Text="{Binding Subtitle}" Classes="secondary wrap" FontSize="13" />
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+        <TextBlock Text="{Binding Subtitle}" Classes="dialog-text" />
       </StackPanel>
-      <Button Grid.Column="1" Classes="ghost icon" VerticalAlignment="Top" Margin="0,-8,-8,0" Command="{Binding DoneCommand}" ToolTip.Tip="Close">
+      <Button Grid.Column="1" Classes="ghost icon dialog-close" Command="{Binding DoneCommand}" ToolTip.Tip="Close">
         <ui:LucideIcon Kind="X" />
       </Button>
     </Grid>
 
-    <ScrollViewer Grid.Row="1" Classes="lines" Padding="32,0,32,0">
+    <!-- ============================================================ Buttons: a rule's own while it's edited -->
+    <!-- With nothing set up yet, "Add a rule" is the thing to do, so Done steps back; once there are rules, it leads -->
+    <Panel DockPanel.Dock="Bottom">
+      <ui:DialogButtons IsVisible="{Binding !IsEditing}">
+        <Button Classes.accent="{Binding HasRows}" Classes.quiet="{Binding !HasRows}" Content="Done" Command="{Binding DoneCommand}" />
+      </ui:DialogButtons>
+      <ui:DialogButtons IsVisible="{Binding IsEditing}">
+        <Button Classes="quiet" Content="Cancel" Command="{Binding CancelEditCommand}" />
+        <Button Classes="accent" Content="Save rule" Command="{Binding SaveCommand}" />
+      </ui:DialogButtons>
+    </Panel>
+
+    <ui:DialogBody>
       <StackPanel>
 
         <!-- ============================================================ The rules so far, and adding one -->
@@ -53,10 +65,10 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                       <Button Classes="ghost icon" Command="{Binding EditCommand}" ToolTip.Tip="Edit">
-                        <ui:LucideIcon Kind="Pencil" Size="16" />
+                        <ui:LucideIcon Kind="Pencil" />
                       </Button>
                       <Button Classes="ghost icon" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete">
-                        <ui:LucideIcon Kind="Trash2" Size="16" Foreground="{DynamicResource ModalDangerBrush}" />
+                        <ui:LucideIcon Kind="Trash2" Foreground="{DynamicResource ModalDangerBrush}" />
                       </Button>
                     </StackPanel>
                   </Grid>
@@ -66,29 +78,26 @@
           </ItemsControl>
 
           <!-- With rules: adding another is a quiet line under them, its + lined up with the switches -->
-          <Button Classes="ghost" HorizontalAlignment="Left" Padding="16,8" Command="{Binding NewRuleCommand}" IsVisible="{Binding HasRows}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <ui:LucideIcon Kind="Plus" Size="16" VerticalAlignment="Center" />
-              <TextBlock Text="Add a rule" VerticalAlignment="Center" />
+          <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding NewRuleCommand}" IsVisible="{Binding HasRows}">
+            <StackPanel Classes="label">
+              <ui:LucideIcon Kind="Plus" />
+              <TextBlock Text="Add a rule" />
             </StackPanel>
           </Button>
 
           <!-- Nothing yet: an invitation, read left to right like the rest, with the way in right under it -->
           <ui:SquircleBorder Background="{DynamicResource ModalSubtleFillBrush}" CornerRadius="14" Padding="24" IsVisible="{Binding ShowEmpty}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-              <ui:SquircleBorder Classes="tile" Width="40" Height="40" VerticalAlignment="Top" Background="{DynamicResource ModalAccentSoftBrush}">
-                <ui:LucideIcon Kind="CalendarClock" Size="20" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </ui:SquircleBorder>
-              <StackPanel Grid.Column="1" Spacing="16">
+            <Grid>
+              <StackPanel Spacing="16">
                 <StackPanel Spacing="4">
                   <TextBlock Text="No rules yet" Classes="h3" />
                   <TextBlock Classes="secondary wrap" FontSize="13"
                              Text="Have it put on by itself: at Christmas, on one server or instance, on weekends, in the evening…" />
                 </StackPanel>
                 <Button Classes="accent" HorizontalAlignment="Left" Command="{Binding NewRuleCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ui:LucideIcon Kind="Plus" Size="16" VerticalAlignment="Center" />
-                    <TextBlock Text="Add a rule" VerticalAlignment="Center" />
+                  <StackPanel Classes="label">
+                    <ui:LucideIcon Kind="Plus" />
+                    <TextBlock Text="Add a rule" />
                   </StackPanel>
                 </Button>
               </StackPanel>
@@ -111,7 +120,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="dialogs:WearPreset">
-                  <Button Classes="soft" Padding="16,4" FontSize="12.5" Content="{Binding Title}"
+                  <Button Classes="soft" Content="{Binding Title}"
                           Command="{Binding $parent[UserControl].((dialogs:WearIfViewModel)DataContext).UsePresetCommand}"
                           CommandParameter="{Binding Key}" />
                 </DataTemplate>
@@ -139,7 +148,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <ComboBox ItemsSource="{x:Static dialogs:WearConditionViewModel.Kinds}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" />
                       <Button Grid.Column="1" Classes="ghost icon" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this condition">
-                        <ui:LucideIcon Kind="X" Size="16" />
+                        <ui:LucideIcon Kind="X" />
                       </Button>
                     </Grid>
 
@@ -186,9 +195,9 @@
           </ItemsControl>
 
           <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding AddConditionCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <ui:LucideIcon Kind="Plus" VerticalAlignment="Center" />
-              <TextBlock Text="Add a condition" VerticalAlignment="Center" />
+            <StackPanel Classes="label">
+              <ui:LucideIcon Kind="Plus" />
+              <TextBlock Text="Add a condition" />
             </StackPanel>
           </Button>
 
@@ -218,20 +227,8 @@
           </StackPanel>
 
           <TextBlock Text="{Binding Problem}" Classes="danger caption wrap" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Classes="ghost" Content="Cancel" Command="{Binding CancelEditCommand}" />
-            <Button Classes="accent" Content="Save rule" Command="{Binding SaveCommand}" />
-          </StackPanel>
         </StackPanel>
       </StackPanel>
-    </ScrollViewer>
-
-    <!-- ============================================================ Footer -->
-    <!-- With nothing set up yet, "Add a rule" is the thing to do, so Done steps back; once there are rules, it leads -->
-    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="32,24,32,24" IsVisible="{Binding !IsEditing}">
-      <Button Classes.accent="{Binding HasRows}" Content="Done" Command="{Binding DoneCommand}" MinWidth="96" />
-    </StackPanel>
-    <Panel Grid.Row="2" Height="24" IsVisible="{Binding IsEditing}" />
-  </Grid>
+    </ui:DialogBody>
+  </DockPanel>
 </UserControl>

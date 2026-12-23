@@ -48,6 +48,6 @@ public static partial class MicrosoftClientIds
         return null;
     }
 
-    [GeneratedRegex("^[0-9a-fA-F]{16}$")]
+    [GeneratedRegex(@"^[0-9a-fA-F]{16}\z")]
     private static partial Regex LiveIdPattern();
 }

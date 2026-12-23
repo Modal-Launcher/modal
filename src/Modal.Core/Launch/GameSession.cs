@@ -61,6 +61,15 @@ public sealed partial class GameSession
 
     public DateTime StartedAt { get; private set; }
 
+    /// <summary>The process that was started: the game, or what it runs in.</summary>
+    internal int ProcessId => _process.Id;
+
+    /// <summary>A line of Modal's own in the game's log.</summary>
+    internal void Note(string text)
+    {
+        lock (_gate) EmitLocked(new GameLogLine(DateTime.Now, LogLevel.Info, "[Modal] " + text));
+    }
+
     public bool HasExited => _process.HasExited;
 
     public int? ExitCode => _process.HasExited ? _process.ExitCode : null;

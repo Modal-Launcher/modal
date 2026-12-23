@@ -32,6 +32,7 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
         ContentType.DataPack => "datapack",
         ContentType.Shader => "shader",
         ContentType.Modpack => "modpack",
+        ContentType.Plugin => "plugin",
         _ => null,
     };
 
@@ -44,6 +45,7 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
         "datapack" => ContentType.DataPack,
         "shader" => ContentType.Shader,
         "modpack" => ContentType.Modpack,
+        "plugin" => ContentType.Plugin,
         _ => ContentType.Mod,
     };
 
@@ -76,7 +78,8 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
                           ?? throw new ModPlatformException($"Modrinth doesn't host {ContentTypes.Noun(query.Type, 2)}. Try CurseForge.");
         var facets = new List<string[]> { new[] { "project_type:" + projectType } };
         var filters = query.Filters ?? new SearchFilters();
-        var loaders = query.Type == ContentType.Mod && query.Loader is { } loader
+        var loaders = query.Type == ContentType.Plugin ? query.Platforms?.ToArray() ?? PluginPlatforms
+            : query.Type == ContentType.Mod && query.Loader is { } loader
             ? LoaderNames(loader)
             : filters.Loaders.SelectMany(LoaderNames).Distinct().ToArray();
         if (loaders.Length > 0) facets.Add(loaders.Select(l => "categories:" + l).ToArray());
@@ -166,15 +169,28 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
             $"https://modrinth.com/{type}/{json["slug"]?.GetValue<string>()}");
     }
 
-    public async Task<ModFile?> GetBestFileAsync(string projectId, string gameVersion, LoaderType loader, ContentType type,
+    public Task<ModFile?> GetBestFileAsync(string projectId, string gameVersion, LoaderType loader, ContentType type,
+        CancellationToken ct = default)
+        => GetBestFileAsync(projectId, gameVersion, FileLoaders(type, loader), ct);
+
+    /// <summary>
+    /// The server software Modal runs takes plugins made for any of these (Paper runs Bukkit and Spigot plugins too).
+    /// Without a server picked, Discover lists the plugins that work on one of them.
+    /// </summary>
+    public static readonly string[] PluginPlatforms = { "paper", "purpur", "spigot", "bukkit" };
+
+    /// <summary>
+    /// The newest file made for one of <paramref name="fileLoaders"/> (the first preferred) and the game version, releases
+    /// preferred. No loaders: any file.
+    /// </summary>
+    public async Task<ModFile?> GetBestFileAsync(string projectId, string gameVersion, IReadOnlyList<string> fileLoaders,
         CancellationToken ct = default)
     {
-        var fileLoaders = FileLoaders(type, loader);
         // An empty game version means "any version" (used as a fallback for packs and worlds).
         var url = $"{Api}/project/{Uri.EscapeDataString(projectId)}/version?include_changelog=false";
         if (!string.IsNullOrEmpty(gameVersion))
             url += $"&game_versions={Uri.EscapeDataString(JsonSerializer.Serialize(new[] { gameVersion }))}";
-        if (fileLoaders.Length > 0) url += $"&loaders={Uri.EscapeDataString(JsonSerializer.Serialize(fileLoaders))}";
+        if (fileLoaders.Count > 0) url += $"&loaders={Uri.EscapeDataString(JsonSerializer.Serialize(fileLoaders))}";
 
         var list = (await GetAsync(url, ct))?.AsArray().Where(v => v is not null).Select(v => v!).ToList() ?? new();
         if (list.Count == 0) return null;
@@ -197,6 +213,19 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
         if (fileProjectId is not null && !string.Equals(fileProjectId, projectId, StringComparison.Ordinal))
             return null;
         return ToModFile(json);
+    }
+
+    /// <summary>Many exact versions at once, by their ids. Ones Modrinth doesn't have (any more) are left out.</summary>
+    public async Task<IReadOnlyList<ModFile>> GetFilesAsync(IReadOnlyCollection<string> versionIds, CancellationToken ct = default)
+    {
+        var files = new List<ModFile>();
+        foreach (var ids in versionIds.Distinct().Chunk(100))
+        {
+            var json = await GetAsync($"{Api}/versions?ids={Uri.EscapeDataString(JsonSerializer.Serialize(ids))}", ct);
+            foreach (var version in json as JsonArray ?? new JsonArray())
+                if (version is not null && ToModFile(version) is { } file) files.Add(file);
+        }
+        return files;
     }
 
     private static ModFile? ToModFile(JsonNode version)
@@ -296,13 +325,24 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
             Strings(json["categories"]).Concat(Strings(json["additional_categories"])).Where(c => !IsLoaderTag(c)).Distinct().ToList(),
             Strings(json["loaders"]).Where(l => !IsLoaderTag(l)).ToList(),
             Strings(json["game_versions"]),
-            json["license"]?["name"]?.GetValue<string>() is { Length: > 0 } name ? name : json["license"]?["id"]?.GetValue<string>(),
+            LicenseName(json["license"]),
             links,
             gallery,
             members,
             $"https://modrinth.com/{projectType}/{json["slug"]?.GetValue<string>()}",
             environment,
             LicenseUrl(json["license"]));
+    }
+
+    /// <summary>"MIT License"; for one without a name, its id in words ("LicenseRef-All-Rights-Reserved": "All Rights Reserved").</summary>
+    private static string? LicenseName(JsonNode? license)
+    {
+        if (NullIfEmpty(license?["name"]?.GetValue<string>()) is { } name) return name;
+        const string custom = "LicenseRef-";
+        var id = NullIfEmpty(license?["id"]?.GetValue<string>());
+        if (id is null || !id.StartsWith(custom, StringComparison.OrdinalIgnoreCase)) return id;
+        var words = id[custom.Length..].Replace('-', ' ').Trim();
+        return words.Length == 0 || words.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ? null : words;
     }
 
     /// <summary>The license's own page: the one the project gives, else the SPDX entry for a standard license.</summary>
@@ -408,13 +448,32 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
             json["role"]?.GetValue<string>() ?? "developer");
     }
 
+    /// <summary>
+    /// What a project is. Modrinth's v2 API calls plugins and data packs "mod" as well, so for those its loaders decide:
+    /// on server software only it's a plugin (its files don't go into an instance), on "datapack" only a data pack.
+    /// </summary>
+    internal static string KindOf(string? projectType, IReadOnlyCollection<string> loaders)
+    {
+        if (projectType is not ("mod" or null)) return projectType;
+        if (loaders.Count == 0) return "mod";
+        if (loaders.All(l => l.Equals("datapack", StringComparison.OrdinalIgnoreCase))) return "datapack";
+        return loaders.All(l => ServerPlatforms.Contains(l)) ? "plugin" : "mod";
+    }
+
+    /// <summary>Everything on Modrinth that runs plugins (<see cref="PluginPlatforms"/>: the ones Modal's servers run).</summary>
+    private static readonly HashSet<string> ServerPlatforms = new(StringComparer.OrdinalIgnoreCase)
+        { "bukkit", "spigot", "paper", "purpur", "folia", "velocity", "waterfall", "bungeecord", "sponge" };
+
+    private static string KindOf(JsonNode project) => KindOf(project["project_type"]?.GetValue<string>(),
+        project["loaders"]?.AsArray().Select(l => l?.GetValue<string>() ?? "").Where(l => l.Length > 0).ToList() ?? new List<string>());
+
     /// <summary>Every project a user is a member of, most downloaded first.</summary>
     public async Task<IReadOnlyList<CreatorProject>> GetUserProjectsAsync(string userId, CancellationToken ct = default)
     {
         var json = await GetAsync($"{Api}/user/{Uri.EscapeDataString(userId)}/projects", ct);
         return json?.AsArray().Where(p => p is not null).Select(p =>
         {
-            var projectType = p!["project_type"]?.GetValue<string>() ?? "mod";
+            var projectType = KindOf(p!);
             var hit = new ModSearchHit(
                 ModSource.Modrinth,
                 p["id"]!.GetValue<string>(),
@@ -428,7 +487,10 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
                 p["categories"]?.AsArray().Select(c => c!.GetValue<string>()).Where(c => !IsLoaderTag(c)).ToList() ?? new List<string>(),
                 $"https://modrinth.com/{projectType}/{p["slug"]?.GetValue<string>()}",
                 TypeOf(projectType));
-            return new CreatorProject(hit, p["followers"]?.GetValue<long>() ?? 0, projectType);
+            return new CreatorProject(hit, p["followers"]?.GetValue<long>() ?? 0, projectType)
+            {
+                RunsAsPlugin = p["loaders"]?.AsArray().Any(l => l is not null && ServerPlatforms.Contains(l.GetValue<string>())) == true,
+            };
         }).OrderByDescending(p => p.Hit.Downloads).ToList() ?? new List<CreatorProject>();
     }
 
@@ -650,6 +712,35 @@ public sealed class ModrinthClient : IModProvider, IProjectDetailsProvider
                 if (ToModFile(version) is { DownloadUrl: not null } file && !string.Equals(file.Sha1, hash, StringComparison.OrdinalIgnoreCase)) result[hash] = file;
             }
         }
+        return result;
+    }
+
+    /// <summary>
+    /// For mod files (by SHA-1), the file of the same project for a Minecraft version and loader, with the same choice as
+    /// <see cref="GetBestFileAsync(string, string, IReadOnlyList{string}, CancellationToken)"/> makes: the loader's own
+    /// file before one it can also run, then releases, then the newest. A few requests however many files there are.
+    /// Files Modrinth doesn't know, and projects without such a file, are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, ModFile>> GetBestFilesAsync(IReadOnlyCollection<string> sha1s, string gameVersion, LoaderType loader,
+        CancellationToken ct = default)
+    {
+        var result = new Dictionary<string, ModFile>(StringComparer.OrdinalIgnoreCase);
+        var names = LoaderNames(loader);
+        if (names.Length == 0) return result;
+        var left = sha1s.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var loaders in names.Length == 1 ? new[] { names } : new[] { new[] { names[0] }, names })
+            foreach (var types in new[] { new[] { "release" }, new[] { "release", "beta", "alpha" } })
+            {
+                foreach (var hashes in left.Chunk(400))
+                {
+                    var body = new { hashes, algorithm = "sha1", loaders, game_versions = new[] { gameVersion }, version_types = types };
+                    if (await PostAsync($"{Api}/version_files/update", body, ct) is not JsonObject found) continue;
+                    foreach (var hash in hashes)
+                        if (found[hash] is { } version && ToModFile(version) is { } file) result[hash] = file;
+                }
+                left.RemoveAll(result.ContainsKey);
+                if (left.Count == 0) return result;
+            }
         return result;
     }
 

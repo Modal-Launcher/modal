@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Loaders;
 using Modal.Core.Mods;
 using Modal.Services;
@@ -220,11 +221,11 @@ public sealed partial class ModpackChangesViewModel : DialogViewModel
     private bool _isLoading = true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError), nameof(ShowChanges))]
+    [NotifyPropertyChangedFor(nameof(HasError), nameof(ShowChanges), nameof(HasPicture))]
     private string? _error;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowChanges))]
+    [NotifyPropertyChangedFor(nameof(ShowChanges), nameof(HasPicture))]
     private bool _unknownInstalled;
 
     public bool HasError => Error is not null;
@@ -253,12 +254,22 @@ public sealed partial class ModpackChangesViewModel : DialogViewModel
 
     public string InstallText => _version.IsNewer ? "Update to this version" : "Install this version";
 
+    /// <summary>What the version does to the pack's files. Without anything to compare with there's no picture.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPicture))]
+    private ModsPicture? _picture;
+
+    public bool HasPicture => Picture is not null && !HasError && !UnknownInstalled && !NothingChanges;
+
+    private ModsPicture PictureOf(IEnumerable<ModCube> mods) => new(null, "", BlockArt.LoaderColor(_instance.Loader), "", mods.ToList());
+
     public override void OnOpened() => _ = LoadAsync();
 
     private async Task LoadAsync()
     {
         IsLoading = true;
         Error = null;
+        Picture = PictureOf(Array.Empty<ModCube>());
         try
         {
             var changes = await _services.Modpacks.ChangesAsync(_instance, _version.Version.Id);
@@ -280,6 +291,13 @@ public sealed partial class ModpackChangesViewModel : DialogViewModel
             foreach (var c in changes.Added) Added.Add(new ModpackChangeRow(c));
             foreach (var c in changes.Removed) Removed.Add(new ModpackChangeRow(c));
             NothingChanges = changes.IsEmpty;
+            // (Its own mods that aren't touched are part of it as well.)
+            var touched = Updated.Concat(Removed).Select(r => r.From).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var stay = await Task.Run(() => InstalledModsService.List(_instance.Model).Where(m => !touched.Contains(m.FileName)).ToList());
+            Picture = PictureOf(Updated.Select(r => new ModCube(r.Name, r.IconUrl, ModFate.Changes))
+                .Concat(Added.Select(r => new ModCube(r.Name, r.IconUrl, ModFate.Comes)))
+                .Concat(Removed.Select(r => new ModCube(r.Name, r.IconUrl, ModFate.Goes)))
+                .Concat(stay.Select(m => new ModCube(ProjectNames.Show(m.DisplayName), m.IconUrl, ModFate.Stays))));
             OnPropertyChanged(string.Empty);
         }
         catch (Exception ex)
@@ -301,5 +319,5 @@ public sealed partial class ModpackChangesViewModel : DialogViewModel
     private void Back() => Close("back");
 
     [RelayCommand]
-    private void Install() => Close("install");
+    private void Install() => Finish("install", ModsScene.Stays);
 }

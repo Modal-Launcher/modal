@@ -3,11 +3,12 @@ using Modal.Core.Launch;
 using Modal.Core.Loaders;
 using Modal.Core.Mods;
 using Modal.ViewModels;
+using Modal.ViewModels.Dialogs;
 
 namespace Modal.Services;
 
 /// <summary>
-/// Installs modpacks as new instances. The instance shows up straight away (Home, Instances) with its progress,
+/// Installs modpacks as new instances (or into one made from the pack before, when the player picks that). The instance shows up straight away (Home, Instances) with its progress,
 /// like a game getting ready, and can be cancelled the same way. Several can install at once. UI thread only.
 /// </summary>
 public sealed class ModpackService
@@ -29,12 +30,27 @@ public sealed class ModpackService
 
     /// <param name="versionId">A specific version (from the Versions tab), or null for the newest release.</param>
     /// <param name="status">Progress while the pack itself downloads, for the button that started it.</param>
-    /// <returns>The new instance, or null if it was cancelled or failed (the player has been told).</returns>
+    /// <returns>
+    /// The instance it's in: a new one, or one made from the pack before that the player picked. Null if it was
+    /// cancelled or failed (the player has been told).
+    /// </returns>
     public async Task<InstanceViewModel?> InstallAsync(ModSearchHit hit, string? versionId = null, IProgress<string>? status = null)
     {
         ModpackPlan plan;
         try
         {
+            if (InstancesOf(hit.Source, hit.ProjectId).Count > 0)
+            {
+                status?.Report("Finding the newest version");
+                var versions = await VersionsAsync(hit.Source, hit.ProjectId);
+                var version = versionId is null ? ModpackInstaller.PickForInstall(versions) : versions.FirstOrDefault(v => v.Id == versionId);
+                if (version is not null)
+                {
+                    if (await AskPlaceAsync(hit.Source, hit.ProjectId, hit.Title, hit.IconUrl, version, versions) is not { } place) return null;
+                    if (place.Instance is { } into) return await UpdateAsync(into, version) ? into : null;
+                    versionId = version.Id;
+                }
+            }
             plan = await Task.Run(() => hit.Source == ModSource.CurseForge
                 ? _installer.PrepareCurseForgeAsync(hit.ProjectId, hit.Title, versionId, status, CancellationToken.None)
                 : _installer.PrepareAsync(hit.ProjectId, hit.Title, versionId, status, CancellationToken.None));
@@ -47,11 +63,37 @@ public sealed class ModpackService
         return await InstallPlanAsync(plan, hit.IconUrl);
     }
 
+    /// <summary>The instances made from a pack.</summary>
+    private List<InstanceViewModel> InstancesOf(ModSource source, string projectId) => _services.InstanceStore.All
+        .Where(i => IsIsolated(i) && SourceOf(i) == source && i.Model.Config.ModpackProjectId == projectId).ToList();
+
+    /// <summary>One question at a time: several packs dropped at once ask one after another.</summary>
+    private readonly SemaphoreSlim _asking = new(1);
+
+    /// <summary>
+    /// Where a version of a pack goes when there are instances of it on another version: into one of those, or a new
+    /// one. Without any it's a new one, unasked. Null when the player cancelled.
+    /// </summary>
+    private async Task<PackPlace?> AskPlaceAsync(ModSource source, string projectId, string title, string? icon, ProjectVersion version, IReadOnlyList<ProjectVersion> versions)
+    {
+        await _asking.WaitAsync();
+        try
+        {
+            var others = InstancesOf(source, projectId).Where(i => i.Model.Config.ModpackVersionId != version.Id).ToList();
+            return others.Count == 0 ? new PackPlace(null) : await PackPlaceViewModel.ShowAsync(_services, title, icon, version, versions, others);
+        }
+        finally
+        {
+            _asking.Release();
+        }
+    }
+
     /// <summary>
     /// Installs a <c>.mrpack</c> from this PC (picked, or dropped on the Instances page) as a new instance. A pack
-    /// Modrinth knows gets its project's icon and banner, like one installed from Discover.
+    /// Modrinth knows gets its project's icon and banner, like one installed from Discover, and asks where it goes when
+    /// there's an instance of it on another version.
     /// </summary>
-    /// <returns>The new instance, or null if it was cancelled or failed (the player has been told).</returns>
+    /// <returns>The instance it's in, or null if it was cancelled or failed (the player has been told).</returns>
     public async Task<InstanceViewModel?> ImportAsync(string path)
     {
         ModpackPlan plan;
@@ -64,6 +106,15 @@ public sealed class ModpackService
         {
             _services.Toasts.Error($"Couldn't import {Path.GetFileName(path)}", Message(ex));
             return null;
+        }
+        if (project is not null && InstancesOf(plan.Source, plan.ProjectId).Count > 0 && await VersionsOrNoneAsync(plan.Source, plan.ProjectId) is var versions && versions.FirstOrDefault(v => v.Id == plan.VersionId) is { } version)
+        {
+            var place = await AskPlaceAsync(plan.Source, plan.ProjectId, project.Title, project.IconUrl, version, versions);
+            if (place?.Instance is not null || place is null)
+            {
+                try { File.Delete(plan.Archive); } catch { /* Modal's own copy in the cache, cleared some other time */ }
+                return place?.Instance is { } into && await UpdateAsync(into, version) ? into : null;
+            }
         }
         return await InstallPlanAsync(plan, project?.IconUrl);
     }
@@ -226,12 +277,23 @@ public sealed class ModpackService
     private readonly Dictionary<(string Instance, string Version), Task<ModpackPlan>> _plans = new();
 
     /// <summary>The pack's versions, newest first.</summary>
-    public async Task<IReadOnlyList<ProjectVersion>> VersionsAsync(InstanceViewModel vm)
+    public Task<IReadOnlyList<ProjectVersion>> VersionsAsync(InstanceViewModel vm) => VersionsAsync(SourceOf(vm), vm.Model.Config.ModpackProjectId!);
+
+    private async Task<IReadOnlyList<ProjectVersion>> VersionsAsync(ModSource source, string projectId) => source == ModSource.CurseForge
+        ? await Task.Run(() => _services.CurseForge.GetVersionsAsync(projectId))
+        : await Task.Run(() => _services.Modrinth.GetVersionsAsync(projectId));
+
+    /// <summary>The pack's versions, or none when they can't be looked up (its file is installed as a new instance then).</summary>
+    private async Task<IReadOnlyList<ProjectVersion>> VersionsOrNoneAsync(ModSource source, string projectId)
     {
-        var id = vm.Model.Config.ModpackProjectId!;
-        return SourceOf(vm) == ModSource.CurseForge
-            ? await Task.Run(() => _services.CurseForge.GetVersionsAsync(id))
-            : await Task.Run(() => _services.Modrinth.GetVersionsAsync(id));
+        try
+        {
+            return await VersionsAsync(source, projectId);
+        }
+        catch (Exception ex) when (ex is ModPlatformException or HttpRequestException)
+        {
+            return Array.Empty<ProjectVersion>();
+        }
     }
 
     private Task<ModpackPlan> PlanAsync(InstanceViewModel vm, string versionId)

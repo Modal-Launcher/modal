@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Components.ScreenshotFiltersView"
+             x:DataType="pages:ScreenshotFilters">
+  <!-- The Screenshots page's filters: when, which category, which instance. Every pick shows on the page behind at once. -->
+  <UserControl.Resources>
+    <DataTemplate x:Key="Choice" x:DataType="pages:ScreenshotChoice">
+      <Button Classes="filter-chip" Classes.selected="{Binding IsSelected}" Classes.none="{Binding IsNone}" Command="{Binding ToggleCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding CountText}" Opacity="0.6" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="Wrap">
+      <WrapPanel ItemSpacing="8" LineSpacing="8" />
+    </ItemsPanelTemplate>
+  </UserControl.Resources>
+
+  <StackPanel Width="360" Spacing="16" Margin="8">
+    <Grid ColumnDefinitions="*,Auto" Height="20">
+      <TextBlock Text="Filters" Classes="h3" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Theme="{StaticResource ModalLinkButton}" FontSize="12.5" VerticalAlignment="Center"
+              Content="Clear all" Command="{Binding ClearCommand}" IsVisible="{Binding HasActive}" />
+    </Grid>
+
+    <StackPanel Spacing="8">
+      <TextBlock Text="Taken" Classes="muted caption" />
+      <ItemsControl ItemsSource="{Binding Times}" ItemTemplate="{StaticResource Choice}" ItemsPanel="{StaticResource Wrap}" />
+      <ItemsControl ItemsSource="{Binding Months}" ItemTemplate="{StaticResource Choice}" ItemsPanel="{StaticResource Wrap}"
+                    IsVisible="{Binding HasMonths}" />
+    </StackPanel>
+
+    <StackPanel Spacing="8" IsVisible="{Binding HasCategories}">
+      <TextBlock Text="Category" Classes="muted caption" />
+      <ItemsControl ItemsSource="{Binding Categories}" ItemTemplate="{StaticResource Choice}" ItemsPanel="{StaticResource Wrap}" />
+    </StackPanel>
+
+    <StackPanel Spacing="8" IsVisible="{Binding HasInstances}">
+      <TextBlock Text="Instance" Classes="muted caption" />
+      <ItemsControl ItemsSource="{Binding Instances}" ItemTemplate="{StaticResource Choice}" ItemsPanel="{StaticResource Wrap}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

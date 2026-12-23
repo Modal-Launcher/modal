@@ -43,6 +43,7 @@ public sealed partial class InstallTargetViewModel : DialogViewModel
         {
             ContentType.DataPack => "Data packs belong to a world. Choose the instance and the world to add it to.",
             ContentType.World => "The world will appear in this instance's singleplayer list.",
+            ContentType.Shader => "Choose the modded instance to add it to. Shaders need Iris or OptiFine, which are mods.",
             ContentType.Mod => "Choose the modded instance to add it to. Modal picks the right version for it.",
             _ => "Choose the instance to add it to. Modal picks the right version for it.",
         };

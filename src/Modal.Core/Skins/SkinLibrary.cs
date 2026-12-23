@@ -1,3 +1,4 @@
+using Modal.Core.Files;
 using Modal.Core.Util;
 
 namespace Modal.Core.Skins;
@@ -48,7 +49,7 @@ public sealed class SkinLibrary
         if (problem is not null) throw new InvalidDataException(problem);
 
         var entry = new SkinEntry { Name = string.IsNullOrWhiteSpace(name) ? "Skin" : name.Trim(), Model = model };
-        File.WriteAllBytes(PathOf(entry), png);
+        AtomicFile.WriteAllBytes(PathOf(entry), png); // whole or not at all: an edit never leaves a cut-off skin
         _entries.Insert(0, entry);
         Save();
         return entry;
@@ -59,7 +60,7 @@ public sealed class SkinLibrary
     {
         var problem = Validate(png);
         if (problem is not null) throw new InvalidDataException(problem);
-        File.WriteAllBytes(PathOf(entry), png);
+        AtomicFile.WriteAllBytes(PathOf(entry), png); // whole or not at all: an edit never leaves a cut-off skin
         Save();
     }
 
@@ -92,20 +93,52 @@ public sealed class SkinLibrary
 
     private List<SkinEntry> Load()
     {
+        List<SkinEntry> list;
         try
         {
-            if (File.Exists(_indexPath))
+            // A damaged skins.json is copied aside before the next save goes over it; a skin it can't tell about
+            // is found again below
+            list = ModalJson.ReadKeptList<SkinEntry>(_indexPath) ?? new();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            list = new();
+        }
+        list = list.Where(e => IsSafeId(e.Id) && File.Exists(PathOf(e))).DistinctBy(e => e.Id).ToList();
+
+        // Skins whose texture is here but skins.json doesn't list (it was lost or damaged, or Modal closed between
+        // saving the texture and the list): listed again, so they're never lost to the next save
+        try
+        {
+            var known = list.Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in Directory.EnumerateFiles(_directory, "*.png").OrderByDescending(File.GetLastWriteTimeUtc))
             {
-                var list = ModalJson.Deserialize<List<SkinEntry>>(File.ReadAllText(_indexPath)) ?? new();
-                return list.Where(e => File.Exists(PathOf(e))).ToList();
+                var id = Path.GetFileNameWithoutExtension(file);
+                if (!IsOwnName(id) || known.Contains(id)) continue;
+                try
+                {
+                    if (Validate(File.ReadAllBytes(file)) is not null) continue;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    continue;
+                }
+                list.Add(new SkinEntry { Id = id, Name = "Found skin", AddedAt = File.GetLastWriteTime(file) });
+                known.Add(id);
             }
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // fall through to an empty library
+            // the list as it is
         }
-        return new List<SkinEntry>();
+        return list;
     }
+
+    /// <summary>An id from skins.json names a file in this folder only (never "..\..\something").</summary>
+    private static bool IsSafeId(string? id) => id is { Length: > 0 } && id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && id.Trim('.').Length > 0;
+
+    /// <summary>A skin's id names its file: 32 hex digits, so one from skins.json never points out of the folder.</summary>
+    private static bool IsOwnName(string? id) => id is { Length: 32 } && id.All(Uri.IsHexDigit);
 
     private void Save() => ModalJson.WriteFile(_indexPath, _entries);
 }

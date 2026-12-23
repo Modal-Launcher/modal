@@ -75,7 +75,7 @@ public sealed class SwitchGlyph : Control
 
     private const double Inset = 3;   // between the track's edge and the knob
     private const double Stretch = 5; // how much wider the knob gets while pressed
-    private const double PullMax = 8;      // the most the knob stretches after a dragging pointer
+    private const double PullMax = 8.0 / 3; // the most the knob stretches after a dragging pointer (a third of the 8 it was)
     private const double PullScale = 70;   // pointer travel at which it has stretched half of that
     private const double PullPastEdge = 2; // how far it may stretch into the track's own inset
 

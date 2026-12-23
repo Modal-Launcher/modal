@@ -89,7 +89,7 @@ Unknown author	Ismeretlen szerző
 Know when a game starts and stops	Tudni, mikor indul és áll le egy játék
 Which instance, its Minecraft version, how long you played and whether it crashed.	Melyik példány, a Minecraft-verziója, mennyit játszottál, és összeomlott-e.
 Show notifications	Értesítések megjelenítése
-Small notes in the corner, with its name on them.	Kis üzenetek a sarokban, a nevével.
+Small notes in the corner, with its name on them. At most 3 a minute.	Kis üzenetek a sarokban, a nevével. Legfeljebb 3 percenként.
 Keep a little data of its own	Egy kevés saját adat tárolása
 Up to 64 KB, only its own. Deleted with the module.	Legfeljebb 64 KB, csak a sajátja. A modullal együtt törlődik.
 Add a card to Home	Kártya hozzáadása a Kezdőlaphoz
@@ -149,7 +149,7 @@ Connect to the internet	Csatlakozás az internethez
 Only {0}. Those sites see your IP address and what it sends them.	Csak ehhez: {0}. Ezek az oldalak látják az IP-címedet és amit küld nekik.
 The sites it reaches see your IP address and what it sends them.	Az elért oldalak látják az IP-címedet és amit küld nekik.
 See your instances	A példányaid megtekintése
-Their names, versions, loaders, mods and memory.	A nevük, verziójuk, betöltőjük, modjaik és memóriájuk.
+Their names, versions, loaders, memory, mods and other content.	A nevük, verziójuk, betöltőjük, memóriájuk, modjaik és más tartalmuk.
 Read and edit instance files	Példányfájlok olvasása és szerkesztése
 Text files like configs and options. Never mods or programs, but a bad change can break an instance.	Szöveges fájlok, mint a konfigok és beállítások. Soha nem modok vagy programok, de egy rossz módosítás elronthat egy példányt.
 Start games and change memory	Játékok indítása és a memória módosítása
@@ -162,7 +162,7 @@ Deny	Elutasítás
 Allow all	Mind engedélyezése
 Allow selected	Kiválasztottak engedélyezése
 Add without them	Hozzáadás nélkülük
-The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it.	A sárgák messzebbre érnek: a példányaidig vagy az internetig. Kapcsold ki őket, ha nem bízol a készítőben.
+The ones in yellow reach further: your instances, your worlds or the internet. Turn them off unless you trust who made it.	A sárgák messzebbre érnek: a példányaidig, a világaidig vagy az internetig. Kapcsold ki őket, ha nem bízol a készítőjében.
 Nothing else: no programs, nothing on your PC outside Modal.	Semmi más: semmilyen program, semmi a gépeden a Modalon kívül.
 From {0}	Feladó: {0}
 A page from {0}, not part of Modal	Egy oldal ettől: {0}, nem a Modal része
@@ -270,9 +270,9 @@ Add modpacks from Modrinth and CurseForge to your Instances page. Modal asks you
 Delete instances	Példányok törlése
 Modal asks you each time. A deleted instance can't be brought back.	A Modal minden alkalommal megkérdez. A törölt példány nem állítható vissza.
 Access logs	Naplók elérése
-Your instances' logs and crash reports, past ones too. They can include your username and folder names.	A példányaid naplói és összeomlási jelentései, a régebbiek is. Tartalmazhatják a felhasználóneved és mappaneveket.
+Your instances' logs and crash reports, past ones too, and what a game logs while it runs. They can include your username and folder names.	A példányaid naplói és összeomlási jelentései, a régebbiek is, és amit a játék futás közben naplóz. Tartalmazhatják a felhasználóneved és mappák nevét.
 Access console	Konzol elérése
-What your servers' consoles say, including players' names and addresses. It can't type in them.	Amit a szervereid konzolja ír, a játékosok nevével és címével együtt. Nem tud beléjük írni.
+What your servers' consoles say, including players' names and addresses.	Amit a szervereid konzolja kiír, a játékosok nevét és címét is beleértve.
 Add and manage instances from files	Példányok hozzáadása és kezelése fájlokból
 Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	JAR-fájlok és példányok hozzáadása bárhonnan, a Java-argumentumok és a Java módosítása. Ezekkel programok futhatnak a gépeden. A Modal minden alkalommal megkérdez.
 Edit the sidebar	Az oldalsáv szerkesztése
@@ -342,7 +342,7 @@ Seasonal events	Szezonális események
 Modal dresses up for times of the year, like Halloween. Open the list to choose which.	A Modal az év bizonyos időszakaiban beöltözik, például Halloweenkor. Nyisd le a listát, és válaszd ki, melyeket.
 Choose which events	Események kiválasztása
 Halloween	Halloween
-31 October: pumpkin colours, a moon and bats, and a different game while you're offline.	Október 31.: tökszínek, hold és denevérek, és egy másik játék, amíg nincs internet.
+31 October: pumpkin colors, a moon and bats, and a different game while you're offline.	Október 31.: tökszínek, hold és denevérek, és egy másik játék, amíg nincs internet.
 Float the ghost through the graveyard while you wait to get back online. Candy in a row scores more, and golden pumpkins are worth five.	Vezesd át a szellemet a temetőn, amíg visszajön a kapcsolat. Az egymás után elkapott cukorkák többet érnek, az arany tök pedig ötöt.
 Click or press Space to float	Kattints vagy nyomd meg a Szóközt a lebegéshez
 Boo! Click or press Space to haunt again	Bú! Kattints vagy nyomd meg a Szóközt, és kísérts újra
@@ -546,6 +546,97 @@ Modal {0} is out	Megjelent a Modal {0}
 Results, and picks on Home	Találatok és ajánlatok a Kezdőlapon
 Recommendations	Ajánlások
 For safety, updates install once they've been out for a day.	Biztonsági okokból a frissítések csak egy nappal a megjelenésük után települnek.
+Skip Fabric's error window	A Fabric hibaablakának kihagyása
+When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	Ha a Modal tudja, mi romlott el, megmutatja a javítással együtt, és a Fabric nem mutatja meg még egyszer.
+Checking for malware	Kártevők keresése
+Malware found	Kártevőt találtunk
+Modgrade found malware in these files, so Minecraft didn't start. Remove them before you play.	A Modgrade kártevőt talált ezekben a fájlokban, ezért a Minecraft nem indult el. Játék előtt távolítsd el őket.
+Don't play	Nem játszom
+Remove and play	Eltávolítás és játék
+Removed 1 file with malware	1 kártevős fájl eltávolítva
+Removed {0:n} files with malware	{0} kártevős fájl eltávolítva
+
+# Module API 4: permissions, instance tabs, launch checks and world backups
+Add a tab to instances	Lap hozzáadása a példányokhoz
+"{0}" on every instance's page, with its own text and buttons.	„{0}” minden példány oldalán, saját szöveggel és gombokkal.
+A tab on every instance's page, with its own text and buttons.	Egy lap minden példány oldalán, saját szöveggel és gombokkal.
+Know what happens in Modal	Tudja, mi történik a Modalban
+When a game starts and stops (which instance, for how long, whether it crashed), instances are added or deleted, and servers start or stop.	Mikor indul és áll le egy játék (melyik példány, mennyi ideig, összeomlott-e), mikor kerülnek hozzá vagy törlődnek példányok, és mikor indulnak vagy állnak le szerverek.
+Check games before they start	Játékok ellenőrzése indulás előtt
+It can ask you to wait before a game starts, saying why. You can always play anyway.	Megkérhet, hogy várj a játék indítása előtt, és megmondja, miért. Mindig játszhatsz ennek ellenére.
+Look things up on Modrinth and CurseForge	Keresés a Modrinthon és a CurseForge-on
+Search projects and see their versions, through Modal. It can't add anything with this.	Projektek keresése és verzióik megtekintése a Modalon keresztül. Ezzel semmit sem tud hozzáadni.
+Copy text	Szöveg másolása
+Only when you click one of its buttons. It can't read what you copied.	Csak amikor rákattintasz valamelyik gombjára. Nem tudja elolvasni, mit másoltál.
+Open web pages	Weboldalak megnyitása
+In your browser, only when you click one of its buttons.	A böngésződben, csak amikor rákattintasz valamelyik gombjára.
+Save and open files you choose	Általad választott fájlok mentése és megnyitása
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Csak amikor rákattintasz valamelyik gombjára, és csak azt a fájlt, amelyet a géped saját ablakában választasz. Csak szöveges fájlok.
+Know your Minecraft name	Ismeri a Minecraft-nevedet
+Your player name and UUID. Never your password or sign-in.	A játékosneved és az UUID-d. Soha a jelszavad vagy a bejelentkezésed.
+Change instances	Példányok módosítása
+Add mods from Modrinth and CurseForge (Modal asks you first), update mods and modpacks, rename instances, change their icons, memory and game window.	Modok hozzáadása a Modrinthról és a CurseForge-ról (a Modal előbb megkérdez), modok és modcsomagok frissítése, példányok átnevezése, ikonjuk, memóriájuk és játékablakuk módosítása.
+Start and stop games	Játékok indítása és leállítása
+It can start an instance, and stop a game when you click one of its buttons. Modal tells you each time. Never Java arguments.	Elindíthat egy példányt, és leállíthat egy játékot, amikor rákattintasz valamelyik gombjára. A Modal minden alkalommal szól. Soha nem Java-argumentumokat.
+New instances, and modpacks from Modrinth and CurseForge. Modal asks you each time, showing the size.	Új példányok, és modcsomagok a Modrinthról és a CurseForge-ról. A Modal minden alkalommal megkérdez, és megmutatja a méretet.
+Back up and restore worlds	Világok mentése és visszaállítása
+See your worlds and keep backups of them. Putting a backup back asks you first, and backs up the world as it is.	Látja a világaidat, és biztonsági mentéseket tart belőlük. Egy mentés visszaállítása előtt megkérdez, és elmenti a világot a mostani állapotában.
+See your screenshots	Látja a képernyőképeidet
+Their names and dates, and show them on its pages. The pictures themselves never reach it.	A nevüket és dátumukat, és megjelenítheti őket az oldalain. Maguk a képek soha nem jutnak el hozzá.
+Run your servers	Szervereid kezelése
+Start and stop your servers and type commands in their consoles, like an operator.	Elindíthatja és leállíthatja a szervereidet, és parancsokat írhat a konzoljukba, mint egy operátor.
+Last used at {0}	Utoljára használva: {0}
+It can see things about you and reach the internet, so it could send what it sees to {0}.	Lát rólad dolgokat, és eléri az internetet, így amit lát, elküldheti ide: {0}.
+This tab comes from a module made by Modal.	Ez a lap a Modal által készített modulból származik.
+Everything in this tab comes from {0}, not from Modal.	Ezen a lapon minden innen származik: {0}, nem a Modaltól.
+Play anyway	Játék mégis
+{0} asks you to wait	{0} arra kér, hogy várj
+Put {0} back as it was?	Visszaállítod a(z) {0} világot korábbi állapotára?
+The world is replaced with this backup. The world as it is now is backed up first, so this can be undone.	A világot ez a mentés váltja fel. A világ mostani állapota előbb mentésre kerül, így ez visszavonható.
+The world is added back to the instance from this backup.	A világ ebből a mentésből visszakerül a példányba.
+Backup from	Mentés ideje
+Put it back	Visszaállítás
+A new instance on your Instances page. Modal downloads the game from Mojang, and the loader from its makers.	Egy új példány a Példányok oldaladon. A Modal a játékot a Mojangtól, a betöltőt a készítőitől tölti le.
+{0} stopped {1}	{0} leállította: {1}
+{0} is stopping {1}	{0} leállítja: {1}
+{0} put {1} back	{0} visszaállította: {1}
+The world as it was is kept as a backup too.	A világ korábbi állapota is megmarad mentésként.
+Save a file from {0}	Fájl mentése innen: {0}
+Open a file for {0}	Fájl megnyitása ehhez: {0}
+Text files	Szöveges fájlok
+
+# Module API 4: modules' parts in Modal's own screens
+Add to Modal's screens	Hozzáadás a Modal képernyőihez
+Parts of its own, with its name on them, on: {0}. You can hide each one where it shows.	Saját részek, a nevével, itt: {0}. Mindegyiket elrejtheted ott, ahol megjelenik.
+an instance's Content tab	egy példány Content lapján
+an instance's Logs tab	egy példány Logs lapján
+an instance's Settings tab	egy példány Beállítások lapján
+a server's page	egy szerver oldalán
+a project's page in Discover	egy projekt oldalán a Felfedezésben
+Hide here	Elrejtés itt
+Show it again in Settings › Modules	Újra megjelenítheted: Beállítások › Modulok
+Show it again in Settings › Modules.	Újra megjelenítheted: Beállítások › Modulok.
+{0} is hidden from {1}	{0} el van rejtve itt: {1}
+Hidden from {0}	Elrejtve itt: {0}
+Name (3 to 16 letters, digits or _)	Név (3–16 betű, számjegy vagy _)
+Pick an account to keep playing.	Válassz egy fiókot, és játssz tovább.
+Offline play isn't unlocked on this PC yet.	Az offline játék még nincs feloldva ezen a gépen.
+Your Microsoft account name	A Microsoft-fiókod neve
+Add offline name	Offline név hozzáadása
+Try connecting again	Újracsatlakozás
+Play as {0}	Játék {0} néven
+Don't own it yet?	Még nincs meg a játék?
+Get Minecraft	Minecraft beszerzése
+Still no connection.	Még mindig nincs kapcsolat.
+Sign in once with a Microsoft account that owns Minecraft: Java Edition. After that, you can play offline whenever Modal has been online in the last two weeks.	Jelentkezz be egyszer egy olyan Microsoft-fiókkal, amelyhez tartozik Minecraft: Java Edition. Utána offline is játszhatsz, ha a Modal az elmúlt két hétben online volt.
+Modal hasn't checked in the last two weeks that your Microsoft account owns Minecraft: Java Edition. Connect to the internet and open Modal once, and you can play offline again.	A Modal az elmúlt két hétben nem ellenőrizte, hogy a Microsoft-fiókodhoz tartozik-e Minecraft: Java Edition. Csatlakozz az internethez, és nyisd meg egyszer a Modalt, utána újra játszhatsz offline.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	Ennek a gépnek késik az órája, ezért a Modal nem tudja megállapítani, mikor ellenőrizte, hogy a Microsoft-fiókodhoz tartozik-e Minecraft: Java Edition. Állítsd be pontosan az órát, és próbáld újra.
+You're online, so play with your Microsoft account. Offline accounts are only for when there's no internet.	Online vagy, ezért a Microsoft-fiókoddal játssz. Az offline fiókok csak arra az esetre valók, amikor nincs internet.
+A name is 3 to 16 letters, digits or underscores.	Egy név 3–16 betűből, számjegyből vagy aláhúzásjelből áll.
+That's your Microsoft account's name, which is already in the list.	Ez a Microsoft-fiókod neve, ami már szerepel a listán.
+This account isn't in Modal any more.	Ez a fiók már nincs a Modalban.
+You're offline	Offline vagy
+Try again	Próbáld újra
 Sandbox the game	Játék futtatása elkülönítve
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	A modok csak a saját példányukat módosíthatják, és nem olvashatják a többi fájlodat vagy a bejelentkezésedet. Néhány mod, amely máshol lévő fájlokat használ, nem biztos, hogy működik.
 Let it reach your local network	Hozzáférés a helyi hálózathoz
@@ -571,3 +662,27 @@ This instance shares folders with {0} (Settings › Sync), which runs without th
 Modal is locked while the game runs	A Modal zárolva van, amíg a játék fut
 The game runs in the sandbox, but it shares this X11 display with Modal, and X11 lets any program click and type in other windows. So that a mod can't use Modal to get out, Modal unlocks when the game closes.	A játék elkülönítve fut, de ezen az X11-es kijelzőn osztozik a Modallal, és az X11 bármelyik programnak engedi, hogy más ablakokba kattintson és gépeljen. Hogy egy mod ne tudja a Modalt kijutásra használni, a Modal a játék bezárásakor oldódik fel.
 Stop the game	Játék leállítása
+# Modal 2.0: buttons
+Close	Bezárás
+
+# Modal 2.0: instance categories
+New category	Új kategória
+Category options	Kategória beállításai
+Rename	Átnevezés
+Move up	Feljebb
+Move down	Lejjebb
+Delete category	Kategória törlése
+Its instances stay: they move out of the category.	A példányai megmaradnak: csak kikerülnek a kategóriából.
+Drag instances here to file them in this category.	Húzz ide példányokat, hogy ebbe a kategóriába kerüljenek.
+Move to	Áthelyezés ide
+No category	Nincs kategória
+New	Új
+Any version, modded or not	Bármelyik verzió, modokkal vagy anélkül
+Category	Kategória
+A group to drag instances into	Egy csoport, amelybe példányokat húzhatsz
+A Modrinth .mrpack on this PC	Egy Modrinth .mrpack ezen a gépen
+Rename category	Kategória átnevezése
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Húzz bele példányokat, hogy együtt legyenek. Ki- és becsukható, így nincsenek útban, amíg nem kellenek.
+Its instances stay in it.	A példányai benne maradnak.
+Create category	Kategória létrehozása
+Category name	Kategória neve

@@ -14,6 +14,8 @@
     <TieredPGO>false</TieredPGO>
     <InvariantGlobalization>true</InvariantGlobalization>
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <!-- Publishing leaves out the parts of .NET that aren't used (Directory.Build.props says which) -->
+    <PublishTrimmed>true</PublishTrimmed>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +28,8 @@
     <AvaloniaResource Include="Assets\**" />
     <!-- Modal's texts in other languages, one file each (Services/Translation.cs) -->
     <EmbeddedResource Include="Languages\*.tsv" LogicalName="Modal.Languages.%(Filename).tsv" />
+    <!-- Modal's texts that a Mac says differently (Services/MacWords.cs) -->
+    <EmbeddedResource Include="MacWords.tsv" LogicalName="Modal.MacWords.tsv" />
     <!-- Discover › Modules: modules that come with Modal, one folder each (Services/ModuleCatalog.cs) -->
     <EmbeddedResource Include="ModuleCatalog\**\*" LogicalName="Modal.ModuleCatalog/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- The licences of works Modal credits: shown in Settings › About, and shipped as a file next to Modal.exe -->
@@ -38,7 +42,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Controls.ColorPicker" Version="$(AvaloniaVersion)" />
-    <!-- Embedded sign-in window for legacy Microsoft account app ids (WebView2 on Windows). -->
+    <!-- Pages shown inside Modal: YouTube videos and the CurseForge key window (WebView2 on Windows). -->
     <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="HtmlAgilityPack" Version="1.13.0" />

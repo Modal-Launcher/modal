@@ -59,15 +59,34 @@ public class ModalLogo : Control
     private static readonly IBrush PumpkinBareLeftFace = new SolidColorBrush(Color.Parse("#FF8A2B"));
     private static readonly IBrush PumpkinBareRightFace = new SolidColorBrush(Color.Parse("#C24E0A"));
 
+    /// <summary>Christmas's mark: the block in snow on a berry-red tile, its shaded side evergreen.</summary>
+    public static readonly StyledProperty<bool> IsChristmasProperty =
+        AvaloniaProperty.Register<ModalLogo, bool>(nameof(IsChristmas));
+
+    private static readonly IBrush BerryTileBrush = new SolidColorBrush(Color.Parse("#B8324A"));
+    private static readonly IBrush BerryTopFace = new SolidColorBrush(Color.Parse("#FFFFFF"));
+    private static readonly IBrush BerryLeftFace = new SolidColorBrush(Color.Parse("#F3D3D6"));
+    private static readonly IBrush BerryRightFace = new SolidColorBrush(Color.Parse("#123A2B"));
+
+    private static readonly IBrush BerryBareTopFace = new SolidColorBrush(Color.Parse("#F0A3AE"));
+    private static readonly IBrush BerryBareLeftFace = new SolidColorBrush(Color.Parse("#D4536A"));
+    private static readonly IBrush BerryBareRightFace = new SolidColorBrush(Color.Parse("#8E2338"));
+
     static ModalLogo()
     {
-        AffectsRender<ModalLogo>(ShowTileProperty, IsHalloweenProperty);
+        AffectsRender<ModalLogo>(ShowTileProperty, IsHalloweenProperty, IsChristmasProperty);
     }
 
     public bool IsHalloween
     {
         get => GetValue(IsHalloweenProperty);
         set => SetValue(IsHalloweenProperty, value);
+    }
+
+    public bool IsChristmas
+    {
+        get => GetValue(IsChristmasProperty);
+        set => SetValue(IsChristmasProperty, value);
     }
 
     /// <summary>When false only the block is drawn (in accent colours), for use on top of other surfaces.</summary>
@@ -86,8 +105,9 @@ public class ModalLogo : Control
         using var _ = context.PushTransform(Matrix.CreateScale(size / 100, size / 100) * Matrix.CreateTranslation(origin.X, origin.Y));
 
         var halloween = IsHalloween;
+        var christmas = IsChristmas && !halloween;
         if (ShowTile)
-            context.DrawGeometry(halloween ? PumpkinTileBrush : TileBrush, null, Tile);
+            context.DrawGeometry(halloween ? PumpkinTileBrush : christmas ? BerryTileBrush : TileBrush, null, Tile);
 
         // Isometric block centred in the tile.
         var r = ShowTile ? 27.0 : 40.0;
@@ -102,6 +122,8 @@ public class ModalLogo : Control
 
         var (topFace, leftFace, rightFace) = (ShowTile, halloween) switch
         {
+            (true, false) when christmas => (BerryTopFace, BerryLeftFace, BerryRightFace),
+            (false, false) when christmas => (BerryBareTopFace, BerryBareLeftFace, BerryBareRightFace),
             (true, false) => (TopFace, LeftFace, RightFace),
             (false, false) => (BareTopFace, BareLeftFace, BareRightFace),
             (true, true) => (PumpkinTopFace, PumpkinLeftFace, PumpkinRightFace),

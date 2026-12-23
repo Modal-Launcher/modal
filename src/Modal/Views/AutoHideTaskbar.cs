@@ -15,7 +15,7 @@ namespace Modal.Views;
 /// overridden), and its content reaches that edge (WM_NCCALCSIZE), so nothing else moves.
 /// 1.2.0 to 1.3.1 added the caption style to the window instead. Once a window has been maximized with a caption,
 /// Windows no longer draws its resize border as invisible, which left a white, then black, band around the window.
-/// 1.5.0 pulled in only the content, which Windows doesn't look at: it still took the window for full screen.
+/// An early 2.0 build pulled in only the content, which Windows doesn't look at: it still took the window for full screen.
 /// </remarks>
 internal static class AutoHideTaskbar
 {

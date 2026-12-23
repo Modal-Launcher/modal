@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AvaloniaVersion>12.1.4</AvaloniaVersion>
-    <Version>1.4.1</Version>
+    <Version>2.0.0-dev.1</Version>
     <Authors>Modal</Authors>
     <Company>Modal</Company>
     <Product>Modal</Product>
@@ -18,5 +18,16 @@
     -->
     <AvaloniaNameGeneratorIsEnabled>false</AvaloniaNameGeneratorIsEnabled>
     <NoWarn>$(NoWarn);CS9057</NoWarn>
+    <!--
+      Trimming (Modal and ModalSetup set PublishTrimmed): only .NET's own libraries are trimmed, down to the parts
+      that are used. Their unused parts were most of the download, and they're made to be trimmed. Everything else
+      (Modal's code, Avalonia, Jint, the other packages) is kept whole: see KeepLibrariesWhole in
+      Directory.Build.targets. Modal reads and writes JSON by reflection, which trimming turns off unless asked.
+      The analyzer's warnings are about trimming code that's kept whole here, so they're off.
+    -->
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
   </PropertyGroup>
 </Project>

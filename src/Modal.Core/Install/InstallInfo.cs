@@ -141,10 +141,37 @@ public static class InstallInfo
         using (var icon = key.CreateSubKey("DefaultIcon")) icon.SetValue("", $"\"{executable}\",0");
         using var command = key.CreateSubKey(@"shell\open\command");
         command.SetValue("", $"\"{executable}\" \"%1\"");
+        RegisterModuleFiles(executable);
     }
 
     [SupportedOSPlatform("windows")]
-    public static void UnregisterProtocol() => Registry.CurrentUser.DeleteSubKeyTree(ProtocolKey, throwOnMissingSubKey: false);
+    public static void UnregisterProtocol()
+    {
+        Registry.CurrentUser.DeleteSubKeyTree(ProtocolKey, throwOnMissingSubKey: false);
+        Registry.CurrentUser.DeleteSubKeyTree(ModuleFileKey, throwOnMissingSubKey: false);
+        using (var kind = Registry.CurrentUser.OpenSubKey(ModuleExtensionKey))
+            if (kind?.GetValue("") as string != ModuleFileType) return;
+        Registry.CurrentUser.DeleteSubKeyTree(ModuleExtensionKey, throwOnMissingSubKey: false);
+    }
+
+    private const string ModuleFileType = "Modal.Module";
+    private const string ModuleFileKey = @"Software\Classes\" + ModuleFileType;
+    private const string ModuleExtensionKey = @"Software\Classes\" + Modules.ModuleStore.Extension;
+
+    /// <summary>
+    /// Double-clicking a module's file opens it in this Modal, which shows what it is and what it asks for before
+    /// anything of it is kept (for this Windows user only, as the links).
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private static void RegisterModuleFiles(string executable)
+    {
+        using (var kind = Registry.CurrentUser.CreateSubKey(ModuleExtensionKey)) kind.SetValue("", ModuleFileType);
+        using var key = Registry.CurrentUser.CreateSubKey(ModuleFileKey);
+        key.SetValue("", "Modal module");
+        using (var icon = key.CreateSubKey("DefaultIcon")) icon.SetValue("", $"\"{executable}\",0");
+        using var command = key.CreateSubKey(@"shell\open\command");
+        command.SetValue("", $"\"{executable}\" \"%1\"");
+    }
 
     /// <summary>The program <c>modal://</c> links open now, or null when they open nothing.</summary>
     [SupportedOSPlatform("windows")]

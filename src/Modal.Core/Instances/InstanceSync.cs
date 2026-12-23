@@ -115,6 +115,10 @@ public static class InstanceSync
                 }
                 else if (File.Exists(theirs))
                 {
+                    // The first time (or with the record lost), the instance's own file (its server list, its key
+                    // binds) is kept beside it before the source's takes its place: it was never copied anywhere
+                    if (recorded == 0 && File.Exists(mine) && !SameFile(mine, theirs))
+                        KeepOwn(mine);
                     CopyOver(theirs, mine);
                 }
                 else if (File.Exists(mine))
@@ -407,6 +411,16 @@ public static class InstanceSync
         // would never end), written as a new file renamed into place.
         Directory.CreateDirectory(Path.GetDirectoryName(to)!);
         Util.SafeFiles.CopyBetween(Path.GetDirectoryName(from)!, from, Path.GetDirectoryName(to)!, to);
+    }
+
+    private static bool SameFile(string a, string b) =>
+        new FileInfo(a).Length == new FileInfo(b).Length && Hashing.Sha1File(a) == Hashing.Sha1File(b);
+
+    /// <summary>A copy of <paramref name="file"/> as "name.before-sync" beside it (the first one stays: it's the instance's own).</summary>
+    private static void KeepOwn(string file)
+    {
+        var copy = file + ".before-sync";
+        if (!File.Exists(copy)) File.Copy(file, copy);
     }
 
     /// <summary>When each synced file was last copied, per instance (beside its instance.json, not in the game's folder).</summary>

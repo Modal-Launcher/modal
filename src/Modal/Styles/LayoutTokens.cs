@@ -19,6 +19,13 @@ public static class LayoutTokens
 {
     private static readonly (string Key, Thickness Cards, Thickness Lines)[] Thicknesses =
     {
+        // The top of a page opened from the sidebar. In Lines its first line is 88 under the page's top on every one of
+        // them: a title row of 40, then nothing (PageHead), a row of 32 (PageHeadRow: Screenshots) or
+        // Discover's tabs, 40 high above their line (PageTabsHead). Modules' parts come under that line (PageParts).
+        ("Layout.PageHead", new Thickness(0, 0, 0, 24), new Thickness(0, 0, 0, 48)),
+        ("Layout.PageHeadRow", new Thickness(0, 8, 0, 16), new Thickness(0, 8)),
+        ("Layout.PageTabsHead", new Thickness(0, 0, 0, 16), new Thickness(0, 0, 0, 8)),
+        ("Layout.PageParts", new Thickness(0, 0, 0, 16), new Thickness(0, 16)),
         // Discover's filters: the scrolling body, a section in it (the Minecraft version, Open source), and the
         // separators between those sections.
         ("Layout.FilterBody", new Thickness(16, 16, 24, 16), new Thickness(0, 8, 0, 24)),
@@ -30,8 +37,11 @@ public static class LayoutTokens
         ("Layout.ResultsNote", new Thickness(16, 16, 16, 0), new Thickness(32, 16, 32, 4)),
         ("Layout.ResultsNoteText", new Thickness(16, 16, 16, 0), new Thickness(32, 16, 32, 4)),
         ("Layout.OfflineInfo", new Thickness(24), new Thickness(32, 32)),
-        // Screenshots: the scrolling days (in Lines the list's rows put the page's inset back themselves).
+        // Screenshots: the scrolling page, the categories' board in it (in Lines the days' rows put the page's inset
+        // back themselves, so the board does too), and the room around a category.
         ("Layout.ShotsBody", new Thickness(0, 4, 16, 32), new Thickness(0, 0, 0, 24)),
+        ("Layout.ShotsBoard", new Thickness(0), new Thickness(32, 0)),
+        ("Layout.ShotsBlock", new Thickness(0, 0, 0, 24), new Thickness(0, 24)),
     };
 
     private static readonly (string Key, double Cards, double Lines)[] Numbers =
@@ -110,7 +120,9 @@ public static class LayoutTokens
     {
         var pixelsPerDip = UiScale.Current * window.RenderScaling;
         if (pixelsPerDip <= 0) return;
-        window.Resources["Lines.LineThickness"] = Math.Max(1, Math.Round(pixelsPerDip)) / pixelsPerDip;
+        var line = Math.Max(1, Math.Round(pixelsPerDip)) / pixelsPerDip;
+        window.Resources["Lines.LineThickness"] = line;
+        window.Resources["Lines.PageTabsHeight"] = 40 + line; // a page's own tabs, and the line drawn along their bottom
         window.Resources["Lines.IndicatorThickness"] = Math.Max(2, Math.Round(2 * pixelsPerDip)) / pixelsPerDip;
     }
 }

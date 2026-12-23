@@ -1,0 +1,124 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
+             x:Class="Modal.Views.Dialogs.LoaderSwitchView"
+             x:DataType="dialogs:LoaderSwitchViewModel"
+             Classes="dialog large">
+
+  <UserControl.Resources>
+    <!-- A mod: its picture, name, and what happens to it on the other loader -->
+    <DataTemplate x:Key="ModRow" x:DataType="dialogs:LoaderModRow">
+      <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="16" Margin="0,4">
+        <ui:SquircleBorder Classes="tile" Width="32" Height="32" CornerRadius="9" ClipToBounds="True" VerticalAlignment="Center"
+                           Background="{DynamicResource ModalSubtleFillHoverBrush}">
+          <Panel>
+            <ui:LucideIcon Kind="Puzzle" Size="16" Classes="muted" IsVisible="{Binding HasNoIcon}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Image Source="{Binding IconBitmap}" Stretch="UniformToFill" />
+            <Image controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" />
+          </Panel>
+        </ui:SquircleBorder>
+        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+            <ui:SquircleBorder Grid.Column="1" Classes="badge" IsVisible="{Binding IsOff}" ToolTip.Tip="It's turned off, and stays off">
+              <TextBlock Text="Off" />
+            </ui:SquircleBorder>
+          </Grid>
+          <TextBlock Text="{Binding Detail}" Classes="muted caption" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+        </StackPanel>
+        <Button Grid.Column="2" Classes="small" Command="{Binding OpenCommand}" IsVisible="{Binding HasLink}" VerticalAlignment="Center">
+          <StackPanel Classes="label">
+            <TextBlock Text="Open page" />
+            <ui:LucideIcon Kind="ExternalLink" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel Classes="dialog-frame">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+        <TextBlock Text="{Binding Message}" Classes="dialog-text" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost icon dialog-close" Command="{Binding DismissCommand}" ToolTip.Tip="Close">
+        <ui:LucideIcon Kind="X" />
+      </Button>
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Bottom" Spacing="16">
+      <TextBlock Text="Nothing changes until you switch." Classes="muted caption wrap" />
+      <ui:DialogButtons>
+        <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+        <Button x:Name="Go" Classes="accent" Content="{Binding SwitchText}" Command="{Binding SwitchCommand}" IsEnabled="{Binding CanSwitch}" />
+      </ui:DialogButtons>
+    </StackPanel>
+
+    <ui:DialogBody>
+      <StackPanel Spacing="24">
+        <!-- Its mods, going over: what each one does is below -->
+        <StackPanel Spacing="16">
+          <scenes:ModsScene Picture="{Binding Picture}" IsLooking="{Binding ShowLoading}" IsDone="{Binding IsDone}" ArmedBy="{Binding #Go}" />
+          <TextBlock Text="{Binding LoadingText}" Classes="secondary caption" HorizontalAlignment="Center" IsVisible="{Binding ShowLoading}" />
+        </StackPanel>
+
+        <!-- It was on this loader before: the mods it had then, or today's -->
+        <StackPanel Spacing="16" IsVisible="{Binding HasKept}">
+          <ListBox Theme="{StaticResource ModalSegmented}" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" HorizontalAlignment="Left" />
+          <TextBlock Text="{Binding KeptText}" Classes="secondary wrap" FontSize="13" IsVisible="{Binding UsesKept}" />
+        </StackPanel>
+
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding ShowError}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <TextBlock Text="{Binding Error}" Classes="wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="small" Content="Try again" Command="{Binding LoadCommand}" IsVisible="{Binding CanRetry}" VerticalAlignment="Center" />
+          </Grid>
+        </ui:SquircleBorder>
+
+        <StackPanel Spacing="24" IsVisible="{Binding ShowPlan}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding Summary}" Classes="h3" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SummaryText}" Classes="secondary wrap" FontSize="13" />
+          </StackPanel>
+
+          <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasMissing}">
+            <TextBlock Text="{Binding MissingText}" Classes="wrap" />
+          </ui:SquircleBorder>
+
+          <StackPanel Spacing="8" IsVisible="{Binding HasLeftOut}">
+            <TextBlock Text="{Binding LeftOutTitle}" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding LeftOut}" ItemTemplate="{StaticResource ModRow}" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding HasAlong}">
+            <TextBlock Text="{Binding AlongTitle}" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Along}" ItemTemplate="{StaticResource ModRow}" />
+            <Button Classes="ghost small" Content="{Binding ShowAllText}" Command="{Binding ShowAllCommand}" IsVisible="{Binding HasMoreAlong}" Margin="-8,0,0,0" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding HasAdded}">
+            <TextBlock Text="{Binding AddedTitle}" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Added}" ItemTemplate="{StaticResource ModRow}" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding HasNotNeeded}">
+            <TextBlock Text="{Binding NotNeededTitle}" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding NotNeeded}" ItemTemplate="{StaticResource ModRow}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Its worlds, opened with other mods from now on -->
+        <StackPanel Spacing="24" IsVisible="{Binding CanSwitch}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" IsVisible="{Binding HasWorlds}">
+            <StackPanel Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="{Binding BackUpTitle}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding WorldsText}" Classes="secondary caption wrap" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding BackUpWorlds}" VerticalAlignment="Center" AutomationProperties.Name="{Binding BackUpTitle}" />
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
+</UserControl>

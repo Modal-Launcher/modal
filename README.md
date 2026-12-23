@@ -2,9 +2,9 @@
 
 <a href="https://modallauncher.com">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/wordmark-light.png">
-    <img src="docs/assets/wordmark-light.png" alt="Modal" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/modal-logo-for-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/modal-logo-for-light.svg">
+    <img src="docs/assets/brand/modal-logo-for-light.svg" alt="Modal" width="300">
   </picture>
 </a>
 
@@ -15,7 +15,7 @@ Java, the mod loader and the game files are set up for you when you press Play.
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 ![.NET 8](https://img.shields.io/badge/.NET-8-512BD4)
 ![Avalonia 12](https://img.shields.io/badge/Avalonia-12-8B44AC)
-![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 [modallauncher.com](https://modallauncher.com)
 
@@ -53,7 +53,7 @@ Java, the mod loader and the game files are set up for you when you press Play.
 
 ## Overview
 
-Modal is a launcher for Minecraft: Java Edition on Windows and Linux, built with [Avalonia](https://avaloniaui.net) 12
+Modal is a launcher for Minecraft: Java Edition on Windows, macOS and Linux, built with [Avalonia](https://avaloniaui.net) 12
 and .NET 8. It sets everything up for you: the right Java, the mod loader and the game files are fetched when you press
 Play. Mods, modpacks, resource packs, shaders and worlds install from Modrinth and CurseForge into instances that each
 keep their own setup.
@@ -100,9 +100,17 @@ Modal is out on 15 November 2026 at [modallauncher.com](https://modallauncher.co
 ### Skins and capes
 
 - Keep a library of skins (from a PNG file, or copied from any player's name) and wear one with a click.
+- See the skin you picked, and your cape, on a 3D character that walks.
 - Switch between the capes your account owns.
 - Paint your own in the pixel editor: pencil, eraser, fill and picker tools, undo/redo, Classic/Slim arms, and live
   front and back previews on a 3D figure.
+
+### Playing with friends
+
+- The **Share** button beside Play copies a link for an instance. It opens Modal for your friends, which lists the mods
+  and makes them an instance with the same ones in the same versions. Later changes are shown before they're made.
+- Only the list is shared, encrypted on your PC. The mods come from Modrinth and CurseForge. How it works:
+  [sync/README.md](sync/README.md).
 
 ### Servers (beta)
 
@@ -112,7 +120,7 @@ Modal is out on 15 November 2026 at [modallauncher.com](https://modallauncher.co
 
 ### Microsoft sign-in
 
-- Sign in in a small Modal sign-in window, in your own browser, or with a code on another device.
+- Sign in on Microsoft's page in your own browser, or with a code on another device.
 - Passkeys, 2FA and password managers all work.
 - Tokens stay encrypted on your PC (Windows DPAPI on Windows).
 
@@ -156,18 +164,49 @@ A first-run onboarding flow walks new players through getting set up and signing
 Prefer not to install? Unzip `Modal-portable.zip` anywhere and run `Modal.exe`. To uninstall, use *Installed apps* in
 Windows Settings.
 
+**macOS** (12 or newer)
+
+1. Download `Modal-macos-arm64.dmg` for a Mac with Apple silicon (M1 and newer), or `Modal-macos-x64.dmg` for an Intel Mac.
+   **Apple menu > About This Mac** says which one you have.
+2. Open it and drag Modal into Applications.
+3. Open Modal. It isn't notarized by Apple yet, so macOS stops it the first time. Choose **Done**, then go to
+   **System Settings > Privacy & Security**, scroll down to the message about Modal and choose **Open Anyway**. You only
+   do this once. Updates Modal installs itself don't need it.
+
+On Apple silicon, Minecraft 1.19 and newer run natively. 1.18.2 and older only exist for Intel Macs, so they need Apple's
+Rosetta. If it isn't installed, Modal says so when you press Play: open Terminal, enter `softwareupdate --install-rosetta`
+and press Play again.
+
+macOS asks before a game uses the microphone (for voice chat mods), and before Modal opens files you keep in Desktop,
+Documents or Downloads. You can change your answers in **System Settings > Privacy & Security**. The game sandbox isn't
+available on macOS.
+
 **Linux**
 
 1. Download `Modal-x86_64.AppImage`.
 2. Make it executable and run it: `chmod +x Modal-x86_64.AppImage && ./Modal-x86_64.AppImage`
 
+Settings › Linux has the graphics card, X11 or Wayland, GameMode, MangoHud, Zink, your distribution's GLFW, SDL and OpenAL,
+environment variables, and a command to start the game through. Each instance can have its own.
+
+- On a laptop with two graphics cards, games use the dedicated one unless you pick another.
+- Minecraft 1.19 and newer can run on Wayland. 1.18.2 and older need X11 (XWayland is enough), unless you use your
+  distribution's GLFW with 1.13 to 1.18.2.
+- The Flatpak has no access to Wayland by default. To allow it:
+  `flatpak override --user --socket=wayland io.github.ModalLauncher.Modal`
+- Your distribution's SDL has to be 3.4 or newer for Minecraft 26.3 and up. With an older one, Modal uses Minecraft's own.
+- Modal is built for x86-64 only.
+
 **Updates**
 
-From 1.1, Modal updates itself with [Velopack](https://velopack.io), from the releases here on GitHub. It looks for a
-new version when it starts and every 2 hours while it's open. If you've started Modal more than 5 times in the last 2
-hours, it skips the look at start, and the 2-hourly one still happens. A new version downloads in the background. A
-message says when it's ready: it installs when you close Modal, or straight away with **Restart now**. This works for
-the installed app, the portable zip and the AppImage. The .deb, .rpm, Flatpak and AUR packages are updated by your
+Modal looks for a new version on GitHub when it starts and every 2 hours while it's open. If you've started Modal more
+than 5 times in the last 2 hours, it skips the look at start, and the 2-hourly one still happens. When there's one, the
+sidebar says so and nothing else happens until you click **Update**. Modal then downloads it (with
+[Velopack](https://velopack.io)) and installs it when you close Modal, or straight away with **Restart now**. A new version
+is offered once it has been out for a day. The one exception is an update marked critical, for a serious security problem:
+it downloads by itself, and Modal can't be used until it's installed.
+
+This works for the installed app, the portable zip, the Mac app and the AppImage. The .deb, .rpm, Flatpak and AUR packages are updated by your
 package manager instead. Copies from before 1.1 can't update themselves: run `ModalSetup.exe` 1.1 or newer once, or
 download the new portable zip or AppImage.
 
@@ -223,9 +262,7 @@ src/Modal.Core         Launcher engine (no UI): downloads, version resolution, J
 src/Modal.UI           Shared theme (colours, control themes), LucideIcon and ModalLogo controls, fonts
 src/Modal.Installer    ModalSetup.exe
 tests/Modal.Smoke      End-to-end checks against the real services
-tools/Modal.Snapshots  Renders every page and dialog headlessly to PNGs for visual review
 tools/Modal.IconGen    Renders the logo into src/Modal/Assets/modal.ico
-tools/Modal.SiteExport Exports what the website shows to JSON and pictures, from local files only
 tools/lucide           Generates icon geometry from lucide-static
 build/                 build.ps1 (installer + portable zip + AppImage), build-appimage.ps1, Linux packaging
 ```
@@ -245,21 +282,10 @@ dotnet run --project tests/Modal.Smoke -- worldzip x                    # world 
 dotnet run --project tests/Modal.Smoke -- serversdat x                  # write and read back servers.dat
 dotnet run --project tests/Modal.Smoke -- security x                    # path, version, backup and download checks
 dotnet run --project tests/Modal.Smoke -- switch x                      # switching versions with files held open
+dotnet run --project tests/Modal.Smoke -- mac x                         # starting games on a Mac, on made-up ones
 ```
 
 See the header of `tests/Modal.Smoke/Program.cs` for the full list.
-
-## Snapshot tool
-
-`tools/Modal.Snapshots` renders every page and dialog headlessly to PNGs, using a sandboxed data folder and a fake
-network:
-
-```bash
-dotnet run --project tools/Modal.Snapshots -- <output folder>
-```
-
-The output folder defaults to `snapshots`. Useful flags include `--empty` (no seeded instances), `--accounts` and
-`--offline`. See `tools/Modal.Snapshots/Program.cs` for every option.
 
 ## Translation file format
 
@@ -317,7 +343,8 @@ the file and add an exclusion for the install folder.
 See [Where data is stored](#where-data-is-stored). Set `MODAL_HOME` to move everything.
 
 **Are my Microsoft tokens safe?**
-They are stored encrypted on your PC and used only to sign in to Minecraft.
+On Windows they are stored encrypted. On macOS and Linux they are in a file only your user account can read. They are used
+only to sign in to Minecraft.
 
 **Can I use Modal without installing it?**
 Yes: unzip `Modal-portable.zip` and run `Modal.exe`, or use the AppImage on Linux. Both update themselves.

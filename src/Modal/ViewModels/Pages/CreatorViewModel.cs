@@ -185,11 +185,17 @@ public sealed partial class CreatorViewModel : PageViewModel
 
     public override void OnNavigatedTo() => _services.Loading.Pulse();
 
-    /// <summary>Projects Modal knows open in Modal; plugins and the like open on Modrinth.</summary>
+    /// <summary>
+    /// Projects Modal knows open in Modal; anything else, on Modrinth. One made for mod loaders and for servers opens as
+    /// what the player was looking for: a plugin when they came from Discover's Plugins tab.
+    /// </summary>
     internal void Open(CreatorProjectViewModel project)
     {
-        if (project.Project.ProjectType is "mod" or "resourcepack" or "shader" or "datapack" or "modpack") _discover.OpenProject(project.Hit);
-        else Platform.OpenUrl(project.Hit.WebUrl);
+        if (project.Project.ProjectType is not ("mod" or "resourcepack" or "shader" or "datapack" or "modpack" or "plugin"))
+            Platform.OpenUrl(project.Hit.WebUrl);
+        else if (_discover.IsPlugins && project.Project is { ProjectType: "mod", RunsAsPlugin: true })
+            _discover.OpenProject(project.Hit with { Type = ContentType.Plugin });
+        else _discover.OpenProject(project.Hit);
     }
 
     [RelayCommand]

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Auth;
 using Modal.Services;
 using Modal.ViewModels.Dialogs;
@@ -74,7 +75,8 @@ public sealed partial class AccountSwitcherViewModel : ObservableObject
     internal async Task RemoveAsync(AccountItemViewModel item)
     {
         var confirmed = await ConfirmViewModel.ShowAsync(_services, $"Sign out {item.Username}?",
-            "Modal will forget this account. You can sign in again any time.", "Sign out", danger: true);
+            "Modal will forget this account. You can sign in again any time.", "Sign out", danger: true,
+            picture: new(ConfirmAct.Leave, BlockArt.Head(item.SkinUrl, item.Username)));
         if (confirmed) _services.Accounts.Remove(item.Account);
     }
 }

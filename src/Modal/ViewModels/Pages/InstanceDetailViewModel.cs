@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Mods;
 using Modal.Core.Settings;
 using Modal.Services;
@@ -22,6 +23,9 @@ public abstract partial class ContentRowViewModel : ObservableObject
     }
 
     protected InstanceDetailViewModel Owner { get; }
+
+    /// <summary>The instance it's in.</summary>
+    internal InstanceViewModel Instance => Owner.Instance;
 
     public abstract string Name { get; }
 
@@ -109,6 +113,12 @@ public sealed partial class InstalledModViewModel : ContentRowViewModel
     partial void OnIsEnabledChanged(bool value) => Owner.SetModEnabled(this, value);
 
     internal void Replace(InstalledMod mod) => Mod = mod;
+
+    /// <summary>How it compares with the friend's list the instance keeps to, or that friends don't get it. Most have none.</summary>
+    [ObservableProperty] private Controls.ModListLabel? _listLabel;
+
+    [RelayCommand]
+    private Task OpenListAsync() => Owner.OpenListAsync();
 
     /// <summary>Puts the switch back without touching the file (used when renaming failed).</summary>
     internal void RevertEnabled(bool value)
@@ -226,15 +236,8 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         Instance = instance;
         _selectedTab = Tabs[(int)tab];
 
-        ContentKinds = new[]
-        {
-            new ContentKind("All", null, LucideIconKind.LayoutGrid),
-            new ContentKind("Mods", ContentType.Mod, LucideIconKind.Puzzle),
-            new ContentKind("Resource packs", ContentType.ResourcePack, LucideIconKind.Image),
-            new ContentKind("Shaders", ContentType.Shader, LucideIconKind.Sun),
-            new ContentKind("Data packs", ContentType.DataPack, LucideIconKind.PackageOpen),
-            new ContentKind("Worlds", ContentType.World, LucideIconKind.Earth),
-        }.Where(k => instance.SupportsMods || k.Type is not (ContentType.Mod or ContentType.Shader)).ToList();
+        _shownLoader = instance.Loader;
+        ContentKinds = KindsFor(instance);
         _selectedKind = ContentKinds[0];
         _addFrom = services.Settings.Current.AddContentFrom is "CurseForge" or "File" ? services.Settings.Current.AddContentFrom : "Modrinth";
         LoadSettings();
@@ -261,23 +264,102 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         await VersionChangedAsync();
     }
 
-    public IReadOnlyList<string> Tabs { get; } = new[] { "Content", "Logs", "Files", "Settings" };
+    /// <summary>Modal's four tabs, then the tabs modules add ("instance.tab"), in the order they're listed.</summary>
+    public ObservableCollection<string> Tabs { get; } = new() { "Content", "Logs", "Files", "Settings" };
+
+    private const int OwnTabs = 4;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsContentTab), nameof(IsLogsTab), nameof(IsFilesTab), nameof(IsSettingsTab))]
+    [NotifyPropertyChangedFor(nameof(IsContentTab), nameof(IsLogsTab), nameof(IsFilesTab), nameof(IsSettingsTab), nameof(SelectedModule), nameof(IsModuleTab),
+        nameof(ModuleNode), nameof(ModuleNote), nameof(ShowsModuleGate), nameof(ShowsModuleContent), nameof(ModuleGateText))]
     private string _selectedTab;
+
+    // ------------------------------------------------------------ modules' tabs
+
+    private readonly List<ModuleViewModel> _moduleTabs = new();
+
+    /// <summary>The module whose tab is open, if it's one of theirs.</summary>
+    public ModuleViewModel? SelectedModule => Tabs.IndexOf(SelectedTab) is var at && at >= OwnTabs && at - OwnTabs < _moduleTabs.Count ? _moduleTabs[at - OwnTabs] : null;
+
+    public bool IsModuleTab => SelectedModule is not null;
+
+    /// <summary>What it last drew for this instance.</summary>
+    public Core.Modules.ModuleNode? ModuleNode => SelectedModule?.InstanceNode(Instance.Id);
+
+    public string ModuleSurface => "instance:" + Instance.Id;
+
+    public string ModuleNote => SelectedModule?.IsBuiltIn == true ? "This tab comes from a module made by Modal."
+        : SelectedModule?.IsVerified == true ? $"This tab comes from {SelectedModule.Name}, a module Modal checked and verified."
+        : $"Everything in this tab comes from {SelectedModule?.Name}, not from Modal.";
+
+    /// <summary>It goes online, and this tab is the first place to say so.</summary>
+    public bool ShowsModuleGate => SelectedModule?.NeedsNetworkAgreement == true;
+
+    public bool ShowsModuleContent => IsModuleTab && !ShowsModuleGate;
+
+    public string ModuleGateText => SelectedModule is { } m ? NetworkGate.Text(m.Manifest.InstanceTab?.Title ?? m.Name, m) : "";
+
+    [RelayCommand]
+    private void AgreeModuleNetwork()
+    {
+        SelectedModule?.AgreeToNetwork();
+        OnPropertyChanged(nameof(ShowsModuleGate));
+        OnPropertyChanged(nameof(ShowsModuleContent));
+        SelectedModule?.RenderInstance(Instance);
+    }
+
+    /// <summary>Modules' tabs: there while the module runs and was allowed one. If the one open goes away, back to Content.</summary>
+    private void SyncModuleTabs()
+    {
+        var wanted = _services.Modules.Items.Where(m => m.HasInstanceTab && m.Sees(Instance.Id)).ToList();
+        for (var i = _moduleTabs.Count - 1; i >= 0; i--)
+        {
+            if (wanted.Contains(_moduleTabs[i])) continue;
+            if (Tabs.IndexOf(SelectedTab) == OwnTabs + i) SelectedTab = Tabs[0];
+            _moduleTabs[i].InstanceTabDrawn -= OnModuleTabDrawn;
+            _moduleTabs.RemoveAt(i);
+            Tabs.RemoveAt(OwnTabs + i);
+        }
+        foreach (var module in wanted.Where(m => !_moduleTabs.Contains(m)))
+        {
+            var title = module.Manifest.InstanceTab!.Title;
+            if (Tabs.Contains(title)) title = $"{title} ({module.Name})";
+            _moduleTabs.Add(module);
+            Tabs.Add(title);
+            module.InstanceTabDrawn += OnModuleTabDrawn;
+        }
+    }
+
+    private void OnModuleTabDrawn(string instance)
+    {
+        if (instance == Instance.Id) OnPropertyChanged(nameof(ModuleNode));
+    }
+
+    private void ReleaseModuleTabs()
+    {
+        _services.Modules.SurfacesUpdated -= SyncModuleTabs;
+        foreach (var module in _moduleTabs) module.InstanceTabDrawn -= OnModuleTabDrawn;
+    }
 
     public bool IsContentTab => SelectedTab == Tabs[0];
     public bool IsLogsTab => SelectedTab == Tabs[1];
     public bool IsFilesTab => SelectedTab == Tabs[2];
     public bool IsSettingsTab => SelectedTab == Tabs[3];
 
+    /// <summary>A module's own tab, opened from its page or a note of its.</summary>
+    public void SelectModule(ModuleViewModel module)
+    {
+        if (_moduleTabs.IndexOf(module) is var at and >= 0) SelectedTab = Tabs[OwnTabs + at];
+    }
+
     public void SelectTab(InstanceTab tab) => SelectedTab = Tabs[(int)tab];
 
     partial void OnSelectedTabChanged(string value)
     {
         TabSwitched();
+        SelectedModule?.RenderInstance(Instance);
         if (IsFilesTab && Files.IsBrowsing) Files.Refresh();
+        if (IsSettingsTab) LoadLoaderVersionsIfNeeded();
     }
 
     /// <summary>The instance's game folder (config, mods, saves…), browsed and edited in the app.</summary>
@@ -306,14 +388,43 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     {
         Instance.Refresh();
         _ = Instance.LoadBannerAsync();
+        FollowLoader();
+        if (IsSettingsTab) LoadLoaderVersionsIfNeeded(); // opened on this tab: it was never switched to
         Instance.ContentChanged -= OnContentChanged;
         Instance.ContentChanged += OnContentChanged;
+        _services.SharedMods.Changed -= OnSharedModsChanged;
+        _services.SharedMods.Changed += OnSharedModsChanged;
         _ = LoadContentAsync();
         WatchLog();
         OnPropertyChanged(nameof(LogSummary));
+        ReleaseModuleTabs();
+        _services.Modules.SurfacesUpdated += SyncModuleTabs;
+        foreach (var module in _moduleTabs) module.InstanceTabDrawn += OnModuleTabDrawn;
+        SyncModuleTabs();
+        SelectedModule?.RenderInstance(Instance);
     }
 
-    public override void OnNavigatedFrom() => Instance.ContentChanged -= OnContentChanged;
+    public override void OnNavigatedFrom()
+    {
+        Instance.ContentChanged -= OnContentChanged;
+        _services.SharedMods.Changed -= OnSharedModsChanged;
+        ReleaseModuleTabs();
+    }
+
+    // Playing with the same mods as a friend: labels after the mods there's something to say about
+
+    private void OnSharedModsChanged(InstanceViewModel instance)
+    {
+        if (instance == Instance) LabelMods();
+    }
+
+    private void LabelMods()
+    {
+        foreach (var row in _all.OfType<InstalledModViewModel>()) row.ListLabel = _services.SharedMods.LabelFor(Instance, row.FileName, row.IsEnabled);
+    }
+
+    internal Task OpenListAsync() => _services.SharedMods.FollowingOf(Instance) is not null
+        ? FriendModsViewModel.ShowAsync(_services, Instance) : ShareModsViewModel.ShowAsync(_services, Instance);
 
     /// <summary>
     /// Content changed while this page is open (files dropped in, a crash fix): the list is read again behind its
@@ -322,6 +433,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     /// </summary>
     private void OnContentChanged()
     {
+        FollowLoader();
         Search = "";
         if (SelectedKind.Type is not (null or ContentType.Mod)) SelectedKind = ContentKinds[0]; // reloads by itself
         else _ = LoadContentAsync();
@@ -342,7 +454,21 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
 
     // ------------------------------------------------------------ content kinds
 
-    public IReadOnlyList<ContentKind> ContentKinds { get; }
+    public IReadOnlyList<ContentKind> ContentKinds { get; private set; }
+
+    /// <summary>What an instance can hold: vanilla runs neither mods nor shaders.</summary>
+    private static List<ContentKind> KindsFor(InstanceViewModel instance) => new[]
+    {
+        new ContentKind("All", null, LucideIconKind.LayoutGrid),
+        new ContentKind("Mods", ContentType.Mod, LucideIconKind.Puzzle),
+        new ContentKind("Resource packs", ContentType.ResourcePack, LucideIconKind.Image),
+        new ContentKind("Shaders", ContentType.Shader, LucideIconKind.Sun),
+        new ContentKind("Data packs", ContentType.DataPack, LucideIconKind.PackageOpen),
+        new ContentKind("Worlds", ContentType.World, LucideIconKind.Earth),
+    }.Where(k => instance.SupportsMods || k.Type is not (ContentType.Mod or ContentType.Shader)).ToList();
+
+    /// <summary>The kinds are being changed: the list losing its selected one meanwhile isn't a choice.</summary>
+    private bool _swappingKinds;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAllKind), nameof(IsModsKind), nameof(AddText), nameof(EmptyTitle), nameof(EmptyText),
@@ -370,6 +496,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
 
     partial void OnSelectedKindChanged(ContentKind value)
     {
+        if (_swappingKinds) return;
         TabSwitched();
         Search = "";
         _ = LoadContentAsync();
@@ -508,6 +635,8 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
                     .ToList(); // stable: the rest keep their order
             _all = rows;
             foreach (var row in _all) row.ShowKind = kind.Type is null;
+            LabelMods();
+            _services.SharedMods.LookSoon(Instance);
             ApplyFilter();
             _ = IdentifyAsync(rows.OfType<ContentItemViewModel>().ToList(), id);
             _ = CheckUpdatesAsync(rows, id);
@@ -723,7 +852,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
             isWorld
                 ? "The world moves to the Recycle Bin, so you can still restore it from there."
                 : $"The {ContentTypes.Noun(item.Content.Type)} moves to the Recycle Bin.",
-            "Remove", danger: true);
+            "Remove", danger: true, picture: new(ConfirmAct.Recycle, BlockArt.For(item)));
         if (!confirmed) return;
         try
         {
@@ -751,7 +880,8 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
                 DisplayName = vm.Mod.DisplayName, Version = vm.Mod.Version, Description = vm.Mod.Description,
                 Authors = vm.Mod.Authors, IconBytes = vm.Mod.IconBytes, IconUrl = vm.Mod.IconUrl, Record = vm.Mod.Record,
             });
-            }
+            _services.SharedMods.LookSoon(Instance);
+        }
         catch (Exception ex)
         {
             vm.RevertEnabled(!enabled);
@@ -762,7 +892,8 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     internal async Task DeleteModAsync(InstalledModViewModel vm)
     {
         var confirmed = await ConfirmViewModel.ShowAsync(_services, $"Remove {vm.Name}?",
-            "The mod file will be deleted from this instance.", "Remove", danger: true);
+            "The mod file will be deleted from this instance.", "Remove", danger: true,
+            picture: new(ConfirmAct.Break, BlockArt.For(vm)));
         if (!confirmed) return;
         try
         {
@@ -770,6 +901,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
             _all.Remove(vm);
             ApplyFilter();
             _services.Toasts.Success($"Removed {vm.Name}");
+            _services.SharedMods.LookSoon(Instance);
         }
         catch (Exception ex)
         {
@@ -935,7 +1067,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
 
     // ---- the icon and the banner: each is changed by clicking it, or by dropping a picture on it
 
-    private static readonly string[] PictureTypes = { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp" };
+    public static readonly string[] PictureTypes = { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp" };
 
     public static bool IsPicture(string path) => PictureTypes.Contains(Path.GetExtension(path).ToLowerInvariant());
 
@@ -1032,9 +1164,34 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     partial void OnWindowWidthChanged(decimal? value) => ScheduleSave();
     partial void OnWindowHeightChanged(decimal? value) => ScheduleSave();
 
+    /// <summary>On Linux: whether this instance has its own Linux settings in place of Settings › Linux.</summary>
+    public bool ShowLinuxSettings => LinuxOptionsViewModel.IsShown;
+
+    [ObservableProperty] private bool _useCustomLinux;
+    [ObservableProperty] private LinuxOptionsViewModel? _linuxOptions;
+    private Modal.Core.Linux.LinuxOptions? _ownLinux;
+
+    partial void OnUseCustomLinuxChanged(bool value)
+    {
+        if (value)
+        {
+            // The first time they start as Modal's; switched off and on again, they're as they were.
+            _ownLinux ??= Instance.Model.Config.Linux ?? _services.Settings.Current.Linux.Copy();
+            LinuxOptions ??= new LinuxOptionsViewModel(_ownLinux, ScheduleSave);
+        }
+        ScheduleSave();
+    }
+
     private void LoadSettings()
     {
         _loadingSettings = true;
+        if (ShowLinuxSettings)
+        {
+            _ownLinux = Instance.Model.Config.Linux;
+            LinuxOptions = null;
+            UseCustomLinux = false;
+            UseCustomLinux = _ownLinux is not null;
+        }
         var c = Instance.Model.Config;
         EditName = c.Name;
         UseCustomMemory = c.MemoryMb is not null;
@@ -1093,6 +1250,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         c.WindowWidth = UseCustomResolution && WindowWidth is { } w ? (int)w : null;
         c.WindowHeight = UseCustomResolution && WindowHeight is { } h ? (int)h : null;
         if (_sandboxChosen) c.Sandbox = SandboxInstance;
+        if (ShowLinuxSettings) c.Linux = UseCustomLinux ? _ownLinux : null;
         try
         {
             _services.Instances.Save(Instance.Model);
@@ -1171,7 +1329,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         }
         var confirmed = await ConfirmViewModel.ShowAsync(_services, $"Delete {Instance.Name}?",
             "This permanently deletes the instance, including its worlds, mods and settings. This can't be undone.",
-            "Delete instance", danger: true);
+            "Delete instance", danger: true, picture: new(ConfirmAct.Break, BlockArt.For(Instance)));
         if (!confirmed) return;
         if (Instance.IsGameBusy)
         {

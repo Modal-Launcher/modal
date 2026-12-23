@@ -22,7 +22,7 @@ public sealed partial class NavItem : ObservableObject
         Key = key;
         _ownTitle = title;
         _title = title;
-        Icon = icon;
+        _icon = icon;
         Page = page;
     }
 
@@ -34,7 +34,22 @@ public sealed partial class NavItem : ObservableObject
 
     public void Relabel(string? label) => Title = label ?? _ownTitle;
 
-    public LucideIconKind Icon { get; }
+    /// <summary>How many things a module says wait on its page (0: no number shown).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBadge), nameof(BadgeText))]
+    private int _badge;
+
+    public bool HasBadge => Badge > 0;
+    public string BadgeText => Badge > 99 ? "99+" : Badge.ToString();
+
+    [ObservableProperty] private LucideIconKind _icon;
+
+    /// <summary>A module's own icon, with its own animations, in place of <see cref="Icon"/>.</summary>
+    [ObservableProperty] private Modal.UI.Controls.IconDrawing? _drawing;
+
+    /// <summary>Counts up when its module has the icon play its click animation.</summary>
+    [ObservableProperty] private int _plays;
+
     public PageViewModel Page { get; }
 }
 
@@ -79,6 +94,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     public MainWindowViewModel(AppServices services)
     {
         _services = services;
+        Update.ShowNotes = version =>
+        {
+            if (ReleaseNotes.For(version) is { } notes) _ = services.Dialogs.ShowAsync(new Dialogs.WhatsNewViewModel(notes));
+        };
         services.Navigator = this;
         _sidebarWidth = SidebarWidthFor(services.Settings.Current.SidebarWidth);
 
@@ -108,6 +127,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
         _selectedNav = NavItems.First(n => n.Page == Home);
 
         services.Dialogs.CurrentChanged += OnCurrentDialogChanged;
+        // While online: an ownership proof for offline accounts, ready for when the internet is gone (AccountStore).
+        _ = Task.Run(async () => { try { await services.Accounts.RefreshOwnershipAsync(CancellationToken.None); } catch { /* next start */ } });
         services.Sessions.SandboxedGamesChanged += () => OnPropertyChanged(nameof(IsLockedForSandbox));
         services.Accounts.Changed += () => Dispatcher.UIThread.Post(RefreshAccount);
         services.Settings.Changed += _ => UpdateMotion();
@@ -118,6 +139,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
         UpdateMotion();
         services.Modules.SurfacesUpdated += SyncModulePages;
         services.Modules.SidebarLabelsChanged += RelabelNav;
+        services.Modules.SidebarIconPlayed += key =>
+        {
+            if (NavItems.FirstOrDefault(n => n.Key == key) is { } item) item.Plays++;
+        };
         SyncModulePages();
         Home.OnNavigatedTo(); // the first page is shown without a navigation
 
@@ -219,11 +244,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             if (_modulePages.ContainsKey(id)) continue;
             var page = new ModulePageViewModel(_services, module);
             _modulePages[id] = page;
-            var item = new NavItem("module:" + id, page.Title, page.Icon, page);
+            var (icon, drawing) = page.Look();
+            var item = new NavItem("module:" + id, page.Title, icon, page) { Drawing = drawing };
             var at = order.IndexOf(item.Key);
             var index = at < 0 ? NavItems.Count : NavItems.Count(n => order.IndexOf(n.Key) is var o && o >= 0 && o < at);
             NavItems.Insert(Math.Min(index, NavItems.Count), item);
             if (_services.Modules.SidebarLabels.TryGetValue(item.Key, out var label)) item.Relabel(label.Label);
+            item.Badge = _services.Modules.SidebarBadges.GetValueOrDefault(item.Key);
         }
     }
 
@@ -231,7 +258,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     private void RelabelNav()
     {
         foreach (var item in NavItems)
+        {
             item.Relabel(_services.Modules.SidebarLabels.TryGetValue(item.Key, out var label) ? label.Label : null);
+            item.Badge = _services.Modules.SidebarBadges.GetValueOrDefault(item.Key);
+            if (item.Page is ModulePageViewModel page) (item.Icon, item.Drawing) = page.Look();
+        }
     }
 
     /// <summary>What modules have the sidebar say.</summary>
@@ -256,7 +287,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
 
     /// <summary>
     /// "Check for updates" in the sidebar (blue while there's one). A downloaded one: restart to put it in. Otherwise
-    /// it looks now, and says when Modal is up to date. A copy its package manager updates opens the release page.
+    /// it looks now, and says when Modal is up to date; one that's out is offered on the card, never just installed. A copy its package manager updates opens the release page.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanCheckForUpdates))]
     private async Task CheckForUpdatesAsync()
@@ -272,6 +303,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             return;
         }
         if (Update.IsDownloading || Update.IsInstalling) return; // the card shows how it's going
+        Update.ShowAgain();
 
         IsCheckingForUpdates = true;
         try
@@ -284,7 +316,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
                         _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
                         break;
                     case UpdateCheck.Waiting:
-                        _services.Toasts.Info($"Modal {updater.Waiting} is out", "For safety, updates install once they've been out for a day.");
+                        _services.Toasts.Info($"Modal {updater.Waiting} is out", "For safety, Modal offers an update once it's been out for a day.");
                         break;
                     case UpdateCheck.Failed:
                         _services.Toasts.Error("Couldn't check for updates", "Check your internet connection and try again.");
@@ -402,6 +434,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     public void OpenLink(string text)
     {
         if (_services.IsDemo) return;
+        if (ModalLink.ModuleFile(text) is { } module)
+        {
+            _ = OpenModuleFileAsync(module);
+            return;
+        }
+        if (ModalLink.IsForMods(text))
+        {
+            UsageLog.Note("link", "a friend's mods");
+            _ = OpenFriendModsAsync(text);
+            return;
+        }
         if (ModalLink.Parse(text) is not { } link)
         {
             UsageLog.Note("link", "couldn't read " + text);
@@ -409,6 +452,33 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             return;
         }
         _ = Dialogs.LinkInstallViewModel.RunAsync(_services, link);
+    }
+
+    /// <summary>A friend's link: their list, and which instance it's for. Never over the welcome tour or another question.</summary>
+    private async Task OpenFriendModsAsync(string link)
+    {
+        while (HasOnboarding || _services.Dialogs.Current is not (null or SettingsViewModel)) await Task.Delay(300);
+        await Dialogs.FriendListViewModel.RunAsync(_services, link);
+    }
+
+    /// <summary>A module's file, double-clicked: what it is and what it asks for, before anything of it is kept.</summary>
+    private async Task OpenModuleFileAsync(string path)
+    {
+        try
+        {
+            var source = await _services.Modules.ReadAsync(path);
+            // Never over the welcome tour or another question: those are answered first
+            while (HasOnboarding || _services.Dialogs.Current is not (null or SettingsViewModel)) await Task.Delay(300);
+            await _services.Modules.InstallAsync(source);
+        }
+        catch (Core.Modules.ModuleException ex)
+        {
+            _services.Toasts.Error("Couldn't add that module", ex.Message);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _services.Toasts.Error("Couldn't add that module", "Modal couldn't read the file: " + ex.Message);
+        }
     }
 
     public void OpenHome() => Show(Home);
@@ -446,6 +516,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             return;
         }
         Show(new InstanceDetailViewModel(_services, instance, tab));
+    }
+
+    public void OpenDiscoverPlugins(ServerViewModel server)
+    {
+        Discover.ShowPlugins(server);
+        Show(Discover);
     }
 
     public void OpenDiscover(InstanceViewModel? target = null, Core.Mods.ContentType? type = null, string? source = null)
@@ -498,6 +574,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     {
         IsSettingsActive = dialog is SettingsViewModel;
         TellPresenceScreen();
+        _dialogEnd?.Dispose();
+        _dialogEnd = null;
         if (dialog is not null)
         {
             if (!ReferenceEquals(Dialog, dialog) || !IsDialogOpen)
@@ -511,9 +589,21 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             return;
         }
 
-        // Keep the content while the close animation plays.
         if (IsDialogOpen) UsageLog.Note("dialog", $"closed {ScreenName(Dialog)} after {_dialogShown.Elapsed.TotalSeconds:0.0} s");
+        // Answered, and its picture shows it happening: it stays up that long. A click or Escape ends it sooner.
+        if (IsDialogOpen && Dialog is { IsDone: true, Stays: var stays } && stays > TimeSpan.Zero) _dialogEnd = DispatcherTimer.RunOnce(CloseDialogLayer, stays);
+        else CloseDialogLayer();
+    }
+
+    /// <summary>The pop-up was answered and is only still up for its picture's end.</summary>
+    private IDisposable? _dialogEnd;
+
+    private void CloseDialogLayer()
+    {
+        _dialogEnd?.Dispose();
+        _dialogEnd = null;
         IsDialogOpen = false;
+        // Keep the content while the close animation plays.
         var closing = Dialog;
         DispatcherTimer.RunOnce(() =>
         {
@@ -527,6 +617,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     {
         UsageLog.Note("dismiss", Lightbox.IsOpen ? "image viewer (Escape)" : "dialog (Escape)");
         if (Lightbox.IsOpen) Lightbox.Dismiss();
+        else if (_dialogEnd is not null) CloseDialogLayer();
         else Dialog?.Dismiss();
     }
 
@@ -550,7 +641,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             return;
         }
         UsageLog.Note("dismiss", "dialog (clicked outside)");
-        Dialog?.Dismiss();
+        if (_dialogEnd is not null) CloseDialogLayer();
+        else Dialog?.Dismiss();
     }
 
     // ------------------------------------------------------------ activity (sidebar progress card)

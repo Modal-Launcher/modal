@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Dialogs.CategoryNameView"
+             x:DataType="dialogs:CategoryNameViewModel"
+             Classes="dialog small">
+
+  <StackPanel Classes="dialog-frame">
+    <StackPanel Classes="dialog-head">
+      <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+      <TextBlock Text="{Binding Description}" Classes="dialog-text" />
+    </StackPanel>
+
+    <TextBox x:Name="NameBox" PlaceholderText="Category name" Text="{Binding Name}" MaxLength="60">
+      <TextBox.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding ConfirmCommand}" />
+      </TextBox.KeyBindings>
+    </TextBox>
+
+    <ui:DialogButtons>
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+      <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" />
+    </ui:DialogButtons>
+  </StackPanel>
+</UserControl>

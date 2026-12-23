@@ -78,6 +78,38 @@
   <Style Selector="ui|LucideIcon.accent">
     <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
   </Style>
+  <!--
+    An icon in a button takes its size from the button's (DESIGN-GUIDELINES.md, Buttons): alone, about half the
+    button's height; beside a label, a little smaller than alone. Icons in buttons don't set a Size of their own.
+  -->
+  <Style Selector="Button > ui|LucideIcon">
+    <Setter Property="Size" Value="18" />
+  </Style>
+  <Style Selector="Button.small > ui|LucideIcon">
+    <Setter Property="Size" Value="16" />
+  </Style>
+  <Style Selector="Button.large > ui|LucideIcon">
+    <Setter Property="Size" Value="20" />
+  </Style>
+  <Style Selector="Button.tiny > ui|LucideIcon">
+    <Setter Property="Size" Value="14" />
+  </Style>
+  <Style Selector="Button StackPanel.label > ui|LucideIcon">
+    <Setter Property="Size" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.large StackPanel.label > ui|LucideIcon">
+    <Setter Property="Size" Value="18" />
+  </Style>
+  <!-- An icon and its label: 8 apart, centred on each other -->
+  <Style Selector="Button StackPanel.label">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="8" />
+  </Style>
+  <Style Selector="Button StackPanel.label > TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
   <!-- Spinner: the "spin" class makes LucideIcon turn itself (drawn, so hidden spinners cost nothing) -->
 
   <!-- ===================================================================== Surfaces -->
@@ -147,6 +179,72 @@
     <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
   </Style>
 
+  <!-- ===================================================================== Pop-ups -->
+  <!--
+    The rules are in DESIGN-GUIDELINES.md (Pop-ups). In short: the view has "dialog" and a size, its layout is a
+    "dialog-frame", and the title, the buttons and the X each have their class. Nothing of that is set by hand.
+  -->
+  <Style Selector=":is(UserControl).dialog"><Setter Property="Width" Value="520" /></Style>
+  <Style Selector=":is(UserControl).dialog.small"><Setter Property="Width" Value="440" /></Style>
+  <Style Selector=":is(UserControl).dialog.large"><Setter Property="Width" Value="640" /></Style>
+  <Style Selector=":is(UserControl).dialog.wide"><Setter Property="Width" Value="900" /></Style>
+
+  <Style Selector=":is(Panel).dialog-frame"><Setter Property="Margin" Value="32,24" /></Style>
+  <Style Selector="StackPanel.dialog-frame"><Setter Property="Spacing" Value="24" /></Style>
+  <!-- What scrolls runs to the pop-up's own top or bottom edge -->
+  <Style Selector=":is(Panel).dialog-frame.open-top"><Setter Property="Margin" Value="32,0,32,24" /></Style>
+  <Style Selector=":is(Panel).dialog-frame.open-bottom"><Setter Property="Margin" Value="32,24,32,0" /></Style>
+  <!-- Led by a picture: as much room above it as beside it, and the view spaces what's under it -->
+  <Style Selector="StackPanel.dialog-frame.picture">
+    <Setter Property="Margin" Value="32,32,32,24" />
+    <Setter Property="Spacing" Value="0" />
+  </Style>
+
+  <Style Selector="StackPanel.dialog-head"><Setter Property="Spacing" Value="8" /></Style>
+  <Style Selector="TextBlock.dialog-title">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.2" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="MaxLines" Value="3" />
+  </Style>
+  <Style Selector="TextBlock.dialog-title.big">
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.5" />
+  </Style>
+  <Style Selector="TextBlock.dialog-text">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource ModalTextSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextTrimming" Value="None" />
+  </Style>
+
+  <!-- The X: its cross on the title's line, and on the pop-up's right margin like what's below it -->
+  <Style Selector="Button.dialog-close">
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,-8,-8,0" />
+  </Style>
+  <!-- The same place, for one that lies over the frame instead of in the title's row -->
+  <Style Selector="Button.dialog-close.over">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="Margin" Value="0,16,24,0" />
+    <Setter Property="ZIndex" Value="1" />
+  </Style>
+
+  <!-- The buttons fill their half of the row. So do a module's two answers when it asks for permission -->
+  <Style Selector="ui|DialogButtons Button, Grid.dialog-answers > Button">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- What's between the title and the buttons -->
+  <Style Selector=":is(UserControl).dialog ui|DialogBody"><Setter Property="MaxHeight" Value="600" /></Style>
+  <Style Selector=":is(UserControl).dialog.wide ui|DialogBody"><Setter Property="MaxHeight" Value="Infinity" /></Style>
+  <Style Selector=":is(UserControl).dialog ui|SquircleBorder.notice TextBlock"><Setter Property="FontSize" Value="13" /></Style>
+  <Style Selector=":is(UserControl).dialog ui|SquircleBorder.notice > Grid > ui|LucideIcon"><Setter Property="Size" Value="16" /></Style>
+  <Style Selector=":is(UserControl).dialog ui|SquircleBorder.notice Button ui|LucideIcon"><Setter Property="Size" Value="14" /></Style>
+
   <!-- Inline notice (info / warning / error) -->
   <Style Selector="ui|SquircleBorder.notice">
     <Setter Property="CornerRadius" Value="12" />
@@ -177,6 +275,7 @@
   <Style Selector="NumericUpDown">
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="MinHeight" Value="38" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="ProgressBar">
     <Setter Property="MinHeight" Value="6" />
@@ -189,6 +288,11 @@
     <Setter Property="MinHeight" Value="3" />
     <Setter Property="Height" Value="3" />
   </Style>
+  <!-- The dropdowns' chevron dims with the control, as Fluent's own glyph did -->
+  <Style Selector="ComboBox:disabled /template/ ui|LucideIcon#DropDownGlyph, DropDownButton:disabled /template/ ui|LucideIcon#DropDownGlyph">
+    <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownGlyphForegroundDisabled}" />
+  </Style>
+
   <Style Selector="ToolTip">
     <Setter Property="CornerRadius" Value="7" />
     <Setter Property="Padding" Value="8,4" />
@@ -551,17 +655,15 @@
                     IsVisible="False"
                     HorizontalAlignment="Right" />
 
-            <PathIcon x:Name="DropDownGlyph"
-                      Grid.Column="1"
-                      UseLayoutRounding="False"
-                      IsHitTestVisible="False"
-                      Height="12"
-                      Width="12"
-                      Margin="0,0,8,0"
-                      HorizontalAlignment="Right"
-                      VerticalAlignment="Center"
-                      Foreground="{DynamicResource ComboBoxDropDownGlyphForeground}"
-                      Data="M1939 486L2029 576L1024 1581L19 576L109 486L1024 1401L1939 486Z" />
+            <!-- Modal's own down chevron (tools/modalicons), as everywhere else in the app -->
+            <ui:LucideIcon x:Name="DropDownGlyph" Kind="ChevronDown"
+                           Size="14"
+                           Grid.Column="1"
+                           IsHitTestVisible="False"
+                           Margin="0,0,8,0"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource ComboBoxDropDownGlyphForeground}" />
 
             <Popup Name="PART_Popup"
                    WindowManagerAddShadowHint="False"
@@ -725,17 +827,15 @@
                                 HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
 
-              <PathIcon x:Name="DropDownGlyph"
-                        Grid.Column="1"
-                        UseLayoutRounding="False"
-                        IsHitTestVisible="False"
-                        Height="12"
-                        Width="12"
-                        Margin="0,0,8,0"
-                        Data="M1939 486L2029 576L1024 1581L19 576L109 486L1024 1401L1939 486Z"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Foreground="{DynamicResource ComboBoxDropDownGlyphForeground}" />
+              <!-- Modal's own down chevron (tools/modalicons), as everywhere else in the app -->
+              <ui:LucideIcon x:Name="DropDownGlyph" Kind="ChevronDown"
+                             Size="14"
+                             Grid.Column="1"
+                             IsHitTestVisible="False"
+                             Margin="0,0,8,0"
+                             HorizontalAlignment="Right"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource ComboBoxDropDownGlyphForeground}" />
             </Grid>
           </ui:SquircleBorder>
         </Panel>

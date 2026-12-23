@@ -30,6 +30,15 @@ public partial class ServerDetailView : UserControl
                               && paths.Any(p => p.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)),
             showZone: on => { if (DataContext is ServerDetailViewModel vm) vm.IsAddonsDropTarget = on; },
             drop: paths => (DataContext as ServerDetailViewModel)?.AddAddonFiles(paths));
+
+        // One picture dropped on the icon in Settings
+        Modal.Controls.FileDrop.Attach(this.FindControl<Button>("IconTarget")!,
+            accepts: paths => DataContext is ServerDetailViewModel && paths.Count == 1 && InstanceDetailViewModel.IsPicture(paths[0]),
+            showZone: on => { if (DataContext is ServerDetailViewModel vm) vm.IsIconDropTarget = on; },
+            drop: paths => _ = (DataContext as ServerDetailViewModel)?.DropIconAsync(paths[0]));
+
+        var head = this.FindControl<Grid>("Head")!;
+        SizeChanged += (_, e) => head.Classes.Set("tight", e.NewSize.Width < Modal.Controls.ModulePieces.NarrowBelow);
     }
 
     protected override void OnDataContextChanged(EventArgs e)

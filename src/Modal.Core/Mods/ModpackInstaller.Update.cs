@@ -154,10 +154,13 @@ public sealed partial class ModpackInstaller
     {
         var root = Path.GetFullPath(instance.GameDirectory);
         var staging = Path.Combine(instance.Directory, ".pack-update");
-        var undo = new Stack<Action>();
+        var journal = Path.Combine(staging, UndoLogName);
         try
         {
             progress?.Report(("Comparing versions", 0.02));
+            // An update that was stopped half way (Modal closed, the PC turned off) is put back first: its files wait in
+            // the staging folder, and only its undo list says where they belong.
+            if (!RecoverInterruptedUpdate(instance)) throw new ModPlatformException(FilesInUse);
             DeleteFolder(staging);
             var keep = new HashSet<string>(target.Files.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
             keep.UnionWith(OverrideMods(target));
@@ -178,13 +181,15 @@ public sealed partial class ModpackInstaller
                 if (shipped.Contains((record.Source == ModSource.CurseForge ? "cf:" : "mr:") + record.ProjectId) && !keep.Contains("mods/" + file))
                     leaving.Add("mods/" + file);
             var shippedNames = keep.Where(p => FolderOf(p) == "mods" && p.Count(c => c == '/') == 1).Select(KeyName).Where(n => n.Length >= 3).ToHashSet();
+            // Matched only by the start of their name: checked against the mod ids once the new files are here.
+            var byName = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (Directory.Exists(instance.ModsDirectory))
             {
                 foreach (var jar in Directory.GetFiles(instance.ModsDirectory))
                 {
                     var name = Path.GetFileName(jar);
                     if (name.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)) name = name[..^9];
-                    if (!keep.Contains("mods/" + name) && shippedNames.Contains(KeyName(name))) leaving.Add("mods/" + name);
+                    if (!keep.Contains("mods/" + name) && shippedNames.Contains(KeyName(name)) && leaving.Add("mods/" + name)) byName.Add("mods/" + name);
                 }
             }
             var disabledBefore = leaving.Where(p => File.Exists(Path.Combine(root, p) + ".disabled"))
@@ -215,10 +220,24 @@ public sealed partial class ModpackInstaller
             RequireFree(touched); // (the game may have been started during the download)
             ct.ThrowIfCancellationRequested();
 
+            // A jar matched only by its name goes only when it's the same mod as one the new version ships (the same mod
+            // id): "create-extras-1.0.jar" the player added isn't Create, whatever its name starts with.
+            if (byName.Count > 0)
+            {
+                var ids = ShippedModIds(target, incoming.Select(i => (i.Final, i.Staged)), root, staging);
+                foreach (var path in byName)
+                {
+                    var full = Path.Combine(root, path);
+                    var id = InstalledModsService.ModIdOf(File.Exists(full) ? full : full + ".disabled");
+                    if (id is not null && !ids.Contains(id)) leaving.Remove(path);
+                }
+            }
+
             progress?.Report(("Updating the pack's files", 0.91));
             try
             {
-                // Everything that goes waits to one side until the end, so it can all come back.
+                // Everything that goes waits to one side until the end, so it can all come back. Each step is written
+                // down before it's taken (the undo list), so even a crash or a power cut half way can be put back.
                 var aside = Path.Combine(staging, "old");
                 Directory.CreateDirectory(aside);
                 // Never through a link the game made in its folder (it could lead to any file of the player's).
@@ -228,21 +247,21 @@ public sealed partial class ModpackInstaller
                     if (!File.Exists(full)) return;
                     Util.SafeFiles.EnsureNoLink(root, full, modalRoot);
                     var saved = Path.Combine(aside, Guid.NewGuid().ToString("N"));
+                    Note(journal, "move", saved, full);
                     File.Move(full, saved);
-                    undo.Push(() => File.Move(saved, full, overwrite: true));
                 }
-                void Placed(string full) => undo.Push(() => File.Delete(full));
+                void Placing(string full) => Note(journal, "placed", full);
                 void KeepCopy(string full)
                 {
                     var saved = Path.Combine(aside, Guid.NewGuid().ToString("N"));
                     if (File.Exists(full) && !Util.SafeFiles.IsLink(full))
                     {
                         File.Copy(full, saved);
-                        undo.Push(() => File.Move(saved, full, overwrite: true));
+                        Note(journal, "copy", saved, full); // (after the copy: a half copy is never put back)
                     }
                     else
                     {
-                        undo.Push(() => { if (File.Exists(full)) File.Delete(full); });
+                        Placing(full);
                     }
                 }
 
@@ -263,15 +282,15 @@ public sealed partial class ModpackInstaller
                     MoveAside(place);
                     Util.SafeFiles.EnsureNoLink(root, Path.GetDirectoryName(place)!, modalRoot);
                     Directory.CreateDirectory(Path.GetDirectoryName(place)!);
+                    Placing(place);
                     File.Move(staged, place);
-                    Placed(place);
                 }
 
                 progress?.Report(("Updating the pack's settings", 0.93));
                 ExtractPackOverrides(target.Archive, root, target.OverrideFolders, replacing: full =>
                 {
                     MoveAside(full);
-                    Placed(full);
+                    Placing(full);
                 });
 
                 progress?.Report(("Finishing up", 0.97));
@@ -294,23 +313,156 @@ public sealed partial class ModpackInstaller
             instance.Config.LoaderVersion = target.LoaderVersion;
             instance.Config.InstalledVersionId = null; // the new loader is set up at the next Play
             instance.Config.ModpackVersionId = target.VersionId;
+            // Done: the undo list goes first, then what was set aside (nothing is put back from here on).
+            if (File.Exists(journal)) File.Delete(journal);
             progress?.Report(("Ready", 1));
         }
         catch
         {
-            // Back as it was, newest change first.
-            while (undo.TryPop(out var back))
-            {
-                try { back(); } catch { /* as much as can be put back */ }
-            }
+            // Back as it was, newest change first. What can't be put back yet (a file held open) stays in the staging
+            // folder with its undo list, and goes back before the next update.
+            RecoverInterruptedUpdate(instance);
             throw;
         }
         finally
         {
-            DeleteFolder(staging);
+            if (!File.Exists(journal)) DeleteFolder(staging);
             if (installed is not null) TryDelete(installed.Archive);
             TryDelete(target.Archive);
         }
+    }
+
+    /// <summary>The undo list of an update under way, in its staging folder.</summary>
+    private const string UndoLogName = "undo.log";
+
+    /// <summary>
+    /// Writes one step of the undo list to disk before the step is taken. Paths are kept relative to the instance's
+    /// folder, so the list still holds if the instance is renamed or moved before it's read back.
+    /// </summary>
+    private static void Note(string journal, params string[] parts)
+    {
+        var instanceFolder = Path.GetDirectoryName(Path.GetDirectoryName(journal)!)!;
+        for (var i = 1; i < parts.Length; i++) parts[i] = Path.GetRelativePath(instanceFolder, parts[i]);
+        Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+        using var stream = new FileStream(journal, FileMode.Append, FileAccess.Write, FileShare.Read);
+        stream.Write(System.Text.Encoding.UTF8.GetBytes(string.Join('\t', parts) + "\n"));
+        stream.Flush(flushToDisk: true);
+    }
+
+    /// <summary>
+    /// Puts back a modpack update that didn't finish (Modal closed or crashed, the PC lost power, or a step failed): the
+    /// files it set aside return to their places and the ones it brought in go, newest first. Returns false when some
+    /// couldn't be put back yet (held open by a game); they stay set aside and are tried again next time. Safe to call
+    /// any time: with no unfinished update it does nothing.
+    /// </summary>
+    public static bool RecoverInterruptedUpdate(Instance instance)
+    {
+        var staging = Path.Combine(instance.Directory, ".pack-update");
+        var journal = Path.Combine(staging, UndoLogName);
+        if (!File.Exists(journal)) return true;
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(journal);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        // The list is Modal's, but it's read back from disk: only places inside the instance, and only files set aside
+        // in its own staging folder.
+        var root = Path.GetFullPath(instance.Directory);
+        var left = new List<string>();
+        for (var i = lines.Length - 1; i >= 0; i--)
+        {
+            var parts = lines[i].Split('\t');
+            for (var p = 1; p < parts.Length; p++) parts[p] = Path.GetFullPath(Path.Combine(root, parts[p]));
+            try
+            {
+                switch (parts)
+                {
+                    case ["placed", var full] when IsInside(full, root):
+                        if (File.Exists(full)) File.Delete(full);
+                        break;
+                    case ["move" or "copy", var saved, var full] when IsInside(full, root) && IsInside(saved, staging):
+                        if (!File.Exists(saved)) break; // never set aside: it's still in its place
+                        if (parts[0] == "copy" || !File.Exists(full))
+                        {
+                            File.Move(saved, full, overwrite: true);
+                        }
+                        else
+                        {
+                            // Both there: the move stopped half way (a copy to another drive), so the file in its place
+                            // is whole. The other is kept beside it rather than lost.
+                            File.Move(saved, full + ".modal-kept", overwrite: true);
+                        }
+                        break;
+                    // The last line cut off by a power cut: its step was never taken (each is written down first).
+                    case var _ when i == lines.Length - 1:
+                        break;
+                    default:
+                        // A step this can't read: what it set aside stays where it is rather than being thrown away.
+                        left.Insert(0, lines[i]);
+                        break;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                left.Insert(0, lines[i]);
+            }
+        }
+
+        try
+        {
+            if (left.Count == 0)
+            {
+                File.Delete(journal);
+                DeleteFolder(staging);
+            }
+            else
+            {
+                File.WriteAllLines(journal, left);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        return left.Count == 0;
+    }
+
+    /// <summary>
+    /// The mod ids of the jars a version of the pack ships into mods: the downloaded ones (from where they wait or already
+    /// are) and those it carries in its overrides.
+    /// </summary>
+    private static HashSet<string> ShippedModIds(ModpackPlan target, IEnumerable<(string Final, string Staged)> incoming, string root, string staging)
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var staged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (final, wait) in incoming) staged[final] = wait;
+        foreach (var f in target.Files.Where(f => FolderOf(f.Path) == "mods" && f.Path.Count(c => c == '/') == 1))
+        {
+            var final = Path.GetFullPath(Path.Combine(root, f.Path));
+            var path = staged.TryGetValue(final, out var s) ? s : File.Exists(final) ? final : final + ".disabled";
+            if (InstalledModsService.ModIdOf(path) is { } id) ids.Add(id);
+        }
+        if (!File.Exists(target.Archive)) return ids;
+        var look = Path.Combine(staging, "ids");
+        Directory.CreateDirectory(look);
+        using var zip = ZipFile.OpenRead(target.Archive);
+        foreach (var prefix in target.OverrideFolders ?? new[] { "overrides/", "client-overrides/" })
+        {
+            foreach (var entry in zip.Entries.Where(e => e.FullName.StartsWith(prefix + "mods/", StringComparison.Ordinal)
+                                                         && e.FullName.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)))
+            {
+                var copy = Path.Combine(look, Guid.NewGuid().ToString("N") + ".jar");
+                entry.ExtractToFile(copy);
+                if (InstalledModsService.ModIdOf(copy) is { } id) ids.Add(id);
+                File.Delete(copy);
+            }
+        }
+        return ids;
     }
 
     private const string FilesInUse = "The pack's files are in use, most likely by Minecraft. Close the game and try again. Nothing was changed.";

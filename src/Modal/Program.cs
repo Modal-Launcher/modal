@@ -25,9 +25,13 @@ internal static class Program
         if (args.Contains("--uninstall", StringComparer.OrdinalIgnoreCase))
             App.StartMode = AppStartMode.Uninstall;
 
+        // `Modal.exe --no-modules`, or Shift held while it opens: every module stays off this once
+        Services.ModuleHost.StartsWithout = args.Contains("--no-modules", StringComparer.OrdinalIgnoreCase) || Services.ModuleHost.IsShiftHeld();
+
         // Opened by a modal:// link (a website's "Install with Modal"): the Modal that's already open shows it, and
         // this one isn't needed. With none open, this one starts and shows it once it's up.
-        if (args.FirstOrDefault(Services.ModalLink.IsLink) is { } link)
+        // (Or by a module's file, double-clicked: the same way.)
+        if ((args.FirstOrDefault(Services.ModalLink.IsLink) ?? args.Select(Services.ModalLink.ModuleFile).FirstOrDefault(f => f is not null)) is { } link)
         {
             if (Services.LinkHandoff.TrySend(link)) return 0;
             App.StartLink = link;
@@ -50,6 +54,14 @@ internal static class Program
         // smooth; turning "GPU acceleration" off in Settings saves ~80 MB. MODAL_RENDERING=gpu|software overrides.
         if (OperatingSystem.IsWindows() && !UseGpu())
             builder = builder.With(new Win32PlatformOptions { RenderingMode = new[] { Win32RenderingMode.Software } });
+        if (OperatingSystem.IsLinux())
+        {
+            var x11 = new X11PlatformOptions();
+            if (!UseGpu()) x11.RenderingMode = new[] { X11RenderingMode.Software };
+            // Steam Deck's Game Mode shows one window at a time: menus and tooltips are drawn inside Modal's own.
+            if (Modal.Core.Linux.LinuxHost.Current.IsGamescope) x11.OverlayPopups = true;
+            builder = builder.With(x11);
+        }
 
         return builder;
     }

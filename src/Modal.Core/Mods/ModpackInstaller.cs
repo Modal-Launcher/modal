@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Modal.Core.Instances;
 using Modal.Core.Loaders;
 using Modal.Core.Net;
+using Modal.Core.Util;
 
 namespace Modal.Core.Mods;
 
@@ -55,7 +56,36 @@ public sealed partial class ModpackInstaller
     }
 
     /// <summary>
-    /// Picks a version (the given one, else the newest release), downloads the pack and reads what it needs.
+    /// The version Install picks when none is given: the newest one made for the newest Minecraft version the pack
+    /// supports. The newest upload isn't always that: many packs keep updating an older Minecraft version alongside a
+    /// newer one, and a fix for the old one would otherwise win. Releases come first (betas and alphas only when a pack
+    /// has no releases), and only full Minecraft releases count (snapshots only when a pack lists nothing else).
+    /// Among the versions for that Minecraft version, the newest published wins.
+    /// </summary>
+    public static ProjectVersion? PickForInstall(IReadOnlyList<ProjectVersion> versions)
+    {
+        var pool = versions.Where(v => v.Channel == "release").ToList();
+        if (pool.Count == 0) pool = versions.ToList();
+        if (pool.Count == 0) return null;
+
+        var listed = pool.SelectMany(v => v.GameVersions).Distinct().ToList();
+        var releases = listed.Where(IsMinecraftRelease).ToList();
+        var candidates = releases.Count > 0 ? releases : listed;
+        if (candidates.Count == 0) return Newest(pool);
+        var minecraft = candidates.Max(VersionComparer.Instance)!;
+        return Newest(pool.Where(v => v.GameVersions.Contains(minecraft)));
+
+        // (OrderBy is stable: versions without a date keep the list's own order, newest first.)
+        static ProjectVersion Newest(IEnumerable<ProjectVersion> from) =>
+            from.OrderByDescending(v => v.Published ?? DateTimeOffset.MinValue).First();
+    }
+
+    /// <summary>A full Minecraft release ("1.21.11", "26.1", "26.4.1"), not a snapshot or pre-release.</summary>
+    public static bool IsMinecraftRelease(string version) =>
+        Regex.IsMatch(version, @"^\d+\.\d+(\.\d+)?$");
+
+    /// <summary>
+    /// Picks a version (the given one, else <see cref="PickForInstall"/>), downloads the pack and reads what it needs.
     /// </summary>
     public async Task<ModpackPlan> PrepareAsync(string projectId, string title, string? versionId, IProgress<string>? status,
         CancellationToken ct)
@@ -68,8 +98,7 @@ public sealed partial class ModpackInstaller
         }
         else
         {
-            var versions = await _modrinth.GetVersionsAsync(projectId, ct);
-            version = versions.FirstOrDefault(v => v.Channel == "release") ?? versions.FirstOrDefault();
+            version = PickForInstall(await _modrinth.GetVersionsAsync(projectId, ct));
         }
         if (version is null) throw new ModPlatformException($"{title} has no versions to install.");
 
@@ -166,8 +195,7 @@ public sealed partial class ModpackInstaller
         status?.Report("Finding the newest version");
         if (versionId is null)
         {
-            var versions = await cf.GetVersionsAsync(projectId, ct);
-            versionId = (versions.FirstOrDefault(v => v.Channel == "release") ?? versions.FirstOrDefault())?.Id;
+            versionId = PickForInstall(await cf.GetVersionsAsync(projectId, ct))?.Id;
         }
         var file = versionId is null ? null : await cf.GetFileAsync(projectId, versionId, ct);
         if (file is null) throw new ModPlatformException($"{title} has no versions to install.");
@@ -381,7 +409,7 @@ public sealed partial class ModpackInstaller
     [GeneratedRegex(@"cdn\.modrinth\.com/data/([A-Za-z0-9]+)/versions/([A-Za-z0-9]+)/")]
     private static partial Regex ModrinthCdn();
 
-    [GeneratedRegex("^[0-9A-Fa-f]{40}$")]
+    [GeneratedRegex(@"^[0-9A-Fa-f]{40}\z")]
     private static partial Regex Sha1Hex();
 
     /// <summary>

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Modal.ViewModels"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
              xmlns:art="using:Modal.Controls.InstanceIcons"
              xmlns:conv="using:Modal.Converters"
              xmlns:comp="using:Modal.Views.Components"
@@ -26,7 +27,11 @@
       </ui:SquircleBorder>
 
       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+        <controls:NameRow>
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+          <controls:ListLabel Label="{Binding FriendListLabel}" Command="{Binding OpenFriendModsCommand}" />
+          <controls:ModulePieces Slot="instance.row" />
+        </controls:NameRow>
         <TextBlock Text="{Binding Subtitle}" Classes="secondary caption" TextTrimming="CharacterEllipsis" />
       </StackPanel>
 
@@ -38,17 +43,17 @@
       </StackPanel>
 
       <Panel Grid.Column="3" VerticalAlignment="Center">
-        <Button Classes="quiet icon" Width="34" Height="34" CornerRadius="10" Command="{Binding PlayCommand}"
+        <Button controls:Part.Id="instances.play" Classes="quiet icon small" Command="{Binding PlayCommand}"
                 IsVisible="{Binding IsIdle}" ToolTip.Tip="Play">
-          <ui:LucideIcon Kind="Play" Size="16" />
+          <ui:LucideIcon Kind="Play" />
         </Button>
-        <Button Classes="icon" Width="34" Height="34" CornerRadius="10" Command="{Binding CancelLaunchCommand}"
+        <Button Classes="icon small" Command="{Binding CancelLaunchCommand}"
                 IsVisible="{Binding IsPreparing}" ToolTip.Tip="Cancel">
-          <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" Size="16" />
+          <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" />
         </Button>
-        <Button Classes="danger icon" Width="34" Height="34" CornerRadius="10" Command="{Binding StopCommand}"
+        <Button Classes="danger icon small" Command="{Binding StopCommand}"
                 IsVisible="{Binding IsRunning}" ToolTip.Tip="Stop">
-          <ui:LucideIcon Kind="Square" Size="14" />
+          <ui:LucideIcon Kind="Square" />
         </Button>
       </Panel>
     </Grid>

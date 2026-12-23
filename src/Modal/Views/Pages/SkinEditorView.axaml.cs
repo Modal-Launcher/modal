@@ -143,7 +143,7 @@ public partial class SkinEditorView : UserControl
             return;
         }
 
-        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        var ctrl = Modal.UI.Controls.CommandKey.IsHeld(e.KeyModifiers);
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (ctrl)
         {

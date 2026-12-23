@@ -27,4 +27,5 @@ cp -a %{stage}/. %{buildroot}/
 /opt/modal
 /usr/bin/modal
 /usr/share/applications/modal.desktop
+/usr/share/mime/packages/modal-module.xml
 /usr/share/icons/hicolor/256x256/apps/modal.png

@@ -154,9 +154,30 @@ public sealed class DiscordPresence
         return (PresenceText.Fill(S.Details, values), PresenceText.Fill(S.State, values));
     }
 
+    /// <summary>The words a module put there ("discord"), and which one: the last to set them has them until it stops.</summary>
+    private (string Module, string? Details, string? State)? _fromModule;
+
+    /// <summary>A module's words instead of Modal's own (both empty: Modal's again, if they were its). Only the words: whether there's a status at all stays the player's choice.</summary>
+    public void SetFromModule(string module, string details, string state)
+    {
+        if (details.Length + state.Length == 0)
+        {
+            if (_fromModule?.Module != module) return;
+            _fromModule = null;
+        }
+        else _fromModule = (module, details.Length > 0 ? details : null, state.Length > 0 ? state : null);
+        if (S.Enabled) Refresh();
+    }
+
     /// <summary>The status to show now; null for none.</summary>
     private JsonObject? Activity()
     {
+        if (_fromModule is { } own && (_game is not null || S.ShowWhileIdle))
+        {
+            var words = Lines(own.Details, own.State);
+            if (_game is { } running && S.ShowElapsed) words["timestamps"] = new JsonObject { ["start"] = running.Started.ToUnixTimeSeconds() };
+            return words;
+        }
         if (_game is { } game)
         {
             var values = Values(game.Instance, game.Server, game.World);

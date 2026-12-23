@@ -112,13 +112,13 @@ public class RichTextBlock : SelectableTextBlock
 
     private MenuFlyout BuildMenu()
     {
-        var copy = new MenuItem { Header = "Copy", InputGesture = new KeyGesture(Key.C, KeyModifiers.Control) };
+        var copy = new MenuItem { Header = "Copy", InputGesture = Modal.UI.Controls.CommandKey.Copy };
         copy.Click += (_, _) =>
         {
             if (Scope is { } scope) scope.Copy();
             else Copy();
         };
-        var selectAll = new MenuItem { Header = "Select all", InputGesture = new KeyGesture(Key.A, KeyModifiers.Control) };
+        var selectAll = new MenuItem { Header = "Select all", InputGesture = Modal.UI.Controls.CommandKey.SelectAll };
         selectAll.Click += (_, _) =>
         {
             if (Scope is { } scope) scope.SelectAll();

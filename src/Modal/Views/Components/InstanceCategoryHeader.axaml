@@ -1,0 +1,154 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:comp="using:Modal.Views.Components"
+             x:Class="Modal.Views.Components.InstanceCategoryHeader"
+             x:DataType="pages:InstanceGroupViewModel"
+             Classes.open="{Binding IsOpen}"
+             Classes.drop="{Binding IsDropTarget}"
+             Classes.lifted="{Binding IsLifted}">
+
+  <!--
+    A category on the Instances page, the same size as an instance's row: its chevron where a row has its icon, then
+    the name. The whole row opens and closes it; its menu (the … button, or a right-click) renames, moves and deletes
+    it. Instances dragged over it light it up, and it's where they land. Its stem carries the thread down to its
+    instances (ThreadStack).
+  -->
+  <UserControl.Styles>
+    <!-- The row's pill, as an instance row's (it stays while the pointer is on the … button too) -->
+    <Style Selector="Button#Host">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Panel#Root:pointerover Button#Host">
+      <Setter Property="Background" Value="{DynamicResource Lines.RowHoverBrush}" />
+    </Style>
+    <Style Selector="Window.scrolling Panel#Root:pointerover Button#Host">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- The chevron points at the name when closed, and down at the instances when open -->
+    <Style Selector="ui|LucideIcon#Chevron">
+      <Setter Property="Foreground" Value="{DynamicResource ModalTextSecondaryBrush}" />
+      <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22">
+            <TransformOperationsTransition.Easing>
+              <QuinticEaseOut />
+            </TransformOperationsTransition.Easing>
+          </TransformOperationsTransition>
+          <BrushTransition Property="Foreground" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(UserControl).open ui|LucideIcon#Chevron">
+      <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="Panel#Root:pointerover ui|LucideIcon#Chevron">
+      <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
+    </Style>
+
+    <!-- The stem: from under the chevron to the header's foot, where the instances' thread carries on -->
+    <Style Selector="Line#Stem">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Stroke" Value="{DynamicResource ModalBorderStrongBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+          <BrushTransition Property="Stroke" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(UserControl).open Line#Stem">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- Something dragged would land here -->
+    <Style Selector=":is(UserControl).drop Button#Host, :is(UserControl).drop Panel#Root:pointerover Button#Host">
+      <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
+    </Style>
+    <Style Selector=":is(UserControl).drop ui|LucideIcon#Chevron">
+      <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+    </Style>
+    <Style Selector=":is(UserControl).drop TextBlock#Title">
+      <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+    </Style>
+    <Style Selector=":is(UserControl).drop Line#Stem">
+      <Setter Property="Stroke" Value="{DynamicResource ModalAccentBrush}" />
+    </Style>
+
+    <!-- The … button shows with the row's hover (and while its menu is open); it lights up only under the pointer -->
+    <Style Selector="Button#More">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Panel#Root:pointerover Button#More, Button#More:focus-visible, Button#More.menu-open">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- Carried elsewhere (its picture is what's dragged): a faint slot keeps its place, as a lifted row's does -->
+    <Style Selector="Border#Slot">
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentSoftHoverBrush}" />
+    </Style>
+    <Style Selector=":is(UserControl).lifted Border#Slot">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector=":is(UserControl).lifted Button#Host, :is(UserControl).lifted Button#More, :is(UserControl).lifted Line#Stem">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+
+    <!-- Cards: no thread (the cards sit in a grid), and the chevron lines up with the cards' left edge -->
+    <Style Selector=":is(UserControl).cards Panel#Root">
+      <Setter Property="Margin" Value="-32,0" />
+    </Style>
+    <Style Selector=":is(UserControl).cards Line#Stem">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- An instance row's box: 16 in to its pill, 16 more to its content, 40 high (as a row's icon) -->
+  <Panel Name="Root">
+    <Border Name="Slot" Margin="16,8" CornerRadius="{DynamicResource Lines.HoverRadius}" BorderThickness="1" IsHitTestVisible="False" />
+    <Button Name="Host" Theme="{StaticResource ModalCardButton}" Margin="16,8" Padding="16" CornerRadius="{DynamicResource Lines.HoverRadius}"
+            Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch" Classes="category-host">
+      <Button.ContextFlyout>
+        <Flyout FlyoutPresenterClasses="menu" Placement="Pointer">
+          <comp:InstanceCategoryMenu />
+        </Flyout>
+      </Button.ContextFlyout>
+      <Grid ColumnDefinitions="40,*" ColumnSpacing="16" Margin="0,0,48,0">
+        <Panel Name="Tile" Width="40" Height="40" RenderTransformOrigin="50%,50%">
+          <ui:LucideIcon Name="Chevron" Kind="ChevronDown" Size="16" RenderTransformOrigin="50%,50%"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+        <TextBlock Name="Title" Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </Grid>
+    </Button>
+
+    <Button Name="More" Classes="ghost icon small" Margin="0,0,32,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+            ToolTip.Tip="Category options">
+      <ui:LucideIcon Kind="Ellipsis" />
+      <Button.Flyout>
+        <Flyout FlyoutPresenterClasses="menu" Placement="BottomEdgeAlignedRight">
+          <comp:InstanceCategoryMenu />
+        </Flyout>
+      </Button.Flyout>
+    </Button>
+
+    <Line Name="Stem" StartPoint="52,60" EndPoint="52,88" StrokeThickness="1.5" IsHitTestVisible="False" />
+  </Panel>
+</UserControl>

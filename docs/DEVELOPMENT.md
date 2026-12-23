@@ -7,7 +7,7 @@ Modal is a sleek Minecraft: Java Edition launcher built with [Avalonia](https://
 - **Discover**: mods, resource packs, data packs and shaders from Modrinth and CurseForge, plus worlds from CurseForge. Required mod dependencies are installed automatically, and Quilt instances also accept Fabric mods. You can browse without picking an instance first; Modal asks where to install when you press Install (and which world, for data packs).
 - **Servers**: a short list of featured servers with live player counts, MOTD and icon. *Play* adds the server to the instance's multiplayer list and joins it as soon as the game has loaded (Quick Play on 1.20+, `--server` on older versions).
 - **Instances**: each instance's Content tab lists its mods, resource packs, shaders, data packs and worlds. Removed packs and worlds go to the Recycle Bin. Instance settings save as you change them.
-- **Microsoft sign-in** in a small Modal sign-in window, your own browser, or with a code on another device. Passkeys, 2FA and password managers all work. Tokens are encrypted with Windows DPAPI.
+- **Microsoft sign-in** in your own browser, or with a code on another device. Passkeys, 2FA and password managers all work. Tokens are encrypted with Windows DPAPI.
 - **Skins and capes**: keep a library of skins (from a PNG file, or copied from any player's name), wear them with one click, switch between capes your account owns, and draw your own in the pixel editor. The editor has pencil, eraser, fill and picker tools, undo/redo, Classic/Slim arms, and live front and back previews.
 - **Light on memory**: about 50 MB private memory while idle. It uses software rendering by default. Turn on *Settings → GPU acceleration* for very large or high-refresh screens; it costs about 80 MB more.
 - **Dark by default**, with Light and System themes, a light-blue accent, [Lucide](https://lucide.dev) icons at one consistent size, and a few restrained animations (page transitions, dialog pop-in, toasts, card hover, skeleton loaders), slim themed scroll bars. "Reduce motion" turns them off.
@@ -32,6 +32,34 @@ Build the installer and a portable zip into `artifacts/`:
 ```bash
 powershell -ExecutionPolicy Bypass -File build/build.ps1
 ```
+
+### macOS
+
+`packaging/macos/build.sh <arm64|x64> <version> [out folder]` makes `Modal.app`, `Modal-macos-<arch>.dmg` and the update
+packages. It needs a Mac with the .NET 8 SDK, Xcode's command line tools and Velopack's `vpk`. On another system it stops
+after an unsigned `Modal.app` and a `.tar.gz` of it.
+
+- `Info.plist` has the bundle's settings: the minimum macOS (12, the oldest .NET 8 supports), `modal://` links, the module
+  file type, and the reasons macOS shows when it asks for a permission.
+- `entitlements.plist` is what .NET needs to run under the hardened runtime, and the microphone for voice chat mods.
+- Each processor has its own update channel, `osx-arm64` and `osx-x64`.
+
+The release workflow builds both on GitHub's Macs. It installs the app from its disk image, checks that it shows its window
+and prepares two games, and uploads nothing if one of these fails.
+
+Without an Apple Developer account the app is signed ad hoc, and players have to allow it once in System Settings. With
+one, add these repository secrets, and the workflow signs and notarizes it:
+
+| Secret | What it is |
+|---|---|
+| `MACOS_CERTIFICATE` | A Developer ID Application certificate with its key, as a `.p12` file in base64 |
+| `MACOS_CERTIFICATE_PASSWORD` | That file's password |
+| `MACOS_SIGN_IDENTITY` | `Developer ID Application: Name (TEAMID)` |
+| `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_TEAM_ID`, `MACOS_NOTARY_PASSWORD` | The account, its team and an app-specific password, for notarizing |
+
+Code for the Mac is in `src/Modal.Core/Mac` (starting games), `src/Modal/Services/MacApp.cs` (menus, the Dock, links and
+files) and `src/Modal/Views/MainWindow.Mac.cs` (the window). `src/Modal/MacWords.tsv` has the texts a Mac says differently,
+such as Finder and ⌘: add a line when a new text says PC, Ctrl, File Explorer or Recycle Bin.
 
 ## One-time setup
 
@@ -81,26 +109,7 @@ src/Modal.Installer   ModalSetup.exe
 tests/Modal.Smoke     End-to-end checks against the real services (see Program.cs for commands)
 tools/lucide          Generates icon geometry from lucide-static (add names to ICONS and re-run)
 tools/Modal.IconGen   Renders the logo into src/Modal/Assets/modal.ico
-tools/Modal.Snapshots Renders every page and dialog headlessly to PNGs for visual review
-tools/Modal.SiteExport Exports what the website shows (loaders, your instances, Discover and recommendation picks,
-                      gallery skins) to JSON and pictures, from local files only
 ```
-
-### Updating the website
-
-The website's launcher mock-ups are filled from this repository and your own launcher data. From the website folder:
-
-```bash
-node tools/sync-launcher.mjs
-```
-
-It runs `tools/Modal.SiteExport` (nothing is downloaded) and rewrites the marked sections of `index.html`. Pass
-`--only "Instance A;Instance B"` to choose which instances appear, or `--instances <n>` for how many.
-
-Nothing made by other people is exported by default: instances show their built-in icon rather than a modpack's
-picture, and the website's Discover and Recommended examples come from its own `tools/free-content.json`, a hand-checked
-list of projects whose licence gives up their icon. `--instance-pictures` and `--project-pictures` turn the copying back
-on, for local previews only.
 
 ### Adding a Lucide icon
 

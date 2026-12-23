@@ -19,6 +19,9 @@ public interface INavigator
     /// <param name="type">Which kind of content to show; null keeps the current tab.</param>
     /// <param name="source">"Modrinth" or "CurseForge" where that kind has both; null keeps the current one.</param>
     void OpenDiscover(InstanceViewModel? target = null, Core.Mods.ContentType? type = null, string? source = null);
+
+    /// <summary>Discover's Plugins tab, for <paramref name="server"/>: what's listed works on it, and Install puts it there.</summary>
+    void OpenDiscoverPlugins(ServerViewModel server);
     void OpenSettings();
     void OpenSkins();
 

@@ -3,6 +3,7 @@
              xmlns:vm="using:Modal.ViewModels"
              xmlns:pages="using:Modal.ViewModels.Pages"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:art="using:Modal.Controls.InstanceIcons"
              xmlns:conv="using:Modal.Converters"
              xmlns:controls="using:Modal.Controls"
              xmlns:files="using:Modal.Views.Files"
@@ -12,17 +13,16 @@
   <DockPanel Classes="page">
 
     <!-- ============================================================ Header -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto">
+    <Grid x:Name="Head" Classes="server-head" DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto">
       <Button Classes="ghost icon" VerticalAlignment="Center" Margin="-8,0,8,0" ToolTip.Tip="Back to servers" Command="{Binding BackCommand}">
         <ui:LucideIcon Kind="ArrowLeft" />
       </Button>
-      <ui:SquircleBorder Grid.Column="1" Classes="tile" Width="64" Height="64" CornerRadius="16" Background="{Binding Server.SoftBrush}">
-        <ui:LucideIcon Kind="{Binding Server.Icon}" Size="28" StrokeThickness="1.75" Foreground="{Binding Server.AccentBrush}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <ui:SquircleBorder Grid.Column="1" Classes="tile" Width="64" Height="64" CornerRadius="16" ClipToBounds="True">
+        <art:ServerIconView Server="{Binding Server}" />
       </ui:SquircleBorder>
-      <StackPanel Grid.Column="2" Margin="16,0,16,0" VerticalAlignment="Center" Spacing="8">
+      <StackPanel Grid.Column="2" Classes="named" VerticalAlignment="Center" Spacing="8">
         <TextBlock Text="{Binding Server.Name}" Classes="h1" TextTrimming="CharacterEllipsis" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
+        <ui:OneLinePanel Spacing="8">
           <ui:SquircleBorder Classes="state" Classes.running="{Binding Server.IsRunning}" Classes.busy="{Binding Server.IsBusy}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Ellipse Classes="dot" />
@@ -35,52 +35,54 @@
           <Button Classes="chip" Padding="8,4" ToolTip.Tip="Copy the address" Command="{Binding Server.CopyAddressCommand}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBlock Text="{Binding Server.Address}" FontSize="11.5" VerticalAlignment="Center" />
-              <ui:LucideIcon Kind="Copy" Size="12" />
+              <ui:LucideIcon Classes="copy-mark" Kind="Copy" Size="12" />
             </StackPanel>
           </Button>
-        </StackPanel>
+        </ui:OneLinePanel>
       </StackPanel>
 
       <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Button Classes="icon" Width="44" Height="44" CornerRadius="12" Command="{Binding Server.OpenFolderCommand}" ToolTip.Tip="Open server folder">
+        <!-- Modules' buttons, before Modal's own so Start stays where it is -->
+        <controls:ModulePieces Slot="server.buttons" About="{Binding Server}" Large="True" />
+        <Button controls:Part.Id="server.folder" Classes="icon large" Command="{Binding Server.OpenFolderCommand}" ToolTip.Tip="Open server folder">
           <ui:LucideIcon Kind="FolderOpen" />
         </Button>
-        <Button Classes="icon" Width="44" Height="44" CornerRadius="12" Command="{Binding Server.RestartCommand}" ToolTip.Tip="Restart"
+        <Button controls:Part.Id="server.restart" Classes="icon large" Command="{Binding Server.RestartCommand}" ToolTip.Tip="Restart"
                 IsVisible="{Binding Server.IsRunning}">
           <ui:LucideIcon Kind="RotateCw" />
         </Button>
         <Panel>
-          <Button Classes="accent large" MinWidth="140" Command="{Binding Server.StartCommand}" IsVisible="{Binding Server.CanStart}"
+          <Button controls:Part.Id="server.start" Classes="accent large main-action" Command="{Binding Server.StartCommand}" IsVisible="{Binding Server.CanStart}"
                   IsEnabled="{Binding Server.EulaAccepted}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="Play" />
-              <TextBlock Text="Start" VerticalAlignment="Center" />
+              <TextBlock Text="Start" />
             </StackPanel>
           </Button>
-          <Button Classes="large" MinWidth="140" Command="{Binding Server.CancelInstallCommand}" IsVisible="{Binding Server.IsInstalling}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="large main-action" Command="{Binding Server.CancelInstallCommand}" IsVisible="{Binding Server.IsInstalling}">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" />
-              <TextBlock Text="Cancel" VerticalAlignment="Center" />
+              <TextBlock Text="Cancel" />
             </StackPanel>
           </Button>
-          <Button Classes="large" MinWidth="140" IsVisible="{Binding Server.IsStarting}" Command="{Binding Server.StopCommand}"
+          <Button Classes="large main-action" IsVisible="{Binding Server.IsStarting}" Command="{Binding Server.StopCommand}"
                   ToolTip.Tip="Stop it while it starts">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" />
-              <TextBlock Text="Starting…" VerticalAlignment="Center" />
+              <TextBlock Text="Starting…" />
             </StackPanel>
           </Button>
-          <Button Classes="danger large" MinWidth="140" Command="{Binding Server.StopCommand}" IsVisible="{Binding Server.IsRunning}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="danger large main-action" Command="{Binding Server.StopCommand}" IsVisible="{Binding Server.IsRunning}">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="Square" />
-              <TextBlock Text="Stop" VerticalAlignment="Center" />
+              <TextBlock Text="Stop" />
             </StackPanel>
           </Button>
-          <Button Classes="large" MinWidth="140" Command="{Binding Server.KillCommand}" IsVisible="{Binding Server.IsStopping}"
+          <Button Classes="large main-action" Command="{Binding Server.KillCommand}" IsVisible="{Binding Server.IsStopping}"
                   ToolTip.Tip="Saving and stopping. Click to end it now instead.">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="LoaderCircle" Classes="spin" />
-              <TextBlock Text="Stopping…" VerticalAlignment="Center" />
+              <TextBlock Text="Stopping…" />
             </StackPanel>
           </Button>
         </Panel>
@@ -114,9 +116,9 @@
           </WrapPanel>
         </StackPanel>
         <Button Grid.Column="2" Classes="accent" Command="{Binding Server.AcceptEulaAndStartCommand}" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="Check" />
-            <TextBlock Text="I accept, start server" VerticalAlignment="Center" />
+            <TextBlock Text="I accept, start server" />
           </StackPanel>
         </Button>
       </Grid>
@@ -140,7 +142,7 @@
       <!-- Lines: the stats are a strip under the tab bar's line, divided by frame lines that join it and the line under the strip -->
       <ScrollViewer Classes="lines overview" IsVisible="{Binding IsOverview}">
         <StackPanel Classes="overview-body" Spacing="16">
-          <Grid Classes="stat-strip" ColumnDefinitions="*,Auto,*,Auto,*,Auto,*" ColumnSpacing="{DynamicResource Layout.ServerStatGap}">
+          <Grid controls:Part.Id="server.stats" Classes="stat-strip" ColumnDefinitions="*,Auto,*,Auto,*,Auto,*" ColumnSpacing="{DynamicResource Layout.ServerStatGap}">
             <Border Grid.ColumnSpan="7" Classes="hline lines-only" VerticalAlignment="Bottom" />
             <Border Grid.Column="1" Classes="vline lines-only" />
             <Border Grid.Column="3" Classes="vline lines-only" />
@@ -193,19 +195,22 @@
             </ui:SquircleBorder>
           </Grid>
 
+          <!-- Modules' parts on a server's page ("screens") -->
+          <controls:ModuleSlotView Slot="server" Context="{Binding Server}" />
+
           <Grid Classes="overview-columns" ColumnDefinitions="*,340" ColumnSpacing="{DynamicResource Layout.ServerColumnGap}">
             <!-- Recent console -->
-            <ui:SquircleBorder Classes="section snug">
+            <ui:SquircleBorder controls:Part.Id="server.console" Classes="section snug">
               <DockPanel>
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <ui:LucideIcon Kind="SquareTerminal" Size="16" Classes="muted" />
                     <TextBlock Text="Console" Classes="h3" VerticalAlignment="Center" />
                   </StackPanel>
-                  <Button Grid.Column="1" Classes="ghost" Padding="8,4" MinHeight="28" Command="{Binding ShowTabCommand}" CommandParameter="Console">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="Open console" FontSize="12.5" VerticalAlignment="Center" />
-                      <ui:LucideIcon Kind="ArrowRight" Size="14" />
+                  <Button controls:Part.Id="server.openConsole" Grid.Column="1" Classes="ghost small" Command="{Binding ShowTabCommand}" CommandParameter="Console">
+                    <StackPanel Classes="label">
+                      <TextBlock Text="Open console" />
+                      <ui:LucideIcon Kind="ArrowRight" />
                     </StackPanel>
                   </Button>
                 </Grid>
@@ -230,7 +235,7 @@
 
             <StackPanel Grid.Column="1" Spacing="16">
               <!-- How to join -->
-              <ui:SquircleBorder Classes="section snug">
+              <ui:SquircleBorder controls:Part.Id="server.join" Classes="section snug">
                 <StackPanel Spacing="16">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <ui:LucideIcon Kind="Wifi" Size="16" Classes="muted" />
@@ -241,8 +246,8 @@
                       <TextBlock Text="On this PC" Classes="muted caption" />
                       <TextBlock Text="{Binding Server.Address}" Classes="mono" FontWeight="SemiBold" />
                     </StackPanel>
-                    <Button Grid.Column="1" Classes="ghost icon" Width="30" Height="30" Command="{Binding Server.CopyAddressCommand}" ToolTip.Tip="Copy">
-                      <ui:LucideIcon Kind="Copy" Size="15" />
+                    <Button Grid.Column="1" Classes="ghost icon small" Command="{Binding Server.CopyAddressCommand}" ToolTip.Tip="Copy">
+                      <ui:LucideIcon Kind="Copy" />
                     </Button>
                   </Grid>
                   <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasLanAddress}">
@@ -250,17 +255,17 @@
                       <TextBlock Text="Friends on the same network" Classes="muted caption" />
                       <TextBlock Text="{Binding LanAddress}" Classes="mono" FontWeight="SemiBold" />
                     </StackPanel>
-                    <Button Grid.Column="1" Classes="ghost icon" Width="30" Height="30" Command="{Binding CopyLanAddressCommand}" ToolTip.Tip="Copy">
-                      <ui:LucideIcon Kind="Copy" Size="15" />
+                    <Button Grid.Column="1" Classes="ghost icon small" Command="{Binding CopyLanAddressCommand}" ToolTip.Tip="Copy">
+                      <ui:LucideIcon Kind="Copy" />
                     </Button>
                   </Grid>
                   <TextBlock Classes="muted caption wrap" Text="In Minecraft: Multiplayer → Direct connection. Friends elsewhere need the port forwarded on your router, or a tunnel service." />
                 </StackPanel>
               </ui:SquircleBorder>
-              <Border Classes="divider section-rule lines-only" />
+              <Border controls:Part.With="server.details" Classes="divider section-rule lines-only" />
 
               <!-- Details -->
-              <ui:SquircleBorder Classes="section snug">
+              <ui:SquircleBorder controls:Part.Id="server.details" Classes="section snug">
                 <StackPanel Spacing="8">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <ui:LucideIcon Kind="Info" Size="16" Classes="muted" />
@@ -317,13 +322,13 @@
             <!-- Command line: a bar a shade lighter than the output (its own colour is its edge, no line) -->
             <Border DockPanel.Dock="Bottom" Classes="console-input">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <ui:LucideIcon Kind="ChevronRight" Size="16" Foreground="#5CC8FF" VerticalAlignment="Center" />
+                <ui:LucideIcon Kind="ChevronRight" Size="16" Foreground="{DynamicResource ModalAccentOnPictureBrush}" VerticalAlignment="Center" />
                 <TextBox x:Name="CommandInput" Grid.Column="1" Classes="command" Text="{Binding Command}"
                          PlaceholderText="Type a command (without /) and press Enter" />
-                <Button Grid.Column="2" Padding="16,4" MinHeight="30" Command="{Binding SendCommandCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ui:LucideIcon Kind="SendHorizontal" Size="15" />
-                    <TextBlock Text="Send" VerticalAlignment="Center" />
+                <Button Classes="small" Grid.Column="2" Command="{Binding SendCommandCommand}">
+                  <StackPanel Classes="label">
+                    <ui:LucideIcon Kind="SendHorizontal" />
+                    <TextBlock Text="Send" />
                   </StackPanel>
                 </Button>
               </Grid>
@@ -367,9 +372,9 @@
               </TextBlock>
             </StackPanel>
             <Button Grid.Column="1" Classes="ghost" Command="{Binding OpenPropertiesFileCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="FileCode" />
-                <TextBlock Text="Open server.properties" VerticalAlignment="Center" />
+                <TextBlock Text="Open server.properties" />
               </StackPanel>
             </Button>
           </Grid>
@@ -448,20 +453,20 @@
                       </ui:SquircleBorder>
                       <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
                       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                        <Button Classes="ghost icon" Width="32" Height="32" Command="{Binding OpCommand}" ToolTip.Tip="Make operator">
-                          <ui:LucideIcon Kind="Crown" Size="16" />
+                        <Button Classes="ghost icon small" Command="{Binding OpCommand}" ToolTip.Tip="Make operator">
+                          <ui:LucideIcon Kind="Crown" />
                         </Button>
-                        <Button Classes="ghost icon" Width="32" Height="32" Command="{Binding CreativeCommand}" ToolTip.Tip="Creative mode">
-                          <ui:LucideIcon Kind="Sparkles" Size="16" />
+                        <Button Classes="ghost icon small" Command="{Binding CreativeCommand}" ToolTip.Tip="Creative mode">
+                          <ui:LucideIcon Kind="Sparkles" />
                         </Button>
-                        <Button Classes="ghost icon" Width="32" Height="32" Command="{Binding SurvivalCommand}" ToolTip.Tip="Survival mode">
-                          <ui:LucideIcon Kind="Sword" Size="16" />
+                        <Button Classes="ghost icon small" Command="{Binding SurvivalCommand}" ToolTip.Tip="Survival mode">
+                          <ui:LucideIcon Kind="Sword" />
                         </Button>
-                        <Button Classes="ghost icon" Width="32" Height="32" Command="{Binding KickCommand}" ToolTip.Tip="Kick">
-                          <ui:LucideIcon Kind="UserMinus" Size="16" />
+                        <Button Classes="ghost icon small" Command="{Binding KickCommand}" ToolTip.Tip="Kick">
+                          <ui:LucideIcon Kind="UserMinus" />
                         </Button>
-                        <Button Classes="ghost icon" Width="32" Height="32" Command="{Binding BanCommand}" ToolTip.Tip="Ban">
-                          <ui:LucideIcon Kind="Ban" Size="16" Foreground="{DynamicResource ModalDangerBrush}" />
+                        <Button Classes="ghost icon small" Command="{Binding BanCommand}" ToolTip.Tip="Ban">
+                          <ui:LucideIcon Kind="Ban" Foreground="{DynamicResource ModalDangerBrush}" />
                         </Button>
                       </StackPanel>
                     </Grid>
@@ -515,8 +520,8 @@
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Detail}" Classes="muted caption" IsVisible="{Binding HasDetail}" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <Button Grid.Column="2" Classes="ghost icon" Width="32" Height="32" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove">
-                        <ui:LucideIcon Kind="X" Size="16" />
+                      <Button Grid.Column="2" Classes="ghost icon small" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove">
+                        <ui:LucideIcon Kind="X" />
                       </Button>
                     </Grid>
                   </DataTemplate>
@@ -542,9 +547,9 @@
               <ui:LucideIcon Kind="FolderOpen" />
             </Button>
             <Button Command="{Binding ImportWorldCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="FolderInput" />
-                <TextBlock Text="Import world" VerticalAlignment="Center" />
+                <TextBlock Text="Import world" />
               </StackPanel>
             </Button>
           </StackPanel>
@@ -569,7 +574,7 @@
                       </StackPanel>
                       <TextBlock Text="{Binding Details}" Classes="muted caption" />
                     </StackPanel>
-                    <Button Grid.Column="2" Classes="soft" Padding="16,8" MinHeight="32" Command="{Binding MakeMainCommand}" IsVisible="{Binding CanMakeMain}">
+                    <Button Grid.Column="2" Classes="soft small" Command="{Binding MakeMainCommand}" IsVisible="{Binding CanMakeMain}">
                       <TextBlock Text="Make main" />
                     </Button>
                     <Button Grid.Column="3" Classes="ghost icon" Command="{Binding RevealCommand}" ToolTip.Tip="Open folder">
@@ -600,9 +605,9 @@
           <TextBlock Text="{Binding AddonsSummary}" Classes="muted caption" VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
             <Button Classes="ghost" Command="{Binding BrowseAddonsCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="Browse Modrinth" VerticalAlignment="Center" />
-                <ui:LucideIcon Kind="ExternalLink" />
+              <StackPanel Classes="label">
+                <TextBlock Text="{Binding BrowseAddonsText}" />
+                <ui:LucideIcon Kind="{Binding BrowseAddonsIcon}" />
               </StackPanel>
             </Button>
             <Button Classes="icon" Command="{Binding ReloadCommand}" ToolTip.Tip="Refresh">
@@ -612,9 +617,9 @@
               <ui:LucideIcon Kind="FolderOpen" />
             </Button>
             <Button Classes="soft" Command="{Binding AddAddonCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="Plus" />
-                <TextBlock VerticalAlignment="Center">
+                <TextBlock>
                   <Run Text="Add " /><Run Text="{Binding AddonsNoun}" /><Run Text="s" />
                 </TextBlock>
               </StackPanel>
@@ -659,15 +664,15 @@
             <TextBlock Text="{Binding AddonsEmptyText}" Classes="secondary wrap" TextAlignment="Center" />
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
               <Button Command="{Binding BrowseAddonsCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Compass" />
-                  <TextBlock Text="Browse Modrinth" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding BrowseAddonsText}" />
                 </StackPanel>
               </Button>
               <Button Classes="soft" Command="{Binding AddAddonCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Plus" />
-                  <TextBlock Text="Add from file" VerticalAlignment="Center" />
+                  <TextBlock Text="Add from file" />
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -725,10 +730,10 @@
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding Details}" Classes="muted caption" ToolTip.Tip="{Binding FullDate}" HorizontalAlignment="Left" />
                     </StackPanel>
-                    <Button Grid.Column="2" Classes="soft" Padding="16,8" MinHeight="32" Command="{Binding RestoreCommand}">
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ui:LucideIcon Kind="ArchiveRestore" Size="15" />
-                        <TextBlock Text="Restore" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Classes="soft small" Command="{Binding RestoreCommand}">
+                      <StackPanel Classes="label">
+                        <ui:LucideIcon Kind="ArchiveRestore" />
+                        <TextBlock Text="Restore" />
                       </StackPanel>
                     </Button>
                     <Button Grid.Column="3" Classes="ghost icon" Command="{Binding RevealCommand}" ToolTip.Tip="Show in folder">
@@ -779,6 +784,48 @@
           </ui:SquircleBorder>
           <Border Classes="divider section-rule lines-only" />
 
+          <!--
+            The icon as it is: clicking it chooses a picture, and a picture dropped on it does the same. Without one the
+            server shows its letter. The switch puts the same picture beside the message of the day in Minecraft.
+          -->
+          <ui:SquircleBorder Classes="section">
+            <StackPanel Spacing="16">
+              <TextBlock Text="Icon" Classes="h3" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <Button x:Name="IconTarget" Theme="{StaticResource ModalCardButton}" Classes="look"
+                        Classes.drop="{Binding IsIconDropTarget}" Width="96" Height="96"
+                        Command="{Binding ChooseIconCommand}" ToolTip.Tip="Choose a picture for the icon"
+                        AutomationProperties.Name="Icon">
+                  <Panel>
+                    <ui:SquircleBorder Classes="tile" CornerRadius="24" ClipToBounds="True">
+                      <art:ServerIconView Server="{Binding Server}" />
+                    </ui:SquircleBorder>
+                    <ui:SquircleBorder Classes="look-scrim" CornerRadius="24">
+                      <ui:LucideIcon Kind="ImagePlus" Size="24" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </ui:SquircleBorder>
+                    <ui:SquircleBorder Classes="look-ring" CornerRadius="24" />
+                  </Panel>
+                </Button>
+                <StackPanel Grid.Column="1" Spacing="16" VerticalAlignment="Center">
+                  <TextBlock Text="Click the icon to choose a picture, or drop one on it. Square pictures fit best." Classes="secondary caption wrap" />
+                  <Button HorizontalAlignment="Left" Command="{Binding UseLetterIconCommand}" IsVisible="{Binding Server.HasIconImage}">
+                    <TextBlock Text="Use the letter instead" />
+                  </Button>
+                </StackPanel>
+              </Grid>
+              <Border Classes="divider" />
+              <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="Show it in Minecraft's server list" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding ListIconText}" Classes="secondary caption wrap" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowsListIcon}" IsEnabled="{Binding Server.HasIconImage}"
+                              AutomationProperties.Name="Show it in Minecraft's server list" />
+              </Grid>
+            </StackPanel>
+          </ui:SquircleBorder>
+          <Border Classes="divider section-rule lines-only" />
+
           <ui:SquircleBorder Classes="section">
             <StackPanel Spacing="16">
               <TextBlock Text="Server software" Classes="h3" />
@@ -788,9 +835,9 @@
                   <TextBlock Text="Download the newest build of this version (bug fixes and security updates)." Classes="secondary caption" />
                 </StackPanel>
                 <Button Grid.Column="1" Command="{Binding UpdateSoftwareCommand}" IsEnabled="{Binding Server.CanEditFiles}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Classes="label">
                     <ui:LucideIcon Kind="Download" />
-                    <TextBlock Text="Update" VerticalAlignment="Center" />
+                    <TextBlock Text="Update" />
                   </StackPanel>
                 </Button>
               </Grid>
@@ -865,9 +912,9 @@
                 <TextBlock Text="Permanently removes the server folder, including its worlds and backups." Classes="secondary caption" />
               </StackPanel>
               <Button Grid.Column="1" Classes="danger" Command="{Binding DeleteServerCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Trash2" />
-                  <TextBlock Text="Delete" VerticalAlignment="Center" />
+                  <TextBlock Text="Delete" />
                 </StackPanel>
               </Button>
             </Grid>

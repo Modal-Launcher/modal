@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Components.ServerRowSkeleton">
+
+  <!-- Placeholder in the shape of a server's row (My servers in Lines), while the page warms up -->
+  <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
+    <ui:Skeleton Width="40" Height="40" CornerRadius="11" />
+    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+      <ui:Skeleton Classes="title" Width="150" HorizontalAlignment="Left" />
+      <ui:Skeleton Classes="text" Width="110" HorizontalAlignment="Left" />
+    </StackPanel>
+    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+      <ui:Skeleton Classes="text" Width="40" />
+      <ui:Skeleton Classes="text" Width="104" />
+    </StackPanel>
+    <ui:Skeleton Grid.Column="3" Width="88" Height="24" CornerRadius="8" VerticalAlignment="Center" />
+    <ui:Skeleton Grid.Column="4" Width="84" Height="32" CornerRadius="10" VerticalAlignment="Center" />
+  </Grid>
+</UserControl>
