@@ -66,8 +66,38 @@
   <Style Selector="mvp|InstanceDetailView Button.version-picker">
     <Setter Property="CornerRadius" Value="12" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Grid.version-choice.missing">
-    <Setter Property="Opacity" Value="0.5" />
+  <!-- An instance's or a server's header in a small window ("tight"): the name comes first, so the version picker is its
+       icon (the version is beside the loader too), and the main button is narrower -->
+  <Style Selector="Grid.hero-head Button.main-action, Grid.server-head Button.main-action">
+    <Setter Property="MinWidth" Value="140" />
+  </Style>
+  <Style Selector="Grid.hero-head.tight Button.main-action, Grid.server-head.tight Button.main-action">
+    <Setter Property="MinWidth" Value="112" />
+  </Style>
+  <Style Selector="mvp|InstanceDetailView Grid.hero-head.tight TextBlock.version-label">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Grid.server-head StackPanel.named">
+    <Setter Property="Margin" Value="16,0,16,0" />
+  </Style>
+  <Style Selector="Grid.server-head.tight StackPanel.named">
+    <Setter Property="Margin" Value="16,0,8,0" />
+  </Style>
+  <Style Selector="Grid.server-head.tight ui|LucideIcon.copy-mark">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <!-- My servers in a small window: a shorter search and Import as its icon, so the page's name fits -->
+  <Style Selector="Grid.servers-head TextBox.search">
+    <Setter Property="Width" Value="240" />
+  </Style>
+  <Style Selector="Grid.servers-head.tight TextBox.search">
+    <Setter Property="Width" Value="176" />
+  </Style>
+  <Style Selector="Grid.servers-head.tight TextBlock.import-label">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="mvp|InstanceDetailView Grid.version-choice.missing TextBlock.version-name">
+    <Setter Property="Foreground" Value="{DynamicResource ModalTextSecondaryBrush}" />
   </Style>
 
   <!-- A modpack's version in its Update list: a row of its own, the installed one edged in the accent -->
@@ -142,7 +172,7 @@
     The sidebar, full or compact (dragged narrow): compact shows icons only, centred, with each name as a tooltip
     (tooltips only there: next to the names they'd only repeat them). The activity card becomes a single icon.
   -->
-  <!-- Its own colour in Cards (Lines puts it on the window's, with only its edge line between) -->
+  <!-- The darkest layer, in both layouts: it frames the page -->
   <Style Selector="ui|SquircleBorder#Sidebar.sidebar">
     <Setter Property="Background" Value="{DynamicResource ModalSidebarBrush}" />
   </Style>
@@ -255,15 +285,18 @@
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="FontWeight" Value="Medium" />
   </Style>
+  <!-- Hovered and pressed stay see-through like the chip itself: a fade from its faint white to an opaque grey passed
+       through a bright half-opaque grey on the way, a white flash -->
   <Style Selector="mvp|ProjectDetailView Button.chip:pointerover, mvp|ProjectPanelView Button.chip:pointerover, mvp|ServerDetailView Button.chip:pointerover">
-    <Setter Property="Background" Value="{DynamicResource ModalSurfaceHoverBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ModalQuietHoverBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalBorderStrongBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
   </Style>
   <Style Selector="mvp|ProjectDetailView Button.chip:pressed, mvp|ProjectPanelView Button.chip:pressed, mvp|ServerDetailView Button.chip:pressed">
+    <Setter Property="Background" Value="{DynamicResource ModalQuietPressedBrush}" />
     <Setter Property="RenderTransform" Value="scale(0.95)" />
   </Style>
-  <Style Selector="mvp|ProjectDetailView Button.chip.selected, mvp|ProjectPanelView Button.chip.selected, mvp|ServerDetailView Button.chip.selected, mvp|ProjectDetailView Button.chip.selected:pointerover, mvp|ProjectPanelView Button.chip.selected:pointerover, mvp|ServerDetailView Button.chip.selected:pointerover">
+  <Style Selector="mvp|ProjectDetailView Button.chip.selected, mvp|ProjectPanelView Button.chip.selected, mvp|ServerDetailView Button.chip.selected, mvp|ProjectDetailView Button.chip.selected:pointerover, mvp|ProjectPanelView Button.chip.selected:pointerover, mvp|ServerDetailView Button.chip.selected:pointerover, mvp|ProjectDetailView Button.chip.selected:pressed, mvp|ProjectPanelView Button.chip.selected:pressed, mvp|ServerDetailView Button.chip.selected:pressed">
     <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
@@ -277,9 +310,9 @@
   <!-- ===================================================================== Pickers and menus -->
   <!-- A button that shows the current choice and opens a menu (Discover's instance picker) -->
   <Style Selector="mvp|DiscoverView Button.picker">
-    <Setter Property="Padding" Value="8,8,16,8" />
+    <Setter Property="Padding" Value="8,4,16,4" />
     <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Height" Value="40" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
   </Style>
 
@@ -303,6 +336,32 @@
   </Style>
   <Style Selector="Button.menu-row.current, Button.menu-row.current:pointerover">
     <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
+  </Style>
+
+  <!-- One of a few to pick in a pop-up (a name to play as, where a modpack goes): a bordered row, the picked one in the accent -->
+  <Style Selector="Button.pick">
+    <Setter Property="Background" Value="{DynamicResource ModalSubtleFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ModalBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.pick:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ModalSubtleFillHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ModalBorderStrongBrush}" />
+  </Style>
+  <Style Selector="Button.pick:pressed">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <Style Selector="Button.pick.selected, Button.pick.selected:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentBrush}" />
+  </Style>
+  <Style Selector="Button.pick:disabled">
+    <Setter Property="Opacity" Value="0.5" />
   </Style>
 
   <!-- A split button's menu half: its chevron turns up while the menu is open -->
@@ -430,7 +489,7 @@
     <Setter Property="Margin" Value="4" />
   </Style>
   <Style Selector="Window:not(.lines) ColorView TabItem:selected /template/ Border#PART_LayoutRoot, Window:not(.lines) ColorView TabItem:selected:pointerover /template/ Border#PART_LayoutRoot, Window:not(.lines) ColorView TabItem:selected:pressed /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="{DynamicResource ModalSurfaceHoverBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ModalQuietPressedBrush}" />
   </Style>
   <Style Selector="Window:not(.lines) ColorView TabItem /template/ Border#PART_SelectedPipe, Window:not(.lines) ColorView TabItem:selected /template/ Border#PART_SelectedPipe">
     <Setter Property="IsVisible" Value="False" />
@@ -502,6 +561,14 @@
   </Style>
   <!-- Navigation lists: the open page's bar only fades in (no growing), and rows don't give when pressed -->
   <Style Selector="Window.reduce-motion ListBoxItem /template/ ui|SquircleBorder#PART_Indicator">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <!-- Tabs: the open one's underline only fades in -->
+  <Style Selector="Window.reduce-motion ListBoxItem /template/ Border#PART_SegmentLine, Window.reduce-motion ListBoxItem /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <!-- Reduce motion: a pressed button only changes colour (DESIGN-GUIDELINES.md, Buttons) -->
+  <Style Selector="Window.reduce-motion Button:pressed">
     <Setter Property="RenderTransform" Value="none" />
   </Style>
   <Style Selector="Window.reduce-motion ListBoxItem:pressed /template/ Panel#PART_Lift, Window.reduce-motion ListBoxItem.held /template/ Panel#PART_Lift, Window.reduce-motion ui|SquircleBorder#Sidebar Button.nav:pressed, Window.reduce-motion ui|SquircleBorder#Sidebar Button.account:pressed">
@@ -841,7 +908,7 @@
     An instance's icon and banner in its settings, shown as they are and changed by clicking them: hovering darkens the
     picture and says what a click does, a picture dragged over one rings it in the accent, and so does keyboard focus.
   -->
-  <Style Selector="mvp|InstanceDetailView Button.look">
+  <Style Selector="Button.look">
     <Setter Property="RenderTransform" Value="none" />
     <Setter Property="Transitions">
       <Transitions>
@@ -849,10 +916,10 @@
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look:pressed">
+  <Style Selector="Button.look:pressed">
     <Setter Property="RenderTransform" Value="scale(0.98)" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look ui|SquircleBorder.look-banner">
+  <Style Selector="Button.look ui|SquircleBorder.look-banner">
     <Setter Property="Background" Value="{DynamicResource ModalSubtleFillBrush}" />
     <Setter Property="Transitions">
       <Transitions>
@@ -860,16 +927,16 @@
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look StackPanel.look-empty">
+  <Style Selector="Button.look StackPanel.look-empty">
     <Setter Property="TextElement.Foreground" Value="{DynamicResource ModalTextSecondaryBrush}" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look.empty:pointerover ui|SquircleBorder.look-banner">
+  <Style Selector="Button.look.empty:pointerover ui|SquircleBorder.look-banner">
     <Setter Property="Background" Value="{DynamicResource ModalSubtleFillHoverBrush}" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look.empty:pointerover StackPanel.look-empty">
+  <Style Selector="Button.look.empty:pointerover StackPanel.look-empty">
     <Setter Property="TextElement.Foreground" Value="{DynamicResource ModalTextBrush}" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look ui|SquircleBorder.look-scrim">
+  <Style Selector="Button.look ui|SquircleBorder.look-scrim">
     <Setter Property="Background" Value="#80000000" />
     <Setter Property="IsHitTestVisible" Value="False" />
     <Setter Property="Opacity" Value="0" />
@@ -879,37 +946,32 @@
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look:pointerover ui|SquircleBorder.look-scrim">
+  <Style Selector="Button.look:pointerover ui|SquircleBorder.look-scrim">
     <Setter Property="Opacity" Value="1" />
   </Style>
   <!-- With no banner yet, its own words say what a click does: nothing goes over them -->
-  <Style Selector="mvp|InstanceDetailView Button.look.empty:pointerover ui|SquircleBorder.look-scrim">
+  <Style Selector="Button.look.empty:pointerover ui|SquircleBorder.look-scrim">
     <Setter Property="Opacity" Value="0" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look.drop ui|SquircleBorder.look-scrim">
+  <Style Selector="Button.look.drop ui|SquircleBorder.look-scrim">
     <Setter Property="Opacity" Value="1" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look TextBlock.drop-label">
+  <Style Selector="Button.look TextBlock.drop-label">
     <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look.drop TextBlock.drop-label">
+  <Style Selector="Button.look.drop TextBlock.drop-label">
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look.drop TextBlock.hover-label">
+  <Style Selector="Button.look.drop TextBlock.hover-label">
     <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look ui|SquircleBorder.look-ring">
+  <Style Selector="Button.look ui|SquircleBorder.look-ring">
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.look:focus-visible ui|SquircleBorder.look-ring, mvp|InstanceDetailView Button.look.drop ui|SquircleBorder.look-ring">
+  <Style Selector="Button.look:focus-visible ui|SquircleBorder.look-ring, Button.look.drop ui|SquircleBorder.look-ring">
     <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentBrush}" />
-  </Style>
-  <Style Selector="mvp|InstanceDetailView Grid.look Button.small">
-    <Setter Property="Padding" Value="8,4" />
-    <Setter Property="MinHeight" Value="28" />
-    <Setter Property="FontSize" Value="12.5" />
   </Style>
 
   <!-- A screenshot's actions show when it's hovered -->
@@ -929,11 +991,11 @@
     <Setter Property="Background" Value="#B30B0E13" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
     <Setter Property="Foreground" Value="White" />
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="Width" Value="{StaticResource ModalButtonHeightSmall}" />
+    <Setter Property="Height" Value="{StaticResource ModalButtonHeightSmall}" />
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
   <Style Selector="mvp|ScreenshotsView Button.glass:pointerover, mvp|InstanceDetailView Button.glass:pointerover">
     <Setter Property="Background" Value="#E60B0E13" />
@@ -981,7 +1043,7 @@
     <Setter Property="Foreground" Value="#F2FFFFFF" />
   </Style>
   <Style Selector="mvp|InstanceDetailView Grid.hero-head.on-banner ui|SquircleBorder.badge.accent > TextBlock">
-    <Setter Property="Foreground" Value="#7DD3FF" />
+    <Setter Property="Foreground" Value="{DynamicResource ModalAccentOnPictureBrush}" />
   </Style>
   <Style Selector="mvp|InstanceDetailView Button.on-banner:not(.accent):not(.danger)">
     <Setter Property="Background" Value="#800B0E13" />
@@ -995,22 +1057,20 @@
   <Style Selector="mvp|InstanceDetailView Button.on-banner:not(.accent):not(.danger):pressed">
     <Setter Property="Background" Value="#CC0B0E13" />
   </Style>
-  <Style Selector="mvp|InstanceDetailView Button.on-banner:not(.accent):not(.danger) ui|LucideIcon">
+  <!-- (Its own icons: not those in a menu it opens, which has no picture behind it) -->
+  <Style Selector="mvp|InstanceDetailView Button.on-banner:not(.accent):not(.danger) > ui|LucideIcon, mvp|InstanceDetailView Button.on-banner:not(.accent):not(.danger) > StackPanel > ui|LucideIcon">
     <Setter Property="Foreground" Value="#E6FFFFFF" />
   </Style>
   <Style Selector="mvp|InstanceDetailView Button.accent.on-banner">
-    <Setter Property="Background" Value="#D95CC8FF" />
+    <Setter Property="Background" Value="{DynamicResource ModalAccentGlassBrush}" />
   </Style>
   <Style Selector="mvp|InstanceDetailView Button.accent.on-banner:pointerover">
-    <Setter Property="Background" Value="#F27AD3FF" />
+    <Setter Property="Background" Value="{DynamicResource ModalAccentHoverBrush}" />
   </Style>
   <Style Selector="mvp|InstanceDetailView Button.accent.on-banner:pressed">
-    <Setter Property="Background" Value="#F24FBCF5" />
+    <Setter Property="Background" Value="{DynamicResource ModalAccentPressedBrush}" />
   </Style>
   <Style Selector="mvp|InstanceDetailView Button.back.on-banner">
-    <Setter Property="Width" Value="38" />
-    <Setter Property="Height" Value="38" />
-    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Margin" Value="-8,0,16,0" />
   </Style>
 
@@ -1220,12 +1280,17 @@
     <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
   </Style>
   <Style Selector="mvp|DiscoverView Button.filter-chip:pressed, mvp|ScreenshotsView Button.filter-chip:pressed">
+    <Setter Property="Background" Value="{DynamicResource ModalSubtleFillHoverBrush}" />
     <Setter Property="RenderTransform" Value="scale(0.95)" />
   </Style>
-  <Style Selector="mvp|DiscoverView Button.filter-chip.selected, mvp|ScreenshotsView Button.filter-chip.selected, mvp|DiscoverView Button.filter-chip.selected:pointerover, mvp|ScreenshotsView Button.filter-chip.selected:pointerover">
+  <Style Selector="mvp|DiscoverView Button.filter-chip.selected, mvp|ScreenshotsView Button.filter-chip.selected, mvp|DiscoverView Button.filter-chip.selected:pointerover, mvp|ScreenshotsView Button.filter-chip.selected:pointerover, mvp|DiscoverView Button.filter-chip.selected:pressed, mvp|ScreenshotsView Button.filter-chip.selected:pressed">
     <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+  </Style>
+  <!-- Would show nothing with the other filters as they are -->
+  <Style Selector="mvp|ScreenshotsView Button.filter-chip.none">
+    <Setter Property="Opacity" Value="0.5" />
   </Style>
   <!-- Picked to be left out (disclosures): red and crossed out, so it never reads as "only these" -->
   <Style Selector="mvp|DiscoverView Button.filter-chip.excluded, mvp|DiscoverView Button.filter-chip.excluded:pointerover">
@@ -1298,7 +1363,7 @@
   </Style>
 
   <!-- Picked filters above the results; clicking one removes it -->
-  <Style Selector="mvp|DiscoverView Button.active-filter">
+  <Style Selector="mvp|DiscoverView Button.active-filter, mvp|ScreenshotsView Button.active-filter">
     <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
@@ -1308,11 +1373,11 @@
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="FontWeight" Value="Medium" />
   </Style>
-  <Style Selector="mvp|DiscoverView Button.active-filter:pointerover">
+  <Style Selector="mvp|DiscoverView Button.active-filter:pointerover, mvp|ScreenshotsView Button.active-filter:pointerover">
     <Setter Property="Background" Value="{DynamicResource ModalAccentSoftHoverBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
   </Style>
-  <Style Selector="mvp|DiscoverView Button.active-filter ui|LucideIcon">
+  <Style Selector="mvp|DiscoverView Button.active-filter ui|LucideIcon, mvp|ScreenshotsView Button.active-filter ui|LucideIcon">
     <Setter Property="Size" Value="13" />
     <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
   </Style>
@@ -1463,32 +1528,8 @@
   </Style>
 
   <!-- ===================================================================== Settings › Game › the minecraft2shell pack check -->
-  <!-- Each checked pack: its verdict as a coloured tile (clear, fonts that look normal, a font built wrong, couldn't check) -->
-  <Style Selector="ui|SquircleBorder.pack-result ui|SquircleBorder.verdict">
-    <Setter Property="Background" Value="{DynamicResource ModalSubtleFillBrush}" />
-  </Style>
-  <Style Selector="ui|SquircleBorder.pack-result ui|SquircleBorder.verdict ui|LucideIcon">
-    <Setter Property="Foreground" Value="{DynamicResource ModalTextMutedBrush}" />
-  </Style>
-  <Style Selector="ui|SquircleBorder.pack-result.clear ui|SquircleBorder.verdict">
-    <Setter Property="Background" Value="{DynamicResource ModalSuccessSoftBrush}" />
-  </Style>
-  <Style Selector="ui|SquircleBorder.pack-result.clear ui|SquircleBorder.verdict ui|LucideIcon">
-    <Setter Property="Foreground" Value="{DynamicResource ModalSuccessBrush}" />
-  </Style>
-  <Style Selector="ui|SquircleBorder.pack-result.fonts ui|SquircleBorder.verdict">
-    <Setter Property="Background" Value="{DynamicResource ModalAccentSoftBrush}" />
-  </Style>
-  <Style Selector="ui|SquircleBorder.pack-result.fonts ui|SquircleBorder.verdict ui|LucideIcon">
-    <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
-  </Style>
+  <!-- A checked pack with something wrong has a yellow edge; its title says what -->
   <Style Selector="ui|SquircleBorder.pack-result.warning">
     <Setter Property="BorderBrush" Value="{DynamicResource ModalWarningBrush}" />
-  </Style>
-  <Style Selector="ui|SquircleBorder.pack-result.warning ui|SquircleBorder.verdict">
-    <Setter Property="Background" Value="{DynamicResource ModalWarningSoftBrush}" />
-  </Style>
-  <Style Selector="ui|SquircleBorder.pack-result.warning ui|SquircleBorder.verdict ui|LucideIcon">
-    <Setter Property="Foreground" Value="{DynamicResource ModalWarningBrush}" />
   </Style>
 </Styles>

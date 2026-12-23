@@ -98,11 +98,14 @@ public static class FreeTypePatch
 
     /// <summary>
     /// The architecture a Java runs as. On Windows it's read from java.exe itself (an x64 Java on an ARM PC runs
-    /// emulated and needs the x64 library); elsewhere it's taken to be the PC's.
+    /// emulated and needs the x64 library), and on a Mac from java too (Rosetta); on Linux it's taken to be the PC's.
     /// </summary>
     public static Architecture JavaArchitecture(string javaPath)
     {
         var fallback = RuntimeInformation.OSArchitecture;
+        if (OperatingSystem.IsMacOS())
+            return Mac.MacBinary.Read(javaPath) is not { Count: > 0 } made ? fallback
+                : made.Contains(Architecture.Arm64) && Mac.MacHost.Current?.IsAppleSilicon == true ? Architecture.Arm64 : Architecture.X64;
         if (!OperatingSystem.IsWindows()) return fallback;
         try
         {

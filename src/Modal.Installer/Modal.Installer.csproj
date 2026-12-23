@@ -7,6 +7,8 @@
     <ApplicationIcon>..\Modal\Assets\modal.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- Publishing leaves out the parts of .NET that aren't used (Directory.Build.props says which) -->
+    <PublishTrimmed>true</PublishTrimmed>
     <!-- Set by build/build.ps1: Velopack's full package of the launcher (Modal-<version>-full.nupkg), which setup lays out. -->
     <PayloadPath Condition="'$(PayloadPath)' == ''">$(MSBuildThisFileDirectory)..\..\artifacts\payload.zip</PayloadPath>
   </PropertyGroup>

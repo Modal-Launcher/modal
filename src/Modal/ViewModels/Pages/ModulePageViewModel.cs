@@ -29,8 +29,28 @@ public sealed class ModulePageViewModel : PageViewModel
 
     public ModuleViewModel Module { get; }
     public string Title => Module.Manifest.Sidebar?.Title ?? Module.Name;
-    public LucideIconKind Icon => ModuleViewModel.IconFor(Module.Manifest.Sidebar?.Icon ?? Module.IconName);
-    public string From => Module.IsVerified ? $"A page from {Module.Name}, a module made by Modal" : $"A page from {Module.Name}, not part of Modal";
+
+    /// <summary>
+    /// Its icon in the sidebar: what the module has changed it to, else what its module.json says. One of Modal's, or a
+    /// drawing of its own (the module's usual icon, should that be unreadable).
+    /// </summary>
+    public (LucideIconKind Kind, UI.Controls.IconDrawing? Drawing) Look()
+    {
+        var name = _services.Modules.SidebarIcons.GetValueOrDefault("module:" + Module.Id) ?? Module.Manifest.Sidebar?.Icon;
+        if (!ModuleIcon.IsFile(name)) return (ModuleViewModel.IconFor(name ?? Module.IconName), null);
+        try
+        {
+            return (Module.Icon, Module.DrawingFor(name!));
+        }
+        catch (ModuleException ex)
+        {
+            Module.AddLog(ex.Message);
+            return (Module.Icon, null);
+        }
+    }
+
+    public string From => Module.IsBuiltIn ? $"A page from {Module.Name}, a module made by Modal"
+        : Module.IsVerified ? $"A page from {Module.Name}, a module verified by Modal" : $"A page from {Module.Name}, not part of Modal";
     public ModuleNode? Node => Module.PageNode;
     public bool ShowGate => Module.NeedsNetworkAgreement;
     public bool ShowContent => !ShowGate && Node is not null;

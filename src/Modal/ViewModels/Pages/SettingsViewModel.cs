@@ -1,6 +1,7 @@
 ﻿using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Auth;
 using Modal.Core.Mods;
 using Modal.Core.Net;
@@ -43,6 +44,9 @@ public sealed partial class SettingsViewModel : DialogViewModel
             new SettingsSection("Mod platforms", "Modrinth and CurseForge", UI.Icons.LucideIconKind.Puzzle),
             new SettingsSection("About", "Version and data folder", UI.Icons.LucideIconKind.Info),
         };
+        if (LinuxOptionsViewModel.IsShown)
+            Sections.Insert(Sections.IndexOf(Sections.First(s => s.Title == "Game")) + 1,
+                new SettingsSection("Linux", "Graphics card, display and tools", UI.Icons.LucideIconKind.SquareTerminal));
         _selectedSection = Sections[0];
         SyncModuleSections();
         _services.Modules.SurfacesUpdated += SyncModuleSections;
@@ -88,7 +92,10 @@ public sealed partial class SettingsViewModel : DialogViewModel
     /// <summary>The module whose tab is open, if it's one of theirs.</summary>
     public ModuleViewModel? SelectedModule => SelectedSection?.Module;
     public bool IsModuleSection => SelectedModule is not null;
-    public string ModuleNote => SelectedModule?.IsVerified == true ? "This module comes with Modal." : "Everything here comes from this module, not from Modal.";
+    public string ModuleNote => SelectedModule?.IsBuiltIn == true ? "This module is made by Modal."
+        : SelectedModule?.IsVerified == true ? "Modal checked and verified this exact version. Everything here still comes from the module, not from Modal."
+        : SelectedModule?.IsWithdrawn == true ? "Modal verified this version once, and has since withdrawn that. Everything here comes from this module, not from Modal."
+        : "Everything here comes from this module, not from Modal.";
 
     /// <summary>It goes online, and this tab is the first place to say so.</summary>
     public bool ShowsModuleGate => SelectedModule?.NeedsNetworkAgreement == true;
@@ -106,7 +113,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public ModulesViewModel Modules { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAppearance), nameof(IsThemes), nameof(IsDiscover), nameof(IsGame),
+    [NotifyPropertyChangedFor(nameof(IsAppearance), nameof(IsThemes), nameof(IsDiscover), nameof(IsGame), nameof(IsLinux),
         nameof(IsPlatforms), nameof(IsSync), nameof(IsModules), nameof(IsDiscordSection), nameof(IsLanguages), nameof(IsAbout), nameof(HeaderTitle), nameof(HeaderSubtitle), nameof(IsThemeEditor), nameof(SelectedModule), nameof(IsModuleSection), nameof(ModuleNote), nameof(ShowsModuleGate), nameof(ModuleGateText))]
     private SettingsSection _selectedSection;
 
@@ -125,7 +132,14 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public bool IsThemes => Is("Themes");
     public bool IsDiscover => Is("Discover");
     public bool IsGame => Is("Game");
+    public bool IsLinux => Is("Linux");
     public bool IsSync => Is("Sync");
+
+    /// <summary>Settings › Linux; made when it's first looked at, since it reads what's installed.</summary>
+    public LinuxOptionsViewModel? LinuxOptions => LinuxOptionsViewModel.IsShown
+        ? _linuxOptions ??= new LinuxOptionsViewModel(S.Linux, () => { Save(); OnPropertyChanged(nameof(ShowSandboxX11Warning)); })
+        : null;
+    private LinuxOptionsViewModel? _linuxOptions;
     public bool IsModules => Is("Modules");
     public bool IsPlatforms => Is("Mod platforms");
     public bool IsDiscordSection => Is("Discord");
@@ -233,6 +247,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
     [ObservableProperty] private bool _seasonalEvents;
 
     [ObservableProperty] private bool _halloweenEvent;
+    [ObservableProperty] private bool _christmasEvent;
 
     /// <summary>The list of events under "Seasonal events" is open (its arrow points up).</summary>
     [ObservableProperty] private bool _isSeasonalOpen;
@@ -245,7 +260,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         if (_loading) return;
         S.SeasonalEvents = value;
         Save();
-        Halloween.Current.Refresh();
+        SeasonalEvent.Refresh();
     }
 
     partial void OnHalloweenEventChanged(bool value)
@@ -253,7 +268,15 @@ public sealed partial class SettingsViewModel : DialogViewModel
         if (_loading) return;
         S.HalloweenEvent = value;
         Save();
-        Halloween.Current.Refresh();
+        SeasonalEvent.Refresh();
+    }
+
+    partial void OnChristmasEventChanged(bool value)
+    {
+        if (_loading) return;
+        S.ChristmasEvent = value;
+        Save();
+        SeasonalEvent.Refresh();
     }
 
     partial void OnSelectedThemeChanged(string? value)
@@ -379,7 +402,8 @@ public sealed partial class SettingsViewModel : DialogViewModel
     private async Task ForgetTasteAsync()
     {
         var forget = await Dialogs.ConfirmViewModel.ShowAsync(_services, Spelling.Apply("Forget what Modal learned?"),
-            "Your recommendations start over from your instances and what's popular. This can't be undone.", "Forget", danger: true);
+            "Your recommendations start over from your instances and what's popular. This can't be undone.", "Forget", danger: true,
+            picture: new(ConfirmAct.Shed, BlockArt.Logo));
         if (!forget) return;
         _services.Taste.Clear();
         _services.Toasts.Success("Recommendations reset", Spelling.Apply("Modal forgot what it learned."));
@@ -413,10 +437,12 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public bool ShowSandboxLocalNetwork => SandboxGames && OperatingSystem.IsWindows();
 
     /// <summary>On an X11 desktop the sandbox can't keep a mod from other windows (<see cref="Modal.Core.Launch.GameSandbox.SharesX11Desktop"/>).</summary>
-    public bool ShowSandboxX11Warning => SandboxGames && Modal.Core.Launch.GameSandbox.SharesX11Desktop();
+    public bool ShowSandboxX11Warning => SandboxGames && Modal.Core.Launch.GameSandbox.SharesX11Desktop(S.Linux);
     [ObservableProperty] private bool _showSnapshots;
+    [ObservableProperty] private bool _hideFabricErrorWindow;
 
-    public double MaxMemoryMb => Math.Max(2048, OsInfo.TotalMemoryMb - 1024);
+    // A Mac's graphics use the same memory, so more of it is left to them and to macOS.
+    public double MaxMemoryMb => Math.Max(2048, OsInfo.TotalMemoryMb - (OperatingSystem.IsMacOS() ? Math.Max(2048, OsInfo.TotalMemoryMb / 4) : 1024));
     public string MemoryText => Formatting.Memory((int)MemoryMb);
     public string SystemMemoryText => $"Your PC has {Formatting.Memory(OsInfo.TotalMemoryMb)} · recommended {Formatting.Memory(LauncherSettings.RecommendedMemoryMb())}";
 
@@ -512,6 +538,13 @@ public sealed partial class SettingsViewModel : DialogViewModel
     {
         if (_loading) return;
         S.ShowSnapshots = value;
+        Save();
+    }
+
+    partial void OnHideFabricErrorWindowChanged(bool value)
+    {
+        if (_loading) return;
+        S.HideFabricErrorWindow = value;
         Save();
     }
 
@@ -659,6 +692,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         ReduceMotion = S.ReduceMotion;
         SeasonalEvents = S.SeasonalEvents;
         HalloweenEvent = S.HalloweenEvent;
+        ChristmasEvent = S.ChristmasEvent;
         KeepUsageLog = S.UsageLog;
         GpuAcceleration = !S.SoftwareRendering;
         PersonalizedRecommendations = S.PersonalizedRecommendations;
@@ -676,6 +710,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         SandboxGames = S.SandboxGames;
         SandboxLocalNetwork = S.SandboxLocalNetwork;
         ShowSnapshots = S.ShowSnapshots;
+        HideFabricErrorWindow = S.HideFabricErrorWindow;
         LoadDiscord();
         FilterLanguages();
         RefreshKey();

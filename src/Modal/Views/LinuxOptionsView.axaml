@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modal.ViewModels"
+             x:Class="Modal.Views.LinuxOptionsView"
+             x:DataType="vm:LinuxOptionsViewModel">
+  <!-- The Linux settings, in Settings › Linux and in an instance's settings -->
+  <StackPanel Spacing="16">
+    <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding HasSeveralCards}">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Text="Graphics card" FontWeight="SemiBold" />
+        <TextBlock Text="Automatic uses the dedicated card in a laptop that has two." Classes="secondary caption wrap" />
+      </StackPanel>
+      <ComboBox Grid.Column="1" ItemsSource="{Binding GraphicsCardChoices}" SelectedItem="{Binding SelectedCard}" Width="256" VerticalAlignment="Center">
+        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:LinuxChoice"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+
+    <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Text="Display" FontWeight="SemiBold" />
+        <TextBlock Text="What the game draws its window through. Automatic leaves it to Minecraft." Classes="secondary caption wrap" />
+        <SelectableTextBlock TextWrapping="Wrap" FontSize="12" Text="{Binding DisplayNote}" IsVisible="{Binding DisplayNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                             Foreground="{DynamicResource ModalTextSecondaryBrush}" />
+      </StackPanel>
+      <ComboBox Grid.Column="1" ItemsSource="{Binding DisplayChoices}" SelectedItem="{Binding SelectedDisplay}" Width="256" VerticalAlignment="Center">
+        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:LinuxChoice"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+
+    <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Text="GameMode" FontWeight="SemiBold" />
+        <TextBlock Text="Asks Feral's GameMode to favor the game for as long as it runs." Classes="secondary caption wrap" />
+        <TextBlock Text="GameMode isn't installed. Your distribution has it as gamemode." IsVisible="{Binding !IsGameModeInstalled}" Classes="muted caption wrap" />
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" IsChecked="{Binding GameMode}" IsEnabled="{Binding CanSwitchGameMode}" />
+    </Grid>
+
+    <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Text="MangoHud" FontWeight="SemiBold" />
+        <TextBlock Text="Shows the frame rate, temperatures and load over the game, with your own MangoHud settings." Classes="secondary caption wrap" />
+        <TextBlock Text="MangoHud isn't installed. Your distribution has it as mangohud." IsVisible="{Binding !IsMangoHudInstalled}" Classes="muted caption wrap" />
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" IsChecked="{Binding MangoHud}" IsEnabled="{Binding CanSwitchMangoHud}" />
+    </Grid>
+
+    <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Text="Zink" FontWeight="SemiBold" />
+        <TextBlock Text="Draws OpenGL through Vulkan. Try it when the game glitches or won't start with your graphics driver; it can be slower." Classes="secondary caption wrap" />
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" IsChecked="{Binding Zink}" />
+    </Grid>
+
+    <Border Classes="divider" />
+
+    <StackPanel Spacing="8">
+      <TextBlock Text="Libraries" FontWeight="SemiBold" />
+      <TextBlock Text="Minecraft brings its own. Your distribution's can be newer, or patched for your desktop." Classes="secondary caption wrap" />
+      <ItemsControl ItemsSource="{Binding Libraries}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:LinuxLibraryViewModel">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" />
+                <TextBlock Text="{Binding Use}" Classes="muted caption" IsVisible="{Binding PathText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <TextBlock Text="{Binding PathText}" Classes="muted caption" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding PathText}"
+                           IsVisible="{Binding PathText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" Width="256" VerticalAlignment="Center">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:LinuxChoice"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <Border Classes="divider" />
+
+    <StackPanel Spacing="8">
+      <TextBlock Text="Environment variables" FontWeight="SemiBold" />
+      <TextBlock Text="One NAME=value on each line." Classes="secondary caption wrap" />
+      <TextBox Text="{Binding EnvironmentText}" AcceptsReturn="True" MinHeight="80" MaxHeight="200" PlaceholderText="vblank_mode=0"
+               FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="12.5" />
+      <TextBlock Text="{Binding EnvironmentProblem}" IsVisible="{Binding EnvironmentProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 Classes="caption wrap" Foreground="{DynamicResource ModalWarningBrush}" />
+    </StackPanel>
+
+    <StackPanel Spacing="8">
+      <TextBlock Text="Start the game through" FontWeight="SemiBold" />
+      <TextBlock Text="A command put before the game's own." Classes="secondary caption wrap" />
+      <TextBox Text="{Binding Wrapper}" PlaceholderText="gamescope -f --"
+               FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="12.5" />
+      <TextBlock Text="{Binding WrapperProblem}" IsVisible="{Binding WrapperProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 Classes="caption wrap" Foreground="{DynamicResource ModalDangerBrush}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

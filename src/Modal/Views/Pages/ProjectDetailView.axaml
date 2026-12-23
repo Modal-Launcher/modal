@@ -112,9 +112,9 @@
     <DataTemplate x:Key="MemberAvatar" x:DataType="core:ProjectMember">
       <ui:SquircleBorder Classes="tile" Width="40" Height="40" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource ModalAccentSoftBrush}">
         <Panel>
-          <ui:LucideIcon Kind="User" Size="18" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         IsVisible="{Binding AvatarUrl, Converter={x:Static ObjectConverters.IsNull}}" />
-          <Image controls:RemoteImage.Url="{Binding AvatarUrl}" controls:RemoteImage.DecodeWidth="96" Stretch="UniformToFill" />
+          <ui:LucideIcon Kind="UserRound" Size="18" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsVisible="{Binding #Face.(controls:RemoteImage.IsMissing)}" />
+          <Image x:Name="Face" controls:RemoteImage.Url="{Binding AvatarUrl}" controls:RemoteImage.DecodeWidth="96" Stretch="UniformToFill" />
         </Panel>
       </ui:SquircleBorder>
     </DataTemplate>
@@ -152,12 +152,13 @@
                    VerticalAlignment="Center" ToolTip.Tip="{Binding TipText}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6"
                    Background="Transparent" />
         <Button Grid.Column="2" Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                IsVisible="{Binding IsLink}" ToolTip.Tip="{Binding Url}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6"
+                IsVisible="{Binding IsLink}" ToolTip.Tip="{Binding LinkTip}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6"
                 Command="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding Url}">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="{Binding Value}" FontSize="13" FontWeight="Medium" TextDecorations="Underline" />
+          <!-- A long name (some licenses') ends in "…", with the arrow still there -->
+          <controls:ShrinkRow Spacing="4">
+            <TextBlock Text="{Binding Value}" FontSize="13" FontWeight="Medium" TextDecorations="Underline" TextTrimming="CharacterEllipsis" />
             <ui:LucideIcon Kind="ArrowUpRight" Size="13" />
-          </StackPanel>
+          </controls:ShrinkRow>
         </Button>
       </Grid>
     </DataTemplate>
@@ -169,18 +170,18 @@
       <!-- ============================================================ Top bar -->
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,-8">
         <Button Classes="ghost" Command="{Binding BackCommand}" Margin="-16,0,0,0" ToolTip.Tip="Back">
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="ArrowLeft" />
-            <TextBlock Text="Back" VerticalAlignment="Center" />
+            <TextBlock Text="Back" />
           </StackPanel>
         </Button>
         <TextBlock Grid.Column="1" Classes="muted caption" VerticalAlignment="Center" Margin="8,0,0,0">
           <Run Text="{Binding SourceName}" /><Run Text="  ›  " /><Run Text="{Binding TypeName}" />
         </TextBlock>
-        <Button Grid.Column="2" Classes="ghost" Command="{Binding OpenWebsiteCommand}" Margin="0,0,-16,0">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="{Binding OpenOnText}" VerticalAlignment="Center" />
-            <ui:LucideIcon Kind="ExternalLink" Size="16" />
+        <Button controls:Part.Id="project.website" Grid.Column="2" Classes="ghost" Command="{Binding OpenWebsiteCommand}" Margin="0,0,-16,0">
+          <StackPanel Classes="label">
+            <TextBlock Text="{Binding OpenOnText}" />
+            <ui:LucideIcon Kind="ExternalLink" />
           </StackPanel>
         </Button>
       </Grid>
@@ -245,31 +246,32 @@
 
           <!-- Like, and Install (sharing its state with the result card) -->
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Classes="like" Classes.liked="{Binding IsLiked}" Width="44" Height="44" MinHeight="0" Padding="0" CornerRadius="12"
+            <controls:ModulePieces Slot="project.buttons" About="{Binding}" Large="True" />
+            <Button controls:Part.Id="project.like" Classes="like" Classes.liked="{Binding IsLiked}" Width="44" Height="44" MinHeight="0" Padding="0" CornerRadius="12"
                     Command="{Binding ToggleLikeCommand}" ToolTip.Tip="{Binding LikeTip}">
               <ui:LucideIcon Kind="Heart" Size="19" />
             </Button>
             <Panel Width="150" DataContext="{Binding Result}" x:DataType="pages:ModResultViewModel"
                    ToolTip.Tip="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).InstallHint}">
-              <Button Classes="accent" Height="44" MinHeight="0" CornerRadius="12" HorizontalAlignment="Stretch" FontSize="14"
+              <Button controls:Part.Id="project.install" Classes="accent large" HorizontalAlignment="Stretch"
                       Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Download" />
-                  <TextBlock Text="Install" VerticalAlignment="Center" />
+                  <TextBlock Text="Install" />
                 </StackPanel>
               </Button>
-              <Button Classes="soft" Height="44" MinHeight="0" CornerRadius="12" HorizontalAlignment="Stretch" FontSize="14"
+              <Button Classes="soft large" HorizontalAlignment="Stretch"
                       IsVisible="{Binding IsInstalling}" IsHitTestVisible="False" ToolTip.Tip="{Binding InstallStatus}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="LoaderCircle" Classes="spin" />
-                  <TextBlock Text="Installing" VerticalAlignment="Center" />
+                  <TextBlock Text="Installing" />
                 </StackPanel>
               </Button>
-              <Button Classes="soft" Height="44" MinHeight="0" CornerRadius="12" HorizontalAlignment="Stretch" FontSize="14"
+              <Button Classes="soft large" HorizontalAlignment="Stretch"
                       IsVisible="{Binding IsInstalled}" IsHitTestVisible="False">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Check" />
-                  <TextBlock Text="Installed" VerticalAlignment="Center" />
+                  <TextBlock Text="Installed" />
                 </StackPanel>
               </Button>
             </Panel>
@@ -482,9 +484,9 @@
                           </StackPanel>
                         </StackPanel>
                         <Button Grid.Column="2" Classes="soft" Command="{Binding InstallCommand}" VerticalAlignment="Center" MinWidth="112">
-                          <StackPanel Orientation="Horizontal" Spacing="8">
-                            <ui:LucideIcon Kind="Download" Size="16" />
-                            <TextBlock Text="Install" VerticalAlignment="Center" />
+                          <StackPanel Classes="label">
+                            <ui:LucideIcon Kind="Download" />
+                            <TextBlock Text="Install" />
                           </StackPanel>
                         </Button>
                       </Grid>
@@ -507,9 +509,9 @@
             <StackPanel Spacing="24" DataContext="{Binding SelectedVersion}" x:DataType="pages:VersionDetailViewModel">
               <Button Classes="ghost" HorizontalAlignment="Left" Margin="-16,0,0,-8"
                       Command="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).CloseVersionCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="ArrowLeft" />
-                  <TextBlock Text="All versions" VerticalAlignment="Center" />
+                  <TextBlock Text="All versions" />
                 </StackPanel>
               </Button>
 
@@ -521,9 +523,9 @@
                     <TextBlock Text="{Binding Row.SupportText}" Classes="secondary caption" />
                   </StackPanel>
                   <Button Grid.Column="2" Classes="soft" Command="{Binding InstallCommand}" VerticalAlignment="Center" MinWidth="128">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Classes="label">
                       <ui:LucideIcon Kind="Download" />
-                      <TextBlock Text="Install" VerticalAlignment="Center" />
+                      <TextBlock Text="Install" />
                     </StackPanel>
                   </Button>
                 </Grid>
@@ -705,8 +707,11 @@
               </MultiBinding>
             </StackPanel.IsVisible>
 
+            <!-- Modules' parts beside a project ("screens") -->
+            <controls:ModuleSlotView Slot="project" Context="{Binding}" />
+
             <!-- Compatibility: the chips filter the Versions tab -->
-            <ui:SquircleBorder Classes="section side" IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ui:SquircleBorder controls:Part.Id="project.compatibility" Classes="section side" IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
               <StackPanel Spacing="16">
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Text="Compatibility" Classes="h3" VerticalAlignment="Center" />
@@ -756,7 +761,7 @@
             </ui:SquircleBorder>
 
             <!-- Links -->
-            <Border Classes="divider section-rule">
+            <Border controls:Part.With="project.links" Classes="divider section-rule">
               <Border.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Source="{x:Static svc:LayoutState.Current}" Path="IsLines" />
@@ -764,7 +769,7 @@
                 </MultiBinding>
               </Border.IsVisible>
             </Border>
-            <ui:SquircleBorder Classes="section side" IsVisible="{Binding HasLinks}">
+            <ui:SquircleBorder controls:Part.Id="project.links" Classes="section side" IsVisible="{Binding HasLinks}">
               <StackPanel Spacing="8">
                 <TextBlock Text="Links" Classes="h3" Margin="0,0,0,8" />
                 <ItemsControl ItemsSource="{Binding Links}" Margin="-16,0">
@@ -786,7 +791,7 @@
             </ui:SquircleBorder>
 
             <!-- Creators -->
-            <Border Classes="divider section-rule">
+            <Border controls:Part.With="project.creators" Classes="divider section-rule">
               <Border.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Source="{x:Static svc:LayoutState.Current}" Path="IsLines" />
@@ -794,7 +799,7 @@
                 </MultiBinding>
               </Border.IsVisible>
             </Border>
-            <ui:SquircleBorder Classes="section side" IsVisible="{Binding HasMembers}">
+            <ui:SquircleBorder controls:Part.Id="project.creators" Classes="section side" IsVisible="{Binding HasMembers}">
               <StackPanel Spacing="16">
                 <TextBlock Text="Creators" Classes="h3" />
                 <!-- The rows reach a little past the text on both sides, so their hover is a full squircle around them -->
@@ -810,12 +815,13 @@
                               CornerRadius="14" CommandParameter="{Binding}"
                               Command="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).OpenCreatorCommand}"
                               IsHitTestVisible="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).IsModrinth}"
-                              ToolTip.Tip="See their profile">
+                              ToolTip.Tip="{Binding ProfileTip}">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
                           <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MemberAvatar}" />
                           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                             <TextBlock Text="{Binding Name}" Classes="name" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding Role}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Role}" Classes="muted caption" TextTrimming="CharacterEllipsis"
+                                 IsVisible="{Binding Role, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                           </StackPanel>
                           <ui:LucideIcon Grid.Column="2" Kind="ChevronRight" Size="16" Classes="chevron muted" VerticalAlignment="Center" />
                         </Grid>
@@ -823,11 +829,13 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <Button Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Left" Content="{Binding ShowAllMembersText}" FontSize="12.5"
+                        Command="{Binding ShowAllMembersCommand}" IsVisible="{Binding HasHiddenMembers}" />
               </StackPanel>
             </ui:SquircleBorder>
 
             <!-- Details -->
-            <Border Classes="divider section-rule">
+            <Border controls:Part.With="project.details" Classes="divider section-rule">
               <Border.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding Source="{x:Static svc:LayoutState.Current}" Path="IsLines" />
@@ -835,7 +843,7 @@
                 </MultiBinding>
               </Border.IsVisible>
             </Border>
-            <ui:SquircleBorder Classes="section side" IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ui:SquircleBorder controls:Part.Id="project.details" Classes="section side" IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
               <StackPanel Spacing="16">
                 <TextBlock Text="Details" Classes="h3" />
                 <ItemsControl ItemsSource="{Binding Info}">

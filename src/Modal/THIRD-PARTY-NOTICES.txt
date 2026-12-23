@@ -1659,3 +1659,43 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+================================================================================
+Fabric logo
+Author: unascribed
+Source: https://github.com/FabricMC/community/tree/main/media/unascribed
+Licence: Creative Commons CC0 1.0 Universal (public domain dedication)
+Used for: Fabric in the New instance dialog's mod loader list. Modified: scaled down from 500 x 500 to 128 x 128.
+================================================================================
+
+The Fabric logo was created by unascribed and dedicated to the public domain under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/). No credit is required; it is given here anyway.
+
+================================================================================
+Quilt logo
+Author: The Quilt Project (branding primarily created by Prospector)
+Source: https://github.com/QuiltMC/art/tree/master/brand (128png/quilt_logo_transparent.png)
+Licence: Creative Commons CC0 1.0 Universal (public domain dedication)
+Used for: Quilt in the New instance dialog's mod loader list. Not modified.
+================================================================================
+
+The Quilt logo is dedicated to the public domain under CC0 1.0 Universal by The Quilt Project
+(https://creativecommons.org/publicdomain/zero/1.0/). No credit is required; it is given here anyway.
+
+================================================================================
+NeoForged icon
+Author: Ridanisaurus, for the NeoForged team
+Source: https://github.com/neoforged/.github/tree/main/art (neoforged.ico)
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+Used for: NeoForge in the New instance dialog's mod loader list. Modified: converted from the 128 x 128 .ico file to a
+PNG of the same size.
+================================================================================
+
+The NeoForged icon, created by Ridanisaurus and copyright the NeoForged team, is licensed under the Creative Commons
+Attribution 4.0 International License. To view a copy of this licence, visit https://creativecommons.org/licenses/by/4.0/
+
+The work is offered as-is: as stated in Section 5 of the licence, the licensor makes no representations or
+warranties of any kind concerning the licensed material, to the extent possible, and is not liable for any losses
+arising from its use. See the full licence at https://creativecommons.org/licenses/by/4.0/legalcode for details.
+
+The three logos above identify their projects. Their licences cover copyright only: Modal uses them to name each
+mod loader, and is not made, sponsored or endorsed by Fabric, Quilt or NeoForged.

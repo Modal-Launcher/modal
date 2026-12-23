@@ -344,7 +344,8 @@ public sealed class CurseForgeClient : IModProvider, IProjectDetailsProvider
                     name,
                     f["downloadUrl"]?.GetValue<string>(),
                     f["hashes"]?.AsArray().FirstOrDefault(h => h?["algo"]?.GetValue<int>() == 1)?["value"]?.GetValue<string>(),
-                    f["fileLength"]?.GetValue<long>() ?? 0));
+                    f["fileLength"]?.GetValue<long>() ?? 0,
+                    f["displayName"]?.GetValue<string>()));
             }
         }
         return files;

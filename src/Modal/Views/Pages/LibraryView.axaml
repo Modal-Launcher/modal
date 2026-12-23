@@ -13,45 +13,98 @@
   <Panel Background="Transparent">
   <DockPanel Classes="page">
     <!-- Header -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,24">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Height="40" Margin="{DynamicResource Layout.PageHead}">
       <StackPanel Spacing="4" VerticalAlignment="Center">
         <TextBlock Text="Instances" Classes="h1" />
       </StackPanel>
-      <TextBox Grid.Column="1" Width="260" Margin="0,0,16,0" VerticalAlignment="Center"
+      <!-- Modules' buttons, before Modal's own so those stay where they are -->
+      <controls:ModulePieces Slot="instances.buttons" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <TextBox controls:Part.Id="instances.search" Grid.Column="1" Width="260" Margin="0,0,16,0" VerticalAlignment="Center"
                PlaceholderText="Search instances" Text="{Binding Search}" IsVisible="{Binding !IsEmpty}">
         <TextBox.InnerLeftContent>
           <ui:LucideIcon Kind="Search" Classes="muted" Margin="16,0,0,0" />
         </TextBox.InnerLeftContent>
       </TextBox>
-      <Button Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding ImportCommand}"
-              ToolTip.Tip="Install a Modrinth modpack (.mrpack) from this PC. You can also drop one on this page.">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="FolderInput" />
-          <TextBlock Text="Import" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-      <Button Grid.Column="3" Classes="accent" VerticalAlignment="Center" Command="{Binding NewInstanceCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
+      <!-- Everything new on this page, in one menu -->
+      <Button controls:Part.Id="instances.new" Grid.Column="2" Classes="accent" VerticalAlignment="Center">
+        <StackPanel Classes="label">
           <ui:LucideIcon Kind="Plus" />
-          <TextBlock Text="New instance" VerticalAlignment="Center" />
+          <TextBlock Text="New" />
+          <ui:LucideIcon Kind="ChevronDown" />
         </StackPanel>
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" VerticalOffset="6">
+            <StackPanel Width="280" Spacing="4" controls:MenuRows.ClosesOnClick="True">
+              <Button Classes="menu-row" Command="{Binding NewInstanceCommand}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <ui:LucideIcon Kind="Box" Size="16" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Spacing="0">
+                    <TextBlock Text="Instance" FontWeight="SemiBold" />
+                    <TextBlock Text="Any version, modded or not" Classes="muted caption" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <Button Classes="menu-row" Command="{Binding NewCategoryCommand}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <ui:LucideIcon Kind="FolderPlus" Size="16" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Spacing="0">
+                    <TextBlock Text="Category" FontWeight="SemiBold" />
+                    <TextBlock Text="A group to drag instances into" Classes="muted caption" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <Button Classes="menu-row" Command="{Binding ImportCommand}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <ui:LucideIcon Kind="FolderInput" Size="16" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Spacing="0">
+                    <TextBlock Text="Import a modpack" FontWeight="SemiBold" />
+                    <TextBlock Text="A Modrinth .mrpack on this PC" Classes="muted caption" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <Button Classes="menu-row" Command="{Binding FriendModsCommand}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <ui:LucideIcon Kind="UsersRound" Size="16" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Spacing="0">
+                    <TextBlock Text="Join a friend" FontWeight="SemiBold" />
+                    <TextBlock Text="With the link they sent you" Classes="muted caption" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
       </Button>
     </Grid>
 
     <!-- Lines: the list's region starts under a frame line, edge to edge -->
     <Border DockPanel.Dock="Top" Classes="hline lines-only bleed" />
 
+    <!-- Modules' parts here ("screens"), each in Modal's frame with its name; nothing takes no room. Under the line, so
+         they never move it; with one, a second line starts the list's region -->
+    <controls:ModuleSlotView x:Name="ModuleParts" DockPanel.Dock="Top" Slot="instances" Margin="{DynamicResource Layout.PageParts}" />
+    <Panel DockPanel.Dock="Top" Classes="lines-only">
+      <Border Classes="hline bleed" IsVisible="{Binding #ModuleParts.IsVisible}" />
+    </Panel>
+
     <Panel>
-      <!-- Lines: one row per instance -->
+      <!--
+        Lines: the categories, each with its instances hanging from it, then the instances in none. An instance can be
+        dragged from one to another (InstanceDrag): what's dragged is drawn on the layer above the list.
+      -->
       <Panel Classes="lines-only">
-        <ListBox Classes="lines bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding Items}"
-                 controls:Reveal.Stagger="True" IsVisible="{Binding !IsWarmingUp}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:InstanceViewModel">
-              <comp:InstanceRow />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+        <Grid Name="LinesArea" Classes="bleed" IsVisible="{Binding !IsWarmingUp}">
+          <ScrollViewer Name="GroupScroller" Classes="lines" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl Name="GroupList" ItemsSource="{Binding Groups}" Margin="0,8,0,24" controls:Reveal.Stagger="True">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="pages:InstanceGroupViewModel">
+                  <comp:InstanceGroupView />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <Canvas Name="DragLayer" IsHitTestVisible="False" />
+        </Grid>
         <ListBox Classes="lines bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding SkeletonCards}"
                  IsVisible="{Binding IsWarmingUp}" IsHitTestVisible="False" ScrollViewer.VerticalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
@@ -64,17 +117,31 @@
 
       <!-- Cards: a grid of cards -->
       <Panel Classes="cards-only">
-      <ScrollViewer Classes="tiles-scroller lines" IsVisible="{Binding !IsEmpty}">
+      <ScrollViewer Classes="tiles-scroller lines" IsVisible="{Binding !ShowEmpty}">
         <Panel Classes="tiles-body">
-          <ItemsControl ItemsSource="{Binding Items}" controls:Reveal.Stagger="True" IsVisible="{Binding !IsWarmingUp}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <ui:AdaptiveGrid MinItemWidth="250" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+          <!-- The page's parts in the player's order: each category's cards under its header (which opens and closes them), and the cards in none -->
+          <ItemsControl ItemsSource="{Binding Groups}" controls:Reveal.Stagger="True" IsVisible="{Binding !IsWarmingUp}">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:InstanceViewModel">
-                <comp:InstanceCard />
+              <DataTemplate x:DataType="pages:InstanceGroupViewModel">
+                <StackPanel IsVisible="{Binding IsShownInCards}">
+                  <comp:InstanceCategoryHeader Classes="cards" IsVisible="{Binding IsCategory}" />
+                  <controls:Fold IsOpen="{Binding IsOpen}">
+                    <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,0,16">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <ui:AdaptiveGrid MinItemWidth="250" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InstanceViewModel">
+                          <comp:InstanceCard />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </controls:Fold>
+                  <!-- Between parts, as in Lines: cards in no category after a category's aren't taken for its own -->
+                  <Border Classes="hline" Margin="0,8,0,16" IsVisible="{Binding HasLineBelow}" />
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -96,13 +163,13 @@
       </Panel>
 
       <!-- No search matches -->
-      <StackPanel IsVisible="{Binding HasNoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+      <StackPanel IsVisible="{Binding ShowNoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
         <ui:LucideIcon Kind="Search" Size="32" StrokeThickness="1.5" Classes="muted" HorizontalAlignment="Center" />
         <TextBlock Text="No instances match your search" Classes="h3" HorizontalAlignment="Center" />
       </StackPanel>
 
       <!-- Nothing yet -->
-      <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="380">
+      <StackPanel IsVisible="{Binding ShowEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="380">
         <!--
           A small stack of instances, as they look in the list: two of Modal's own letter icons fanned out behind, and a
           modpack in front (Performized's icon, MIT, credited in Settings › About). A ring in the window's colour
@@ -129,15 +196,15 @@
                    Text="Create one to pick a Minecraft version and mod loader. Modal takes care of Java and the downloads." />
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
           <Button Classes="accent" Command="{Binding NewInstanceCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="Plus" />
-              <TextBlock Text="New instance" VerticalAlignment="Center" />
+              <TextBlock Text="New instance" />
             </StackPanel>
           </Button>
           <Button Command="{Binding ImportCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="FolderInput" />
-              <TextBlock Text="Import modpack" VerticalAlignment="Center" />
+              <TextBlock Text="Import modpack" />
             </StackPanel>
           </Button>
         </StackPanel>

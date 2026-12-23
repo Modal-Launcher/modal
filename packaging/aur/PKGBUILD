@@ -1,8 +1,8 @@
 # Maintainer: Modal <https://github.com/Modal-Launcher/modal>
 # pkgver, _tag and sha256sums are filled in by .github/workflows/release.yml for each release.
 pkgname=modal-bin
-pkgver=1.4.1
-_tag=v1.4.0
+pkgver=2.0.0
+_tag=v2.0.0
 pkgrel=1
 pkgdesc="Minecraft: Java Edition launcher with mods, modpacks and skins"
 arch=('x86_64')
@@ -27,6 +27,7 @@ package() {
     install -d "$pkgdir/usr/bin"
     ln -s /opt/modal/Modal "$pkgdir/usr/bin/modal"
     install -Dm644 Modal/modal.desktop "$pkgdir/usr/share/applications/modal.desktop"
+    install -Dm644 Modal/modal-module.xml "$pkgdir/usr/share/mime/packages/modal-module.xml"
     install -Dm644 Modal/modal.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/modal.png"
     install -Dm644 Modal/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

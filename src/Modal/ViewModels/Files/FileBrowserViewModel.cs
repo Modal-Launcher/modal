@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Files;
 using Modal.Core.Util;
 using Modal.Services;
@@ -139,7 +140,7 @@ public sealed partial class FileBrowserViewModel : ObservableObject
     {
         if (Editor is { IsDirty: true } editor
             && !await ConfirmViewModel.ShowAsync(_services, "Discard your changes?",
-                $"{editor.Name} has changes that aren't saved yet.", "Discard", danger: true))
+                $"{editor.Name} has changes that aren't saved yet.", "Discard", danger: true, picture: new(ConfirmAct.Shed, BlockArt.File)))
             return false;
         Editor = null;
         Refresh();
@@ -199,7 +200,7 @@ public sealed partial class FileBrowserViewModel : ObservableObject
         if (clashes.Count > 0
             && !await ConfirmViewModel.ShowAsync(_services, clashes.Count == 1 ? $"Replace {clashes[0]}?" : $"Replace {clashes.Count} items?",
                 $"{DropFolderName} already has {(clashes.Count == 1 ? "something" : "items")} with {(clashes.Count == 1 ? "that name" : "those names")}: {string.Join(", ", clashes.Take(3))}{(clashes.Count > 3 ? "…" : "")}.",
-                "Replace", danger: true))
+                "Replace", danger: true, picture: new(ConfirmAct.Swap, BlockArt.File, BlockArt.NewFile)))
             return;
         var failed = new List<string>();
         var added = new List<string>();

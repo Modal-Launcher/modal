@@ -9,4 +9,9 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The browser page after a Microsoft sign-in: Modal's logo and Inter (the website's files), inlined into it -->
+    <EmbeddedResource Include="Auth\SignInPage\*" LogicalName="SignInPage.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

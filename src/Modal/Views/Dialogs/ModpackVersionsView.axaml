@@ -4,24 +4,21 @@
              xmlns:ui="using:Modal.UI.Controls"
              x:Class="Modal.Views.Dialogs.ModpackVersionsView"
              x:DataType="dialogs:ModpackVersionsViewModel"
-             Width="580">
+             Classes="dialog large">
 
   <!-- An Isolated modpack's versions: click one to see what it changes, or install it straight away -->
-  <DockPanel Margin="32,24,32,24">
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,24">
-      <ui:SquircleBorder Classes="tile" Width="44" Height="44" VerticalAlignment="Top" Background="{DynamicResource ModalAccentSoftBrush}">
-        <ui:LucideIcon Kind="Package" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </ui:SquircleBorder>
-      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-        <TextBlock Text="{Binding Title}" Classes="h2" TextWrapping="Wrap" MaxLines="2" />
-        <TextBlock Text="{Binding Message}" Classes="secondary wrap" FontSize="13" />
+  <DockPanel Classes="dialog-frame open-bottom">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+        <TextBlock Text="{Binding Message}" Classes="dialog-text" />
       </StackPanel>
+      <Button Grid.Column="1" Classes="ghost icon dialog-close" Command="{Binding DismissCommand}" ToolTip.Tip="Close">
+        <ui:LucideIcon Kind="X" />
+      </Button>
     </Grid>
 
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,24,0,0">
-      <Button Classes="ghost" Content="Close" Command="{Binding CancelCommand}" />
-    </StackPanel>
-
+    <ui:DialogBody IsOverButtons="False">
     <Panel>
       <StackPanel Spacing="8" IsVisible="{Binding IsLoading}" HorizontalAlignment="Center" Margin="0,32">
         <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" Size="22" HorizontalAlignment="Center" />
@@ -31,7 +28,7 @@
       <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasError}">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
           <ui:LucideIcon Kind="WifiOff" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="{Binding Error}" Classes="wrap" FontSize="13" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding Error}" Classes="wrap" VerticalAlignment="Center" />
           <Button Grid.Column="2" Classes="soft" Content="Try again" Command="{Binding RetryCommand}" />
         </Grid>
       </ui:SquircleBorder>
@@ -40,10 +37,9 @@
         <ui:SquircleBorder Classes="notice" IsVisible="{Binding UpToDate, Converter={x:Static ObjectConverters.IsNotNull}}">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
             <ui:LucideIcon Kind="Check" Classes="accent" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="{Binding UpToDate}" Classes="wrap" FontSize="13" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding UpToDate}" Classes="wrap" VerticalAlignment="Center" />
           </Grid>
         </ui:SquircleBorder>
-        <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled">
           <ItemsControl ItemsSource="{Binding Versions}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -70,9 +66,9 @@
                       </StackPanel>
                       <Button Grid.Column="1" Classes="soft" VerticalAlignment="Center" IsVisible="{Binding !IsInstalled}"
                               Command="{Binding $parent[ItemsControl].((dialogs:ModpackVersionsViewModel)DataContext).InstallCommand}" CommandParameter="{Binding}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                          <ui:LucideIcon Kind="Download" Size="15" />
-                          <TextBlock Text="Install" VerticalAlignment="Center" />
+                        <StackPanel Classes="label">
+                          <ui:LucideIcon Kind="Download" />
+                          <TextBlock Text="Install" />
                         </StackPanel>
                       </Button>
                       <ui:LucideIcon Grid.Column="2" Kind="ChevronRight" Size="16" Classes="muted" VerticalAlignment="Center" />
@@ -82,8 +78,8 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-        </ScrollViewer>
       </StackPanel>
     </Panel>
+    </ui:DialogBody>
   </DockPanel>
 </UserControl>

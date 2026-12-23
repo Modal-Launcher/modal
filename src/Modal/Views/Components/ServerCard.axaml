@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Modal.ViewModels"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:art="using:Modal.Controls.InstanceIcons"
              x:Class="Modal.Views.Components.ServerCard"
              x:DataType="vm:ServerViewModel">
 
@@ -10,12 +12,14 @@
     <ui:SquircleBorder Classes="card lift tile-card server">
       <StackPanel Spacing="16">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-          <ui:SquircleBorder Classes="tile" Width="48" Height="48" CornerRadius="14" Background="{Binding SoftBrush}">
-            <ui:LucideIcon Kind="{Binding Icon}" Size="22" Foreground="{Binding AccentBrush}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <ui:SquircleBorder Classes="tile" Width="48" Height="48" CornerRadius="14" ClipToBounds="True">
+            <art:ServerIconView Server="{Binding}" />
           </ui:SquircleBorder>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+            <controls:NameRow>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+              <controls:ModulePieces Slot="server.row" />
+            </controls:NameRow>
             <TextBlock Text="{Binding VersionText}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <ui:SquircleBorder Grid.Column="2" Classes="state" Classes.running="{Binding IsRunning}" Classes.busy="{Binding IsBusy}"
@@ -50,16 +54,16 @@
             </StackPanel>
           </ui:OneLinePanel>
           <Panel Grid.Column="1">
-            <Button Classes="soft" Padding="16,8" MinHeight="32" Command="{Binding StartCommand}" IsVisible="{Binding CanStart}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <ui:LucideIcon Kind="Play" Size="15" />
-                <TextBlock Text="Start" VerticalAlignment="Center" />
+            <Button controls:Part.Id="servers.start" Classes="soft small" Command="{Binding StartCommand}" IsVisible="{Binding CanStart}">
+              <StackPanel Classes="label">
+                <ui:LucideIcon Kind="Play" />
+                <TextBlock Text="Start" />
               </StackPanel>
             </Button>
-            <Button Classes="danger" Padding="16,8" MinHeight="32" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <ui:LucideIcon Kind="Square" Size="14" />
-                <TextBlock Text="Stop" VerticalAlignment="Center" />
+            <Button Classes="danger small" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
+              <StackPanel Classes="label">
+                <ui:LucideIcon Kind="Square" />
+                <TextBlock Text="Stop" />
               </StackPanel>
             </Button>
             <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" Margin="0,0,8,0" IsVisible="{Binding IsBusy}" />

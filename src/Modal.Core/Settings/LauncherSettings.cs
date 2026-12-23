@@ -26,6 +26,12 @@ public sealed class LauncherSettings
     /// <summary>One-time notices already shown ("minecraft2shell"), so each appears once.</summary>
     public List<string> SeenNotices { get; set; } = new();
 
+    /// <summary>The version the sidebar's "Modal updated" card is up for, or null when it's been put away.</summary>
+    public string? UpdatedTo { get; set; }
+
+    /// <summary>How many times Modal has been restarted since it was updated to <see cref="UpdatedTo"/>.</summary>
+    public int UpdatedRestarts { get; set; }
+
     /// <summary>Lines layout: panels are plain areas divided by thin lines, instead of cards.</summary>
     public bool LinesLayout { get; set; } = true;
 
@@ -66,6 +72,9 @@ public sealed class LauncherSettings
     /// <summary>Minimize Modal while the game runs and restore it when the game closes.</summary>
     public bool MinimizeOnLaunch { get; set; }
 
+    /// <summary>Settings › Linux: how games are started there. An instance can have its own (InstanceConfig.Linux).</summary>
+    public Linux.LinuxOptions Linux { get; set; } = new();
+
     /// <summary>Run the game in an OS sandbox (Modal.Core.Launch.GameSandbox). Off unless turned on.</summary>
     public bool SandboxGames { get; set; }
 
@@ -80,6 +89,13 @@ public sealed class LauncherSettings
     public bool OnboardingDone { get; set; }
 
     public bool ShowSnapshots { get; set; }
+
+    /// <summary>
+    /// When Fabric stops the game with a problem Modal recognises, close Fabric's own error window before it opens:
+    /// Modal's explanation (with its fix) is shown instead, so the same problem isn't reported twice. Problems Modal
+    /// doesn't recognise still get Fabric's window.
+    /// </summary>
+    public bool HideFabricErrorWindow { get; set; } = true;
 
     /// <summary>
     /// Let "Recommended for you" learn from what the player installs, opens and searches. What it learns stays in a
@@ -105,6 +121,19 @@ public sealed class LauncherSettings
     /// <summary>The sidebar's pages in the order they were dragged into (by key); empty: the default order.</summary>
     public List<string> NavOrder { get; set; } = new();
 
+    /// <summary>
+    /// The Instances page's categories, in the order they're shown. Each instance names its own
+    /// (<see cref="Instances.InstanceConfig.Category"/>); one naming a category that's gone is shown on its own.
+    /// </summary>
+    public List<InstanceCategory> InstanceCategories { get; set; } = new();
+
+    /// <summary>
+    /// The Instances page's order, as the player arranged it: categories ("c:" and its id) and instances in none ("i:"
+    /// and the instance's folder name), mixed. Empty until something is first moved; anything not in it (an instance
+    /// just made) shows first.
+    /// </summary>
+    public List<string> InstanceOrder { get; set; } = new();
+
     /// <summary>The skin editor's one-time "how to move around" hint was dismissed.</summary>
     public bool SkinEditorHintSeen { get; set; }
 
@@ -122,6 +151,9 @@ public sealed class LauncherSettings
 
     /// <summary>Halloween (31 October), one of the seasonal events; only counts while those are on.</summary>
     public bool HalloweenEvent { get; set; } = true;
+
+    /// <summary>Christmas (20 to 26 December), another of them.</summary>
+    public bool ChristmasEvent { get; set; } = true;
 
     /// <summary>
     /// Settings › Sync, per item: a Modal.Core.Instances.SyncItem name → the id of the instance it comes from, or
@@ -161,13 +193,28 @@ public sealed class LauncherSettings
     public Dictionary<string, Dictionary<string, string>> ModuleOptions { get; set; } = new();
 
     /// <summary>
-    /// What each module was allowed to do when it was added (module id → permissions left on). A module that has none
-    /// here was added before modules could be allowed part of what they ask: it has all of it.
+    /// What each module is allowed to do (module id → permissions turned on). A module that has none here only gets what
+    /// never needs a warning.
     /// </summary>
     public Dictionary<string, List<string>> ModuleGrants { get; set; } = new();
 
+    /// <summary>The instances a module may see, where the player chose some (module id → instance ids). One that isn't here sees them all.</summary>
+    public Dictionary<string, List<string>> ModuleInstances { get; set; } = new();
+
+    /// <summary>Modules whose own site is asked once a day for a newer version (turned on by the player), and when it last was.</summary>
+    public Dictionary<string, DateTimeOffset> ModuleUpdateChecks { get; set; } = new();
+
     /// <summary>Modules whose sites the player agreed to (opening its Discover tab or page): until then its requests are refused.</summary>
     public List<string> ModuleNetworkAgreed { get; set; } = new();
+
+    /// <summary>Modules' parts the player hid from a place in Modal's screens: "module-id slot".</summary>
+    public List<string> ModuleHiddenSlots { get; set; } = new();
+
+    /// <summary>Modules the player had put Modal's own parts back for (Settings › Modules): what they change or remove doesn't count.</summary>
+    public List<string> ModuleComponentsOff { get; set; } = new();
+
+    /// <summary>Every module is paused (Settings › Modules): kept as they are, none running.</summary>
+    public bool ModulesPaused { get; set; }
 
     /// <summary>Modules can be loaded straight from a folder while they're written (Settings › Modules).</summary>
     public bool ModuleDeveloperMode { get; set; }
@@ -187,9 +234,6 @@ public sealed class LauncherSettings
     /// <summary>Encrypted with the current user's credentials (DPAPI) on Windows.</summary>
     public string? CurseForgeApiKeyProtected { get; set; }
 
-    /// <summary>The redirect address Microsoft sign-in accepted last time (tried first next time).</summary>
-    public string? MicrosoftRedirectUri { get; set; }
-
     /// <summary>Random id for this installation, sent to the game as ${clientid}.</summary>
     public string ClientId { get; set; } = Guid.NewGuid().ToString("N");
 
@@ -202,6 +246,17 @@ public sealed class LauncherSettings
         var mb = Math.Clamp(total / 2, 2048, 6144);
         return mb / 512 * 512;
     }
+}
+
+/// <summary>A category on the Instances page: a name the player gave it, and whether it's open.</summary>
+public sealed class InstanceCategory
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..12];
+    public string Name { get; set; } = "";
+    public bool IsOpen { get; set; } = true;
+
+    /// <summary>Its instances' order (their folder names), as the player arranged them; ones not in it show first.</summary>
+    public List<string> Order { get; set; } = new();
 }
 
 /// <summary>Loads and saves <see cref="LauncherSettings"/> and exposes decrypted secrets.</summary>
@@ -239,9 +294,10 @@ public sealed class SettingsStore
     {
         try
         {
-            if (File.Exists(_paths.SettingsFile))
+            // Damaged settings are copied aside before anything is saved over them, and a value this Modal can't read
+            // (a newer Modal's) only puts that one back to its default
+            if (ModalJson.ReadKept<LauncherSettings>(_paths.SettingsFile) is { } settings)
             {
-                var settings = ModalJson.Deserialize<LauncherSettings>(File.ReadAllText(_paths.SettingsFile)) ?? new LauncherSettings();
                 settings.SyncFrom ??= new();
                 settings.MigrateSync();
                 return settings;
@@ -249,7 +305,7 @@ public sealed class SettingsStore
         }
         catch
         {
-            // Corrupt settings: start fresh rather than refusing to open.
+            // Unreadable settings: start fresh rather than refusing to open.
         }
         return new LauncherSettings();
     }

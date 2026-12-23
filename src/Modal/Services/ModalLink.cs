@@ -15,14 +15,32 @@ public sealed partial record ModalLink(string ProjectId, string? VersionId, ModS
 {
     // Modrinth ids and slugs: letters, digits, '-', '_' and '.', at most 64 characters. CurseForge's: digits.
     // Anything else isn't a link Modal acts on.
-    [GeneratedRegex(@"^[A-Za-z0-9._-]{1,64}$")]
+    [GeneratedRegex(@"^[A-Za-z0-9._-]{1,64}\z")]
     private static partial Regex ModrinthId();
 
-    [GeneratedRegex(@"^[0-9]{1,12}$")]
+    [GeneratedRegex(@"^[0-9]{1,12}\z")]
     private static partial Regex CurseForgeId();
 
     public static bool IsLink(string? text) =>
         text is not null && text.StartsWith(InstallInfo.Protocol + ":", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The full path of a module's file Modal was opened with (double-clicked; some desktops hand it over as a file://
+    /// address), or null. Only that it's there and named like one: what's in it is read, shown and asked about later.
+    /// </summary>
+    public static string? ModuleFile(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 2000) return null;
+        try
+        {
+            if (text.StartsWith("file://", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(text, UriKind.Absolute, out var uri)) text = uri.LocalPath;
+            return Core.Modules.ModuleStore.IsPackage(text) && File.Exists(text) ? Path.GetFullPath(text) : null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Reads a link; null for anything that isn't a valid install link.</summary>
     public static ModalLink? Parse(string? text)
@@ -55,6 +73,18 @@ public sealed partial record ModalLink(string ProjectId, string? VersionId, ModS
 
         return new ModalLink(project, version, source);
     }
+
+    /// <summary>The link to a friend's list of mods: <c>modal://mods/&lt;code&gt;</c>.</summary>
+    public static string ForMods(string code) => $"{InstallInfo.Protocol}://mods/{code}";
+
+    /// <summary>
+    /// The same as an address that can be clicked in a chat: a page of Modal's website that opens <see cref="ForMods"/>, or
+    /// says how to get Modal. The code comes after the #, which browsers keep to themselves: the website never gets it.
+    /// </summary>
+    public static string ForFriends(string code) => "https://modallauncher.com/join#" + code;
+
+    /// <summary>Whether a link is one of those (what's behind its code is looked up, shown and asked about before anything is used).</summary>
+    public static bool IsForMods(string? text) => text is { Length: <= 2000 } && text.TrimStart().StartsWith(ForMods(""), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The platform's name, as Modal shows it.</summary>
     public string SourceName => Source == ModSource.CurseForge ? "CurseForge" : "Modrinth";

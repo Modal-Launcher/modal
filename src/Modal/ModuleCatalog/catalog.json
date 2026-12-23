@@ -1,7 +1,1 @@
-[
-  { "folder": "milestones", "tags": ["Achievements", "Playtime"] },
-  { "folder": "patch-notes", "tags": ["News", "Minecraft versions"] },
-  { "folder": "playtime-manager", "tags": ["Playtime", "Limits"] },
-  { "folder": "crash-diary", "tags": ["Crashes", "Stability"] },
-  { "folder": "options-keeper", "tags": ["Game settings", "Backups"] }
-]
+[]

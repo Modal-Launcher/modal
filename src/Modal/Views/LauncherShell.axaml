@@ -41,7 +41,8 @@
           <!-- Brand; doubles as a drag region -->
           <ui:SquircleBorder x:Name="BrandDragArea" DockPanel.Dock="Top" Height="68" Background="Transparent">
             <StackPanel Classes="brand" Orientation="Horizontal" VerticalAlignment="Center">
-              <ui:ModalLogo x:Name="BrandLogo" Width="30" Height="30" IsHalloween="{Binding Source={x:Static svc:Halloween.Current}, Path=IsOn}" />
+              <ui:ModalLogo x:Name="BrandLogo" Width="30" Height="30" IsHalloween="{Binding Source={x:Static svc:Halloween.Current}, Path=IsOn}"
+                            IsChristmas="{Binding Source={x:Static svc:Christmas.Current}, Path=IsOn}" />
               <TextBlock x:Name="BrandName" Classes="full-only" Text="Modal" FontSize="18" FontWeight="Bold" LetterSpacing="-0.3" VerticalAlignment="Center" />
             </StackPanel>
           </ui:SquircleBorder>
@@ -49,10 +50,10 @@
           <!-- Footer: activity, account, settings -->
           <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16" Spacing="8">
 
-            <!-- Compact: Modal's update as its ring (filling, then ticked); Restart now when it's ready -->
+            <!-- Compact: Modal's update as its ring (filling, then ticked); a click downloads it, restarts when it's ready, and shows what's new after -->
             <Panel Classes="compact-only">
-              <Button Classes="nav navtip" IsVisible="{Binding Update.HasCard}" Command="{Binding Update.RestartNowCommand}"
-                      IsHitTestVisible="{Binding Update.IsReady}">
+              <Button Classes="nav navtip" IsVisible="{Binding Update.HasCard}" Command="{Binding Update.ClickIconCommand}"
+                      IsHitTestVisible="{Binding Update.CanDismiss}">
                 <ToolTip.Tip>
                   <TextBlock>
                     <Run Text="{Binding Update.Title}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{Binding Update.Detail}" />
@@ -64,8 +65,9 @@
             </Panel>
 
             <!--
-              Modal updating itself: unfolds while a new version downloads (its ring fills), says when it's ready (the
-              ring closes into a tick) with Restart now, and after the update says so once. The -8 under it takes back
+              Modal's updates: unfolds when a new version is out, with Update (nothing is downloaded before that click).
+              Then its ring fills as it downloads, closes into a tick when it's ready, with Restart now, and after the
+              update it says so once. The -8 under it takes back
               the panel's spacing while it's folded away; the card's own 8 gives it back when it's open.
             -->
             <controls:Unfold Classes="full-only" IsOpen="{Binding Update.HasCard}" Margin="0,0,0,-8">
@@ -85,23 +87,29 @@
                       </Grid>
                       <TextBlock Text="{Binding Detail}" Classes="muted caption" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Button Grid.Column="2" Classes="ghost icon dismiss" Width="28" Height="28" VerticalAlignment="Center"
+                    <Button Grid.Column="2" Classes="ghost icon dismiss tiny" VerticalAlignment="Center"
                             IsVisible="{Binding CanDismiss}" Command="{Binding DismissCommand}" ToolTip.Tip="Hide">
-                      <ui:LucideIcon Kind="X" Size="14" />
+                      <ui:LucideIcon Kind="X" />
                     </Button>
                   </Grid>
                   <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Command="{Binding UpdateNowCommand}" IsVisible="{Binding IsAvailable}">
+                    <StackPanel Classes="label">
+                      <ui:LucideIcon Kind="Download" />
+                      <TextBlock Text="Update" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                           Command="{Binding RestartNowCommand}" IsVisible="{Binding IsReady}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <ui:LucideIcon Kind="RotateCw" Size="14" VerticalAlignment="Center" />
-                      <TextBlock Text="Restart now" VerticalAlignment="Center" />
+                    <StackPanel Classes="label">
+                      <ui:LucideIcon Kind="RotateCw" />
+                      <TextBlock Text="Restart now" />
                     </StackPanel>
                   </Button>
                   <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                           Command="{Binding OpenNotesCommand}" IsVisible="{Binding IsUpdated}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="See what's new" VerticalAlignment="Center" />
-                      <ui:LucideIcon Kind="ArrowUpRight" Size="14" VerticalAlignment="Center" />
+                    <StackPanel Classes="label">
+                      <TextBlock Text="See what's new" />
                     </StackPanel>
                   </Button>
                 </StackPanel>
@@ -134,15 +142,17 @@
                     <Ellipse Width="8" Height="8" Fill="{DynamicResource ModalSuccessBrush}" IsVisible="{Binding IsRunning}" />
                   </Panel>
                   <StackPanel Grid.Column="1" Margin="8,0,8,0" Spacing="0">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" />
-                    <TextBlock Text="{Binding StatusText}" Classes="muted caption" />
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding StatusText}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
-                  <Button Grid.Column="2" Classes="ghost icon" Width="28" Height="28" Command="{Binding OpenCommand}"
+                  <Button Grid.Column="2" Classes="ghost icon tiny" Command="{Binding OpenCommand}"
                           ToolTip.Tip="Open instance">
                     <ui:LucideIcon Kind="ChevronRight" />
                   </Button>
                 </Grid>
-                <ProgressBar Classes="thin" IsVisible="{Binding IsPreparing}"
+                <!-- From the spinner's circle (1.5 px inside its 18 px box) to where the texts end (before the 8 px gap
+                     and the 28 px button); MinWidth 0, or the theme's 200 px pushes it past the card's padding -->
+                <ProgressBar Classes="thin" MinWidth="0" Margin="1.5,0,36,0" IsVisible="{Binding IsPreparing}"
                              IsIndeterminate="{Binding IsProgressIndeterminate}" Value="{Binding Progress}" />
               </StackPanel>
             </ui:SquircleBorder>
@@ -171,7 +181,7 @@
 
             <Button Classes="nav navtip" Classes.active="{Binding IsSettingsActive}" Command="{Binding GoSettingsCommand}" ToolTip.Tip="Settings">
               <StackPanel Classes="navitem" Orientation="Horizontal" Spacing="16">
-                <ui:LucideIcon Kind="Settings" />
+                <ui:NavIcon Kind="Settings" />
                 <TextBlock Classes="full-only" Text="Settings" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
@@ -180,7 +190,7 @@
             <Button Classes="nav navtip" Classes.update="{Binding Update.IsUpdateAvailable}" Command="{Binding CheckForUpdatesCommand}"
                     ToolTip.Tip="{Binding Update.UpdateTip}">
               <StackPanel Classes="navitem" Orientation="Horizontal" Spacing="16">
-                <ui:LucideIcon Kind="RefreshCw" />
+                <ui:NavIcon Kind="RefreshCw" />
                 <TextBlock Classes="full-only" Text="Check for updates" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
@@ -230,9 +240,9 @@
                                 </StackPanel>
                               </Grid>
                             </Button>
-                            <Button Classes="ghost icon" Width="32" Height="32" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            <Button Classes="ghost icon small" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"
                                     Command="{Binding RemoveCommand}" ToolTip.Tip="Sign out">
-                              <ui:LucideIcon Kind="LogOut" Size="16" />
+                              <ui:LucideIcon Kind="LogOut" />
                             </Button>
                           </Panel>
                         </DataTemplate>
@@ -262,6 +272,14 @@
               </Panel>
             </DataTemplate>
           </controls:Shown>
+          <!-- Christmas: a few firs in the snow, in the same place -->
+          <controls:Shown When="{Binding Source={x:Static svc:Christmas.Current}, Path=IsOn}" VerticalAlignment="Bottom" IsHitTestVisible="False">
+            <DataTemplate x:DataType="vm:MainWindowViewModel">
+              <Panel Classes="full-only">
+                <controls:ChristmasArt Kind="Woods" Under="{Binding #NavList}" Height="96" Margin="24,0,24,8" Opacity="0.3" Ink="{DynamicResource ModalAccentBrush}" />
+              </Panel>
+            </DataTemplate>
+          </controls:Shown>
 
           <!-- Primary navigation -->
           <!-- A page opens when its button is let go; drag one up or down to move it (NavDrag) -->
@@ -273,9 +291,13 @@
                 <!-- Transparent: the whole row shows the name when compact, not just the icon's lines -->
                 <Panel Classes="navtip" Background="Transparent" ToolTip.Tip="{Binding Title}">
                   <StackPanel Classes="navitem" Orientation="Horizontal" Spacing="16">
-                    <ui:LucideIcon Kind="{Binding Icon}" />
+                    <ui:NavIcon Kind="{Binding Icon}" Drawing="{Binding Drawing}" Plays="{Binding Plays}" />
                     <TextBlock Classes="full-only" Text="{Binding Title}" VerticalAlignment="Center" />
                   </StackPanel>
+                  <!-- How many things a module says wait on its page -->
+                  <ui:SquircleBorder Classes="badge accent full-only" IsVisible="{Binding HasBadge}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-4,8,-4">
+                    <TextBlock Text="{Binding BadgeText}" FontFeatures="+tnum" />
+                  </ui:SquircleBorder>
                 </Panel>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -346,9 +368,9 @@
               </ui:SquircleBorder>
               <TextBlock Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center"
                          Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" Classes="wrap" />
-              <Button Grid.Column="2" Classes="ghost icon" Width="24" Height="24" VerticalAlignment="Center"
-                      Margin="0,0,-4,0" Command="{Binding DismissCommand}">
-                <ui:LucideIcon Kind="X" Size="14" />
+              <Button Grid.Column="2" Classes="ghost icon tiny" VerticalAlignment="Center"
+                      Margin="0,0,-4,0" Command="{Binding DismissCommand}" ToolTip.Tip="Close">
+                <ui:LucideIcon Kind="X" />
               </Button>
               <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="16,0,0,0"
                          Text="{Binding Message}" Classes="secondary wrap" FontSize="12.5" LineHeight="18"
@@ -371,8 +393,10 @@
       <ui:SquircleBorder x:Name="DialogCard" HorizontalAlignment="Center" VerticalAlignment="Center"
                          Background="{DynamicResource ModalRaisedBrush}"
                          CornerRadius="16" BoxShadow="{DynamicResource ModalDialogShadow}"
-                         ClipToBounds="True" Margin="32">
-        <ContentControl Content="{Binding Dialog}" />
+                         ClipToBounds="True" Margin="32" KeyboardNavigation.TabNavigation="Cycle">
+        <!-- Every pop-up scrolls when the window is too small for it (DialogScroll) -->
+        <!-- Answered, and only still up for its picture's end: a click on it does nothing more (one outside it, or Escape, ends it) -->
+        <ui:DialogScroll Dialog="{Binding Dialog}" IsHitTestVisible="{Binding !Dialog.IsDone, FallbackValue=True}" />
       </ui:SquircleBorder>
     </Panel>
 
@@ -397,26 +421,26 @@
             <TextBlock Text="{Binding Counter}" Foreground="#99FFFFFF" FontSize="13" VerticalAlignment="Center" />
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-            <Button Classes="ghost icon" Width="40" Height="40" Foreground="White" Command="{Binding OpenInBrowserCommand}"
+            <Button Classes="ghost icon large" Foreground="White" Command="{Binding OpenInBrowserCommand}"
                     ToolTip.Tip="{Binding OpenTip}">
               <ui:LucideIcon Kind="ExternalLink" />
             </Button>
-            <Button Classes="ghost icon" Width="40" Height="40" Foreground="White" Command="{Binding CloseCommand}" ToolTip.Tip="Close (Esc)">
-              <ui:LucideIcon Kind="X" Size="22" />
+            <Button Classes="ghost icon large" Foreground="White" Command="{Binding CloseCommand}" ToolTip.Tip="Close (Esc)">
+              <ui:LucideIcon Kind="X" />
             </Button>
           </StackPanel>
         </Grid>
 
         <!-- Previous / next -->
-        <Button Grid.Row="1" Classes="ghost icon" Width="48" Height="48" Margin="24,0" Foreground="White"
+        <Button Grid.Row="1" Classes="ghost icon large" Margin="24,0" Foreground="White"
                 HorizontalAlignment="Left" VerticalAlignment="Center"
                 Command="{Binding PreviousCommand}" IsVisible="{Binding HasMany}" ToolTip.Tip="Previous (←)">
-          <ui:LucideIcon Kind="ChevronLeft" Size="28" />
+          <ui:LucideIcon Kind="ChevronLeft" />
         </Button>
-        <Button Grid.Row="1" Classes="ghost icon" Width="48" Height="48" Margin="24,0" Foreground="White"
+        <Button Grid.Row="1" Classes="ghost icon large" Margin="24,0" Foreground="White"
                 HorizontalAlignment="Right" VerticalAlignment="Center"
                 Command="{Binding NextCommand}" IsVisible="{Binding HasMany}" ToolTip.Tip="Next (→)">
-          <ui:LucideIcon Kind="ChevronRight" Size="28" />
+          <ui:LucideIcon Kind="ChevronRight" />
         </Button>
 
         <!-- Caption and the other pictures -->

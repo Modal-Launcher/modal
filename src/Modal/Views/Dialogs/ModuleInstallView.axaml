@@ -4,28 +4,38 @@
              xmlns:vm="using:Modal.ViewModels"
              xmlns:comp="using:Modal.Views.Components"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
              x:Class="Modal.Views.Dialogs.ModuleInstallView"
              x:DataType="dialogs:ModuleInstallViewModel"
-             Width="460">
+             Classes="dialog">
 
   <!--
-    Adding a module: who it is, then each thing it asks for with a switch (all on to start with; the ones that reach
-    further in yellow). Deny adds nothing; Allow adds it with what's left on. The X is Deny too.
+    Adding a module: who it is, then each thing it asks for with a switch, the ones that reach further (red, yellow) first
+    and off to start with. Deny adds nothing; Allow adds it with what's on. The X is Deny too.
   -->
-  <Panel>
-    <Button Classes="ghost icon" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,16,0" ZIndex="1"
+    <DockPanel Classes="dialog-frame open-top">
+      <!-- Deny or allow -->
+      <Grid DockPanel.Dock="Bottom" Classes="dialog-answers" ColumnDefinitions="*,*" ColumnSpacing="8">
+        <Button Classes="large" Content="Deny" Command="{Binding DenyCommand}" />
+        <Button x:Name="Go" Grid.Column="1" Classes="accent large" Command="{Binding AllowCommand}">
+          <TextBlock Text="{Binding AllowText}" />
+        </Button>
+      </Grid>
+
+      <!-- All but the buttons scrolls, however little room there is (the bar runs along the pop-up's edge) -->
+      <ui:DialogBody IsUnderTitle="False">
+      <Panel>
+    <Button Classes="ghost icon dialog-close" HorizontalAlignment="Right" ZIndex="1"
             Command="{Binding DenyCommand}" ToolTip.Tip="Close (Esc)">
       <ui:LucideIcon Kind="X" />
     </Button>
-
-    <DockPanel Margin="24,32,24,24">
+      <StackPanel Spacing="16">
       <!-- Who it is -->
-      <StackPanel DockPanel.Dock="Top" Spacing="8" HorizontalAlignment="Center">
-        <ui:SquircleBorder Width="64" Height="64" CornerRadius="18" Background="{Binding Tint}" HorizontalAlignment="Center" Margin="0,0,0,8">
-          <ui:LucideIcon Kind="{Binding Icon}" Size="30" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </ui:SquircleBorder>
+      <StackPanel Spacing="8">
+        <!-- The module over its place in Modal, with a light there for each thing it's allowed -->
+        <scenes:ModuleScene Block="{Binding Block}" Permissions="{Binding Permissions}" IsDone="{Binding IsDone}" ArmedBy="{Binding #Go}" Margin="0,0,0,8" />
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-          <TextBlock Text="{Binding Name}" Classes="h2" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="350" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Name}" Classes="dialog-title" TextAlignment="Center" MaxWidth="376" VerticalAlignment="Center" />
           <comp:VerifiedBadge IsVisible="{Binding IsVerified}" VerticalAlignment="Center" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
@@ -35,39 +45,50 @@
         <TextBlock Text="{Binding Intro}" Classes="wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,8,0,0" FontSize="13.5" />
       </StackPanel>
 
-      <!-- Deny or allow -->
-      <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,16,0,0">
-        <Button Content="Deny" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="42" Command="{Binding DenyCommand}" />
-        <Button Grid.Column="1" Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="42" Command="{Binding AllowCommand}">
-          <TextBlock Text="{Binding AllowText}" />
-        </Button>
-      </Grid>
-
-      <StackPanel Spacing="16" Margin="0,16,0,0">
+        <ui:SquircleBorder Classes="notice danger" IsVisible="{Binding IsWithdrawn}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="ShieldAlert" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap"
+                       Text="Modal verified this version once, and has since withdrawn that. Only add it if you trust who made it." />
+          </Grid>
+        </ui:SquircleBorder>
+        <ui:SquircleBorder Classes="notice danger" IsVisible="{Binding LosesVerification}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="ShieldAlert" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap"
+                       Text="The version you have is verified by Modal. This one isn't, and may not be from the same people." />
+          </Grid>
+        </ui:SquircleBorder>
         <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding !IsSupported}">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-            <ui:LucideIcon Kind="TriangleAlert" Size="16" VerticalAlignment="Top" />
-            <TextBlock Grid.Column="1" Text="{Binding UnsupportedText}" Classes="wrap" FontSize="12.5" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="TriangleAlert" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Text="{Binding UnsupportedText}" Classes="wrap" />
           </Grid>
         </ui:SquircleBorder>
         <ui:SquircleBorder Classes="notice danger" IsVisible="{Binding HasDanger}">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-            <ui:LucideIcon Kind="ShieldAlert" Size="16" VerticalAlignment="Top" />
-            <TextBlock Grid.Column="1" Classes="wrap" FontSize="12.5"
-                       Text="The red one can run programs on your PC, outside Modal's protection. Modal asks you each time it's used, but only leave it on if you completely trust who made this." />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="ShieldAlert" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap"
+                       Text="The red one can run programs on your PC, outside Modal's protection. Modal asks you each time it's used, but only turn it on if you completely trust who made this." />
           </Grid>
         </ui:SquircleBorder>
         <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasWarnings}">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-            <ui:LucideIcon Kind="ShieldAlert" Size="16" VerticalAlignment="Top" />
-            <TextBlock Grid.Column="1" Classes="wrap" FontSize="12.5"
-                       Text="The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it." />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="ShieldAlert" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap"
+                       Text="The ones in yellow reach further: your instances, your worlds or the internet. Only turn them on if you trust who made it." />
+          </Grid>
+        </ui:SquircleBorder>
+        <!-- Reading about you and reaching the internet: together, it could send what it reads -->
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasDataFlow}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <ui:LucideIcon Kind="Globe" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="wrap" Text="{Binding DataFlowText}" />
           </Grid>
         </ui:SquircleBorder>
 
         <!-- What it asks for, each with its switch -->
         <ui:SquircleBorder Classes="module-permissions" IsVisible="{Binding HasPermissions}">
-          <ScrollViewer Classes="lines" MaxHeight="340" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Permissions}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ModulePermissionViewModel">
@@ -78,13 +99,14 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </ScrollViewer>
         </ui:SquircleBorder>
+        <TextBlock Text="{Binding LaterText}" Classes="muted caption wrap" HorizontalAlignment="Center" TextAlignment="Center" IsVisible="{Binding HasLater}" />
         <TextBlock Text="Nothing else: no programs, nothing on your PC outside Modal." Classes="muted caption wrap" HorizontalAlignment="Center"
                    TextAlignment="Center" IsVisible="{Binding ShowsNothingElse}" />
       </StackPanel>
+      </Panel>
+      </ui:DialogBody>
     </DockPanel>
-  </Panel>
 
   <UserControl.Styles>
     <Style Selector="ui|SquircleBorder.module-permissions">

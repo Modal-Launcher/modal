@@ -15,7 +15,7 @@ namespace Modal.Controls;
 /// What a module drew (<see cref="ModuleNode"/>), laid out with Modal's own parts: its text styles, buttons, cards and
 /// badges. A press goes back to the module by the function's number, on the surface it was drawn for.
 /// </summary>
-public sealed class ModuleUiView : ContentControl
+public sealed partial class ModuleUiView : ContentControl
 {
     public static readonly StyledProperty<ModuleNode?> NodeProperty = AvaloniaProperty.Register<ModuleUiView, ModuleNode?>(nameof(Node));
     public static readonly StyledProperty<ModuleViewModel?> ModuleProperty = AvaloniaProperty.Register<ModuleUiView, ModuleViewModel?>(nameof(Module));
@@ -69,7 +69,19 @@ public sealed class ModuleUiView : ContentControl
         "empty" => Empty(node),
         "switch" => Switch(node),
         "select" => Select(node),
-        _ => Stack(node.Children, 12),
+        "input" => Input(node),
+        "number" => Number(node),
+        "slider" => SliderPart(node),
+        "color" => ColorPart(node),
+        "table" => Table(node),
+        "lines" => Lines(node),
+        "sortable" => Sortable(node),
+        "markdown" => Markdown(node),
+        "code" => CodeBlock(node.Text),
+        "details" => Details(node),
+        "spinner" => Spinner(node),
+        "drop" => DropPart(node),
+        _ => Stack(node.Children, 16),
     };
 
     private IEnumerable<Control> Many(IEnumerable<ModuleNode> nodes) => nodes.Select(Build);
@@ -103,6 +115,7 @@ public sealed class ModuleUiView : ContentControl
         var button = new Button { Content = content, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = node.OnPress is not null };
         if (node.Style == "primary") button.Classes.Add("accent");
         else if (node.Style == "ghost") button.Classes.Add("ghost");
+        else if (node.Style == "danger") button.Classes.Add("danger");
         button.Click += (_, _) => Clicked(node.OnPress);
         return button;
     }
@@ -230,7 +243,7 @@ public sealed class ModuleUiView : ContentControl
         if (rings.Count > 0) row.Children.Add(Ring(rings[0]));
         else if (node.Icon is { } icon) row.Children.Add(ColoredTile(icon, node.Color, 56, 28));
         var rest = node.Children.Where(c => c.Type != "ring").ToList();
-        if (rest.Count > 0) text.Children.Add(Stack(rest, 10).Also(s => s.Margin = new Thickness(0, 8, 0, 0)));
+        if (rest.Count > 0) text.Children.Add(Stack(rest, 8).Also(s => s.Margin = new Thickness(0, 8, 0, 0)));
         Grid.SetColumn(text, 1);
         row.Children.Add(text);
         return new SquircleBorder { Classes = { "card" }, Padding = new Thickness(24), Child = row };
@@ -322,7 +335,7 @@ public sealed class ModuleUiView : ContentControl
             if (!first) stack.Children.Add(new Border { Classes = { "divider" } });
             first = false;
             var built = Build(child);
-            if (child.Type is "switch" or "select") built.Margin = new Thickness(16, 16);
+            if (child.Type is not "item") built.Margin = new Thickness(16, 16);
             stack.Children.Add(built);
         }
         return new SquircleBorder { Classes = { "card" }, ClipToBounds = true, Child = stack };
@@ -343,21 +356,26 @@ public sealed class ModuleUiView : ContentControl
         var below = node.Children.Where(c => c.Type is not ("button" or "switch")).ToList();
         if (below.Count > 0) text.Children.Add(Stack(below, 8).Also(s => s.Margin = new Thickness(0, 8, 0, 0)));
 
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), ColumnSpacing = 16, Margin = new Thickness(16, 16) };
-        if (node.Url is { } url) row.Children.Add(Image(Module, url, 40, 40, 11).Also(i => i.VerticalAlignment = VerticalAlignment.Top));
-        else if (node.Icon is { } icon) row.Children.Add(ColoredTile(icon, node.Color));
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), Margin = new Thickness(16, 16) };
+        // (The space is beside what's there: a row without a tile starts at the edge)
+        var tile = node.Url is { } url ? Image(Module, url, 40, 40, 11).Also(i => i.VerticalAlignment = VerticalAlignment.Top) : node.Icon is { } icon ? ColoredTile(icon, node.Color) : null;
+        if (tile is not null)
+        {
+            tile.Margin = new Thickness(0, 0, 16, 0);
+            row.Children.Add(tile);
+        }
         Grid.SetColumn(text, 1);
         row.Children.Add(text);
         if (node.Aside is { } aside)
         {
-            var right = new TextBlock { Text = aside, FontWeight = FontWeight.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            var right = new TextBlock { Text = aside, FontWeight = FontWeight.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             Grid.SetColumn(right, 2);
             row.Children.Add(right);
         }
         var buttons = node.Children.Where(c => c.Type is "button" or "switch").ToList();
         if (buttons.Count > 0)
         {
-            var trailing = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            var trailing = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             trailing.Children.AddRange(Many(buttons));
             Grid.SetColumn(trailing, 3);
             row.Children.Add(trailing);
@@ -422,6 +440,44 @@ public sealed class ModuleUiView : ContentControl
             if (box.SelectedItem is string choice && choice != node.Choice) Press(node.OnPress, System.Text.Json.JsonSerializer.Serialize(choice));
         };
         return SettingRow(node, box);
+    }
+
+    /// <summary>
+    /// A box to type in, with its label above it. What's typed goes to the module when you leave the box (or press Enter
+    /// in a one-line box), not with every key, so its page isn't drawn again under your fingers.
+    /// </summary>
+    private Control Input(ModuleNode node)
+    {
+        var multiline = node.Style == "multiline";
+        var box = new TextBox
+        {
+            Text = node.Text,
+            PlaceholderText = node.Placeholder,
+            AcceptsReturn = multiline,
+            TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            MinHeight = multiline ? 96 : 0,
+            MaxLength = ModuleNode.MaxInput,
+            IsEnabled = node.OnPress is not null,
+        };
+        var sent = node.Text;
+        void Commit()
+        {
+            if (box.Text is not { } typed || typed == sent) return;
+            sent = typed;
+            Press(node.OnPress, System.Text.Json.JsonSerializer.Serialize(typed));
+        }
+        box.LostFocus += (_, _) => Commit();
+        if (!multiline)
+            box.KeyDown += (_, e) =>
+            {
+                if (e.Key == Avalonia.Input.Key.Enter) Commit();
+            };
+        if (string.IsNullOrEmpty(node.Title)) return box;
+        var stack = new StackPanel { Spacing = 8 };
+        stack.Children.Add(new TextBlock { Text = node.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
+        if (node.Subtitle is { } subtitle) stack.Children.Add(new TextBlock { Text = subtitle, Classes = { "secondary", "caption" }, TextWrapping = TextWrapping.Wrap });
+        stack.Children.Add(box);
+        return stack;
     }
 
     /// <summary>

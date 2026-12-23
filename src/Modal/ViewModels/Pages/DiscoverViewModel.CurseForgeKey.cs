@@ -16,7 +16,7 @@ namespace Modal.ViewModels.Pages;
 public sealed partial class DiscoverViewModel
 {
     /// <summary>What CurseForge for Studios' keys look like (a bcrypt-style string). Only used to offer and to explain.</summary>
-    [GeneratedRegex(@"^\$2a\$10\$[./A-Za-z0-9]{53}$")]
+    [GeneratedRegex(@"^\$2a\$10\$[./A-Za-z0-9]{53}\z")]
     private static partial Regex KeyShape();
 
     /// <summary>A key long enough to be a whole one is checked this long after the typing stops (a paste: at once).</summary>

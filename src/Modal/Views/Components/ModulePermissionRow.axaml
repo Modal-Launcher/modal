@@ -46,6 +46,10 @@
     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
       <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap" />
       <TextBlock Classes="permission-detail caption secondary wrap" Classes.warning="{Binding IsWarning}" Classes.danger="{Binding IsDanger}" Text="{Binding Detail}" />
+      <!-- The module's own words, always in quotes -->
+      <TextBlock Classes="caption muted wrap" Text="{Binding Reason}" FontStyle="Italic" IsVisible="{Binding HasReason}" />
+      <TextBlock Classes="caption muted" Text="On in the version you have" IsVisible="{Binding WasOn}" />
+      <TextBlock Classes="caption muted" Text="{Binding LastUsedText}" IsVisible="{Binding HasLastUsed}" />
     </StackPanel>
     <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsGranted}" IsEnabled="{Binding CanChange}" VerticalAlignment="Center"
                   ToolTip.Tip="{Binding Label}" />

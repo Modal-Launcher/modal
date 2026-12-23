@@ -1,4 +1,4 @@
-<!--
+﻿<!--
   Lines Mode kit for Modal (the rules: LINES_MODE.md; checked by lines_lint.py).
 
   The one rule: a frame line always touches something at both ends; a separator line never touches anything.
@@ -28,16 +28,16 @@
       <!-- One line colour for frame and separator lines: Modal's border colour, in each theme. -->
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="Lines.LineBrush" Color="#212934" />
-          <SolidColorBrush x:Key="Lines.RowHoverBrush" Color="#0BFFFFFF" />
-          <SolidColorBrush x:Key="Lines.RowSelectedBrush" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="Lines.LineBrush" Color="#2A313B" />
+          <SolidColorBrush x:Key="Lines.RowHoverBrush" Color="#0FE4E8EE" />
+          <SolidColorBrush x:Key="Lines.RowSelectedBrush" Color="#1AE4E8EE" />
           <!-- A console's region: a tone apart from the page, enough to be its edge without a line -->
-          <SolidColorBrush x:Key="Lines.ConsoleRegionBrush" Color="#11161D" />
+          <SolidColorBrush x:Key="Lines.ConsoleRegionBrush" Color="#14181E" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="Lines.LineBrush" Color="#DCE3EA" />
-          <SolidColorBrush x:Key="Lines.RowHoverBrush" Color="#0A0E1621" />
-          <SolidColorBrush x:Key="Lines.RowSelectedBrush" Color="#120E1621" />
+          <SolidColorBrush x:Key="Lines.LineBrush" Color="#D3DAE1" />
+          <SolidColorBrush x:Key="Lines.RowHoverBrush" Color="#0A171C22" />
+          <SolidColorBrush x:Key="Lines.RowSelectedBrush" Color="#12171C22" />
           <SolidColorBrush x:Key="Lines.ConsoleRegionBrush" Color="#0E141B" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
@@ -192,14 +192,14 @@
     <Setter Property="Margin" Value="{DynamicResource Lines.ScrollBarMargin}" />
   </Style>
   <!--
-    A scroller whose right edge is a frame line (Discover's filter column, the results beside a project): its bar keeps
-    12 clear of that line, so the two never nearly touch (spec §4). The right inset (32) still covers bar + gap + 8.
+    A scroller whose right edge is a frame line (Discover's filter column, the results beside a project): its bar runs
+    right up against that line.
   -->
   <Style Selector="mvp|DiscoverView ScrollViewer.lines.beside-line /template/ ScrollBar#PART_VerticalScrollBar">
-    <Setter Property="Margin" Value="0,8,16,8" />
+    <Setter Property="Margin" Value="0,8,0,8" />
   </Style>
   <Style Selector="mvp|DiscoverView ListBox.lines.beside-line /template/ ScrollViewer /template/ ScrollBar#PART_VerticalScrollBar">
-    <Setter Property="Margin" Value="0,8,16,8" />
+    <Setter Property="Margin" Value="0,8,0,8" />
   </Style>
   <!--
     Cards: those scrollers are boxes whose content keeps 24 on the right; the bar sits in the middle of that gutter (its
@@ -373,11 +373,6 @@
 
   <!-- ── The window ── -->
 
-  <!-- The sidebar sits on the window's own colour: its edge line is the only thing between it and the page -->
-  <Style Selector="Window.lines ui|SquircleBorder#Sidebar.sidebar">
-    <Setter Property="Background" Value="{DynamicResource ModalWindowBrush}" />
-  </Style>
-
   <!-- A page's tab bar: its line runs from the sidebar's line to the window's edge; the tabs stay on the page's inset -->
   <Style Selector="Window.lines mvp|InstanceDetailView ListBox.tab-bar, Window.lines mvp|ServerDetailView ListBox.tab-bar">
     <Setter Property="Margin" Value="-32,24,-32,24" />
@@ -405,7 +400,7 @@
   <Style Selector="Window.lines ListBoxItem /template/ ui|SquircleBorder#PART_SegmentBack > ContentPresenter#PART_ContentPresenter">
     <Setter Property="Padding" Value="8,8" />
   </Style>
-  <Style Selector="Window.lines ListBoxItem:selected /template/ Border#PART_SegmentLine">
+  <Style Selector="Window.lines ListBoxItem /template/ Border#PART_SegmentLine.on">
     <Setter Property="Opacity" Value="1" />
   </Style>
   <!-- The colour picker's tabs the same way: no track or box, the accent line under the picked one, on a frame line -->
@@ -427,8 +422,10 @@
     <Setter Property="Margin" Value="16,0" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
   </Style>
-  <!-- A page's own tabs read like an instance's tabs: the same height, their line edge to edge -->
+  <!-- A page's own tabs, their line edge to edge: 40 high and the line under that, where every other page has its
+       first one (Layout.PageHead) -->
   <Style Selector="Window.lines mvp|DiscoverView ListBox.page-tabs">
+    <Setter Property="Height" Value="{DynamicResource Lines.PageTabsHeight}" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="Margin" Value="-32,0,-32,16" />
   </Style>

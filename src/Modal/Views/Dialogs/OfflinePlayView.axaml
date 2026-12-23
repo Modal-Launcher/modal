@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
+             x:Class="Modal.Views.Dialogs.OfflinePlayView"
+             x:DataType="dialogs:OfflinePlayViewModel"
+             Classes="dialog small">
+
+  <UserControl.Styles>
+    <!-- "Get Minecraft": a link in a sentence -->
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="{DynamicResource ModalClearBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover, Button.link:pressed">
+      <Setter Property="Background" Value="{DynamicResource ModalClearBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ModalClearBrush}" />
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Classes="dialog-frame">
+    <scenes:OfflineScene Block="{Binding Who}" IsTrying="{Binding IsTrying}" IsOnline="{Binding IsDone}" />
+
+    <StackPanel Classes="dialog-head">
+      <TextBlock Text="You're offline" Classes="dialog-title" />
+      <TextBlock Text="Pick an account to keep playing." Classes="dialog-text" IsVisible="{Binding IsUnlocked}" />
+      <TextBlock Text="Offline play isn't unlocked on this PC yet." Classes="dialog-text" IsVisible="{Binding IsLocked}" />
+    </StackPanel>
+
+    <!-- Unlocked: the names to play as -->
+    <StackPanel Spacing="8" IsVisible="{Binding IsUnlocked}">
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="dialogs:OfflinePlayRow">
+            <Button Classes="pick" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <ui:SquircleBorder Width="32" Height="32" CornerRadius="8" Background="{Binding Colour}">
+                  <TextBlock Text="{Binding Initial}" Foreground="White" FontWeight="SemiBold" FontSize="13"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </ui:SquircleBorder>
+                <StackPanel Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Detail}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <ui:LucideIcon Grid.Column="2" Kind="Check" Size="16" Classes="accent" Margin="0,0,8,0"
+                               VerticalAlignment="Center" IsVisible="{Binding IsSelected}" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- A new offline name, typed in place -->
+      <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding IsAdding}">
+        <TextBox Text="{Binding NewName}" PlaceholderText="Name (3 to 16 letters, digits or _)" MaxLength="16"
+                 IsEnabled="{Binding !IsWorking}" />
+        <Button Grid.Column="1" Classes="accent" Content="Add" Margin="8,0,0,0" Command="{Binding AddCommand}"
+                IsEnabled="{Binding CanAdd}" IsDefault="{Binding IsAdding}" />
+        <Button Grid.Column="2" Classes="ghost icon" Margin="8,0,0,0" Command="{Binding StopAddingCommand}" ToolTip.Tip="Cancel">
+          <ui:LucideIcon Kind="X" />
+        </Button>
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Classes="ghost small" Command="{Binding StartAddingCommand}" IsVisible="{Binding !IsAdding}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="Plus" />
+            <TextBlock Text="Add offline name" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ghost small" Command="{Binding TryAgainCommand}" IsEnabled="{Binding !IsWorking}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="RefreshCw" />
+            <TextBlock Text="Try connecting again" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Locked: why, and what unlocks it -->
+    <ui:SquircleBorder Classes="notice" IsVisible="{Binding IsLocked}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <ui:LucideIcon Kind="Lock" Classes="secondary" VerticalAlignment="Top" />
+        <TextBlock Grid.Column="1" Classes="wrap" Text="{Binding LockedReason}" />
+      </Grid>
+    </ui:SquircleBorder>
+
+    <TextBlock Text="{Binding Notice}" Classes="danger caption wrap" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <ui:DialogButtons>
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+      <Panel>
+        <Button Classes="accent" Content="{Binding PlayText}" Command="{Binding PlayCommand}" IsEnabled="{Binding CanPlay}"
+                IsVisible="{Binding IsUnlocked}" IsDefault="{Binding !IsAdding}" />
+        <Button Classes="accent" Command="{Binding TryAgainCommand}" IsEnabled="{Binding !IsWorking}" IsVisible="{Binding IsLocked}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="RefreshCw" />
+            <TextBlock Text="Try again" />
+          </StackPanel>
+        </Button>
+      </Panel>
+    </ui:DialogButtons>
+
+    <StackPanel Spacing="16" IsVisible="{Binding IsLocked}">
+      <Border Classes="divider" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <ui:LucideIcon Kind="Info" Size="16" Classes="muted" VerticalAlignment="Center" />
+        <TextBlock Text="Don't own it yet?" Classes="muted caption" VerticalAlignment="Center" />
+        <Button Classes="link" Command="{Binding GetMinecraftCommand}" VerticalAlignment="Center">
+          <TextBlock Text="Get Minecraft" Classes="caption" FontWeight="SemiBold" Foreground="{DynamicResource ModalAccentTextBrush}"
+                     TextDecorations="Underline" />
+        </Button>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

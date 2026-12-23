@@ -61,7 +61,44 @@ public sealed partial class ServerViewModel : ObservableObject
     /// <summary>What players type to join from this PC ("localhost", or with the port when it isn't the default).</summary>
     public string Address => Port == 25565 ? "localhost" : $"localhost:{Port}";
 
-    public LucideIconKind Icon => IconFor(Software);
+    // ---- its icon: the picture chosen for it, or its letter
+
+    private Avalonia.Media.Imaging.Bitmap? _iconImage;
+    private bool _iconImageLoaded;
+
+    /// <summary>The server's own picture, or null (it shows its letter).</summary>
+    public Avalonia.Media.Imaging.Bitmap? IconImage
+    {
+        get
+        {
+            if (_iconImageLoaded) return _iconImage;
+            _iconImageLoaded = true;
+            if (ServerIcon.PathOf(Model) is not { } path) return null;
+            try
+            {
+                using var stream = File.OpenRead(path);
+                _iconImage = Avalonia.Media.Imaging.Bitmap.DecodeToWidth(stream, 256);
+            }
+            catch
+            {
+                _iconImage = null; // damaged since: the letter stands in
+            }
+            return _iconImage;
+        }
+    }
+
+    public bool HasIconImage => IconImage is not null;
+
+    /// <summary>Call after the picture changed on disk.</summary>
+    public void ReloadIcon()
+    {
+        _iconImageLoaded = false;
+        _iconImage = null;
+        OnPropertyChanged(nameof(IconImage));
+        OnPropertyChanged(nameof(HasIconImage));
+    }
+
+    // ---- its software's icon and colour (picking the software of a new server)
 
     public static LucideIconKind IconFor(ServerSoftware software) => software switch
     {
@@ -83,9 +120,6 @@ public sealed partial class ServerViewModel : ObservableObject
         _ => "#2FBF62",
     });
 
-    public IBrush AccentBrush => new SolidColorBrush(ColorFor(Software));
-    public IBrush SoftBrush => new SolidColorBrush(ColorFor(Software), 0.16);
-
     public bool HasPlugins => ServerSoftwares.HasPlugins(Software);
     public bool HasMods => ServerSoftwares.HasMods(Software);
     public bool HasAddons => HasPlugins || HasMods;
@@ -97,7 +131,7 @@ public sealed partial class ServerViewModel : ObservableObject
         foreach (var name in new[]
                  {
                      nameof(Name), nameof(Software), nameof(SoftwareName), nameof(GameVersion), nameof(VersionText), nameof(Port),
-                     nameof(Address), nameof(Icon), nameof(AccentBrush), nameof(SoftBrush), nameof(HasPlugins), nameof(HasMods),
+                     nameof(Address), nameof(HasPlugins), nameof(HasMods),
                      nameof(HasAddons), nameof(AddonsTitle), nameof(LastStartedText), nameof(MaxPlayers), nameof(PlayerCountText),
                      nameof(IsInstalled), nameof(MemoryText),
                  })

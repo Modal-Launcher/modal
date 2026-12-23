@@ -89,7 +89,7 @@ Unknown author	Onbekende maker
 Know when a game starts and stops	Weten wanneer een spel start en stopt
 Which instance, its Minecraft version, how long you played and whether it crashed.	Welke instantie, de Minecraft-versie, hoe lang je speelde en of hij crashte.
 Show notifications	Meldingen tonen
-Small notes in the corner, with its name on them.	Kleine berichtjes in de hoek, met zijn naam erop.
+Small notes in the corner, with its name on them. At most 3 a minute.	Kleine berichtjes in de hoek, met zijn naam erop. Hoogstens 3 per minuut.
 Keep a little data of its own	Wat eigen gegevens bewaren
 Up to 64 KB, only its own. Deleted with the module.	Tot 64 KB, alleen die van hemzelf. Verwijderd met de module.
 Add a card to Home	Een kaart aan Home toevoegen
@@ -149,7 +149,7 @@ Connect to the internet	Verbinden met internet
 Only {0}. Those sites see your IP address and what it sends them.	Alleen {0}. Die sites zien je IP-adres en wat hij ze stuurt.
 The sites it reaches see your IP address and what it sends them.	De sites die hij bereikt zien je IP-adres en wat hij ze stuurt.
 See your instances	Je instanties zien
-Their names, versions, loaders, mods and memory.	Hun namen, versies, loaders, mods en geheugen.
+Their names, versions, loaders, memory, mods and other content.	Hun namen, versies, loaders, geheugen, mods en andere inhoud.
 Read and edit instance files	Instantiebestanden lezen en bewerken
 Text files like configs and options. Never mods or programs, but a bad change can break an instance.	Tekstbestanden zoals configs en opties. Nooit mods of programma's, maar een verkeerde wijziging kan een instantie breken.
 Start games and change memory	Spellen starten en geheugen wijzigen
@@ -162,7 +162,7 @@ Deny	Weigeren
 Allow all	Alles toestaan
 Allow selected	Selectie toestaan
 Add without them	Zonder toevoegen
-The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it.	De gele reiken verder: je instanties of het internet. Zet ze uit als je de maker niet vertrouwt.
+The ones in yellow reach further: your instances, your worlds or the internet. Turn them off unless you trust who made it.	De gele reiken verder: je instanties, je werelden of het internet. Zet ze uit, tenzij je de maker vertrouwt.
 Nothing else: no programs, nothing on your PC outside Modal.	Verder niets: geen programma's, niets op je pc buiten Modal.
 From {0}	Van {0}
 A page from {0}, not part of Modal	Een pagina van {0}, geen onderdeel van Modal
@@ -270,9 +270,9 @@ Add modpacks from Modrinth and CurseForge to your Instances page. Modal asks you
 Delete instances	Instanties verwijderen
 Modal asks you each time. A deleted instance can't be brought back.	Modal vraagt het elke keer. Een verwijderde instantie is niet terug te halen.
 Access logs	Toegang tot logboeken
-Your instances' logs and crash reports, past ones too. They can include your username and folder names.	De logboeken en crashrapporten van je instanties, ook oude. Ze kunnen je gebruikersnaam en mapnamen bevatten.
+Your instances' logs and crash reports, past ones too, and what a game logs while it runs. They can include your username and folder names.	De logboeken en crashrapporten van je instanties, ook oudere, en wat een spel logt terwijl het draait. Ze kunnen je gebruikersnaam en mapnamen bevatten.
 Access console	Toegang tot de console
-What your servers' consoles say, including players' names and addresses. It can't type in them.	Wat de consoles van je servers zeggen, inclusief namen en adressen van spelers. Hij kan er niets in typen.
+What your servers' consoles say, including players' names and addresses.	Wat de consoles van je servers zeggen, inclusief namen en adressen van spelers.
 Add and manage instances from files	Instanties uit bestanden toevoegen en beheren
 Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	JAR-bestanden en instanties van overal toevoegen en Java-argumenten en Java wijzigen. Hiermee kunnen programma's op je pc draaien. Modal vraagt het elke keer.
 Edit the sidebar	De zijbalk bewerken
@@ -342,7 +342,7 @@ Seasonal events	Seizoensevenementen
 Modal dresses up for times of the year, like Halloween. Open the list to choose which.	Modal verkleedt zich op bepaalde momenten van het jaar, zoals met Halloween. Open de lijst om te kiezen welke.
 Choose which events	Evenementen kiezen
 Halloween	Halloween
-31 October: pumpkin colours, a moon and bats, and a different game while you're offline.	31 oktober: pompoenkleuren, een maan met vleermuizen en een ander spel als je offline bent.
+31 October: pumpkin colors, a moon and bats, and a different game while you're offline.	31 oktober: pompoenkleuren, een maan met vleermuizen en een ander spel als je offline bent.
 Float the ghost through the graveyard while you wait to get back online. Candy in a row scores more, and golden pumpkins are worth five.	Laat het spookje over het kerkhof zweven terwijl je wacht tot je weer online bent. Snoep achter elkaar levert meer op, en gouden pompoenen zijn vijf waard.
 Click or press Space to float	Klik of druk op spatie om te zweven
 Boo! Click or press Space to haunt again	Boe! Klik of druk op spatie om weer te spoken
@@ -546,6 +546,97 @@ Modal {0} is out	Modal {0} is uit
 Results, and picks on Home	Resultaten en suggesties op Home
 Recommendations	Aanbevelingen
 For safety, updates install once they've been out for a day.	Voor de veiligheid worden updates pas een dag na verschijnen geïnstalleerd.
+Skip Fabric's error window	Foutvenster van Fabric overslaan
+When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	Als Modal weet wat er misging, laat het je dat zien met een oplossing, in plaats van dat Fabric het ook toont.
+Checking for malware	Controleren op malware
+Malware found	Malware gevonden
+Modgrade found malware in these files, so Minecraft didn't start. Remove them before you play.	Modgrade heeft malware gevonden in deze bestanden, dus Minecraft is niet gestart. Verwijder ze voordat je speelt.
+Don't play	Niet spelen
+Remove and play	Verwijderen en spelen
+Removed 1 file with malware	1 bestand met malware verwijderd
+Removed {0:n} files with malware	{0} bestanden met malware verwijderd
+
+# Module API 4: permissions, instance tabs, launch checks and world backups
+Add a tab to instances	Een tabblad aan instanties toevoegen
+"{0}" on every instance's page, with its own text and buttons.	'{0}' op de pagina van elke instantie, met eigen tekst en knoppen.
+A tab on every instance's page, with its own text and buttons.	Een tabblad op de pagina van elke instantie, met eigen tekst en knoppen.
+Know what happens in Modal	Weten wat er in Modal gebeurt
+When a game starts and stops (which instance, for how long, whether it crashed), instances are added or deleted, and servers start or stop.	Wanneer een spel start en stopt (welke instantie, hoe lang, of het crashte), wanneer instanties worden toegevoegd of verwijderd en wanneer servers starten of stoppen.
+Check games before they start	Spellen controleren voordat ze starten
+It can ask you to wait before a game starts, saying why. You can always play anyway.	Het kan je vragen te wachten voordat een spel start, en zegt waarom. Je kunt altijd toch spelen.
+Look things up on Modrinth and CurseForge	Dingen opzoeken op Modrinth en CurseForge
+Search projects and see their versions, through Modal. It can't add anything with this.	Projecten zoeken en hun versies zien, via Modal. Het kan hiermee niets toevoegen.
+Copy text	Tekst kopiëren
+Only when you click one of its buttons. It can't read what you copied.	Alleen als je op een van zijn knoppen klikt. Het kan niet lezen wat je hebt gekopieerd.
+Open web pages	Webpagina's openen
+In your browser, only when you click one of its buttons.	In je browser, alleen als je op een van zijn knoppen klikt.
+Save and open files you choose	Bestanden opslaan en openen die jij kiest
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Alleen als je op een van zijn knoppen klikt, en alleen het bestand dat je kiest in het eigen venster van je pc. Alleen tekstbestanden.
+Know your Minecraft name	Je Minecraft-naam kennen
+Your player name and UUID. Never your password or sign-in.	Je spelersnaam en UUID. Nooit je wachtwoord of aanmelding.
+Change instances	Instanties wijzigen
+Add mods from Modrinth and CurseForge (Modal asks you first), update mods and modpacks, rename instances, change their icons, memory and game window.	Mods van Modrinth en CurseForge toevoegen (Modal vraagt het je eerst), mods en modpacks bijwerken, instanties hernoemen, hun pictogrammen, geheugen en spelvenster wijzigen.
+Start and stop games	Spellen starten en stoppen
+It can start an instance, and stop a game when you click one of its buttons. Modal tells you each time. Never Java arguments.	Het kan een instantie starten, en een spel stoppen als je op een van zijn knoppen klikt. Modal laat het je elke keer weten. Nooit Java-argumenten.
+New instances, and modpacks from Modrinth and CurseForge. Modal asks you each time, showing the size.	Nieuwe instanties, en modpacks van Modrinth en CurseForge. Modal vraagt het elke keer en toont de grootte.
+Back up and restore worlds	Werelden back-uppen en terugzetten
+See your worlds and keep backups of them. Putting a backup back asks you first, and backs up the world as it is.	Je werelden zien en back-ups ervan bewaren. Een back-up terugzetten vraagt eerst toestemming, en maakt een back-up van de wereld zoals die is.
+See your screenshots	Je screenshots zien
+Their names and dates, and show them on its pages. The pictures themselves never reach it.	Hun namen en datums, en ze tonen op zijn pagina's. De afbeeldingen zelf bereiken het nooit.
+Run your servers	Je servers beheren
+Start and stop your servers and type commands in their consoles, like an operator.	Je servers starten en stoppen en opdrachten in hun consoles typen, als een operator.
+Last used at {0}	Laatst gebruikt om {0}
+It can see things about you and reach the internet, so it could send what it sees to {0}.	Het kan dingen over jou zien en het internet bereiken, dus het zou wat het ziet naar {0} kunnen sturen.
+This tab comes from a module made by Modal.	Dit tabblad komt van een module die Modal heeft gemaakt.
+Everything in this tab comes from {0}, not from Modal.	Alles in dit tabblad komt van {0}, niet van Modal.
+Play anyway	Toch spelen
+{0} asks you to wait	{0} vraagt je te wachten
+Put {0} back as it was?	{0} terugzetten zoals het was?
+The world is replaced with this backup. The world as it is now is backed up first, so this can be undone.	De wereld wordt vervangen door deze back-up. Van de wereld zoals die nu is wordt eerst een back-up gemaakt, dus dit kan ongedaan worden gemaakt.
+The world is added back to the instance from this backup.	De wereld wordt vanuit deze back-up teruggezet in de instantie.
+Backup from	Back-up van
+Put it back	Terugzetten
+A new instance on your Instances page. Modal downloads the game from Mojang, and the loader from its makers.	Een nieuwe instantie op je Instanties-pagina. Modal downloadt het spel van Mojang en de loader van de makers ervan.
+{0} stopped {1}	{0} heeft {1} gestopt
+{0} is stopping {1}	{0} stopt {1}
+{0} put {1} back	{0} heeft {1} teruggezet
+The world as it was is kept as a backup too.	De wereld zoals die was blijft ook bewaard als back-up.
+Save a file from {0}	Een bestand van {0} opslaan
+Open a file for {0}	Een bestand openen voor {0}
+Text files	Tekstbestanden
+
+# Module API 4: modules' parts in Modal's own screens
+Add to Modal's screens	Aan de schermen van Modal toevoegen
+Parts of its own, with its name on them, on: {0}. You can hide each one where it shows.	Eigen onderdelen, met zijn naam erop, op: {0}. Je kunt elk onderdeel verbergen waar het staat.
+an instance's Content tab	het tabblad Content van een instantie
+an instance's Logs tab	het tabblad Logs van een instantie
+an instance's Settings tab	het tabblad Instellingen van een instantie
+a server's page	de pagina van een server
+a project's page in Discover	de pagina van een project in Ontdekken
+Hide here	Hier verbergen
+Show it again in Settings › Modules	Weer tonen via Instellingen › Modules
+Show it again in Settings › Modules.	Weer tonen via Instellingen › Modules.
+{0} is hidden from {1}	{0} is verborgen op {1}
+Hidden from {0}	Verborgen op: {0}
+Name (3 to 16 letters, digits or _)	Naam (3 tot 16 letters, cijfers of _)
+Pick an account to keep playing.	Kies een account om verder te spelen.
+Offline play isn't unlocked on this PC yet.	Offline spelen is op deze pc nog niet ontgrendeld.
+Your Microsoft account name	De naam van je Microsoft-account
+Add offline name	Offline naam toevoegen
+Try connecting again	Opnieuw verbinden
+Play as {0}	Spelen als {0}
+Don't own it yet?	Heb je het nog niet?
+Get Minecraft	Minecraft kopen
+Still no connection.	Nog steeds geen verbinding.
+Sign in once with a Microsoft account that owns Minecraft: Java Edition. After that, you can play offline whenever Modal has been online in the last two weeks.	Meld je één keer aan met een Microsoft-account dat Minecraft: Java Edition bezit. Daarna kun je offline spelen zolang Modal de afgelopen twee weken online is geweest.
+Modal hasn't checked in the last two weeks that your Microsoft account owns Minecraft: Java Edition. Connect to the internet and open Modal once, and you can play offline again.	Modal heeft de afgelopen twee weken niet gecontroleerd of je Microsoft-account Minecraft: Java Edition bezit. Maak verbinding met internet en open Modal één keer, dan kun je weer offline spelen.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	De klok van deze pc loopt achter, dus Modal kan niet zien hoe lang geleden het heeft gecontroleerd of je Microsoft-account Minecraft: Java Edition bezit. Zet de klok goed en probeer het opnieuw.
+You're online, so play with your Microsoft account. Offline accounts are only for when there's no internet.	Je bent online, dus speel met je Microsoft-account. Offline accounts zijn alleen voor als er geen internet is.
+A name is 3 to 16 letters, digits or underscores.	Een naam heeft 3 tot 16 letters, cijfers of underscores.
+That's your Microsoft account's name, which is already in the list.	Dat is de naam van je Microsoft-account, die al in de lijst staat.
+This account isn't in Modal any more.	Dit account staat niet meer in Modal.
+You're offline	Je bent offline
+Try again	Opnieuw proberen
 Sandbox the game	Spel in een sandbox draaien
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Mods kunnen alleen hun eigen instantie wijzigen en je andere bestanden of je login niet lezen. Sommige mods die bestanden elders gebruiken, werken dan misschien niet.
 Let it reach your local network	Toegang tot je lokale netwerk toestaan
@@ -571,3 +662,27 @@ This instance shares folders with {0} (Settings › Sync), which runs without th
 Modal is locked while the game runs	Modal is vergrendeld zolang het spel draait
 The game runs in the sandbox, but it shares this X11 display with Modal, and X11 lets any program click and type in other windows. So that a mod can't use Modal to get out, Modal unlocks when the game closes.	Het spel draait in de sandbox, maar deelt dit X11-scherm met Modal, en X11 laat elk programma klikken en typen in andere vensters. Zodat een mod Modal niet kan gebruiken om eruit te komen, wordt Modal ontgrendeld zodra het spel sluit.
 Stop the game	Spel stoppen
+# Modal 2.0: buttons
+Close	Sluiten
+
+# Modal 2.0: instance categories
+New category	Nieuwe categorie
+Category options	Categorie-opties
+Rename	Naam wijzigen
+Move up	Omhoog
+Move down	Omlaag
+Delete category	Categorie verwijderen
+Its instances stay: they move out of the category.	De instanties blijven: ze gaan uit de categorie.
+Drag instances here to file them in this category.	Sleep instanties hierheen om ze in deze categorie te zetten.
+Move to	Verplaatsen naar
+No category	Geen categorie
+New	Nieuw
+Any version, modded or not	Elke versie, met of zonder mods
+Category	Categorie
+A group to drag instances into	Een groep om instanties in te slepen
+A Modrinth .mrpack on this PC	Een Modrinth-.mrpack op deze pc
+Rename category	Categorie hernoemen
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Sleep er instanties in om ze bij elkaar te houden. Hij klapt open en dicht, zodat ze niet in de weg zitten tot je ze nodig hebt.
+Its instances stay in it.	De instanties erin blijven erin.
+Create category	Categorie maken
+Category name	Naam van de categorie

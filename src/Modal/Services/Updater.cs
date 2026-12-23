@@ -12,8 +12,9 @@ namespace Modal.Services;
 /// <summary>
 /// Keeps Modal up to date with Velopack, from the releases on Modal's GitHub. It looks for a new version when Modal starts
 /// (unless Modal was started more than <see cref="StartsBeforeSkipping"/> times in the last 2 hours: someone restarting it
-/// again and again doesn't ask GitHub each time) and every 2 hours while it's open. A new version is downloaded in the
-/// background and put in when Modal closes, or straight away with "Restart now".
+/// again and again doesn't ask GitHub each time) and every 2 hours while it's open. A new version is only offered (the
+/// card in the sidebar): it's downloaded once Update is clicked there, then put in when Modal closes, or straight away
+/// with "Restart now". The exception is a critical update (<see cref="CriticalUpdate"/>), which downloads by itself.
 /// </summary>
 /// <remarks>
 /// Only a copy Velopack can update looks: installed with ModalSetup.exe, the portable ZIP and the AppImage. A development
@@ -23,7 +24,7 @@ public sealed class Updater
 {
     public const string RepositoryUrl = "https://github.com/Modal-Launcher/modal";
 
-    /// <summary>A version's changelog on Modal's website ("Learn more" once it's in).</summary>
+    /// <summary>A version's page on Modal's website: where a copy Velopack doesn't update gets a critical update.</summary>
     public static string ChangelogUrl(string version) => "https://modallauncher.com/changelogs/" + version.TrimStart('v', 'V');
 
     public static readonly TimeSpan Every = TimeSpan.FromHours(2);
@@ -36,6 +37,9 @@ public sealed class Updater
     private readonly AppServices _services;
     private readonly UpdateManager _manager;
     private readonly SemaphoreSlim _checking = new(1, 1);
+    /// <summary>Found and offered, not downloaded.</summary>
+    private UpdateInfo? _offered;
+    /// <summary>Downloaded: it goes in when Modal closes.</summary>
     private VelopackAsset? _ready;
     private DateTime _lastCheck;
     private bool _restart;
@@ -59,7 +63,14 @@ public sealed class Updater
             if (!manager.IsInstalled)
             {
                 // Its package manager updates it: Modal only says when there's a newer one (the sidebar's button).
-                if (!services.IsDemo) _ = LookForPackageUpdateAsync();
+                if (!services.IsDemo)
+                {
+                    // (Packages are Linux's. On Windows this is a development build, which leaves the installed copy's notes be.)
+                    // Modal didn't note its version in one before 2.0: someone who has used it already has just updated.
+                    if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+                        NoteVersion(services, Modal.Core.Net.ModalHttp.LauncherVersion, services.Settings.Current.OnboardingDone);
+                    _ = LookForPackageUpdateAsync();
+                }
                 return;
             }
         }
@@ -74,7 +85,8 @@ public sealed class Updater
         {
             if (updater.RestartNow() is { } problem) services.Toasts.Info(problem, "Then choose Restart now again, or close this one too.");
         };
-        NoteVersion(services, manager);
+        Status.Update = () => _ = updater.DownloadOfferedAsync();
+        NoteVersion(services, manager.CurrentVersion?.ToString(), usedBefore: false);
         var lookNow = RecordStart(Path.Combine(services.Paths.Root, StartsFile), DateTime.UtcNow);
         updater._lastCheck = DateTime.UtcNow;
         _ = updater.RunAsync(lookNow);
@@ -99,8 +111,9 @@ public sealed class Updater
     }
 
     /// <summary>
-    /// Looks for a newer version on GitHub and downloads it. Quiet when there's none or GitHub can't be reached; says
-    /// which for "Check for updates" in the sidebar. A new version waits out <see cref="ReleaseTrust.Hold"/> first.
+    /// Looks for a newer version on GitHub and offers it (while a critical update locks Modal, it's downloaded too).
+    /// Quiet when there's none or GitHub can't be reached; says which for "Check for updates" in the sidebar. A new
+    /// version waits out <see cref="ReleaseTrust.Hold"/> first.
     /// </summary>
     public async Task<UpdateCheck> CheckAsync()
     {
@@ -109,9 +122,17 @@ public sealed class Updater
         {
             _lastCheck = DateTime.UtcNow;
             var update = await _manager.CheckForUpdatesAsync().ConfigureAwait(false);
-            if (update is null) return _ready is null ? UpdateCheck.UpToDate : UpdateCheck.Found;
+            if (update is null)
+            {
+                if (_ready is not null) return UpdateCheck.Found;
+                // One offered before was taken back
+                _offered = null;
+                Dispatcher.UIThread.Post(Status.TakenBack);
+                return UpdateCheck.UpToDate;
+            }
             var target = update.TargetFullRelease;
-            if (_ready is not null && _ready.Version == target.Version) return UpdateCheck.Found;
+            // The one that was chosen goes in first; what's newer still is offered after it (unless it's critical)
+            if (_ready is not null && (_ready.Version == target.Version || !CriticalUpdate.IsBlocking)) return UpdateCheck.Found;
             if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, target).ConfigureAwait(false) is { } problem)
             {
                 Log(_services, problem);
@@ -119,15 +140,21 @@ public sealed class Updater
                 return UpdateCheck.Waiting;
             }
             Waiting = null;
+            if (CriticalUpdate.IsBlocking)
+            {
+                await DownloadAsync(update).ConfigureAwait(false);
+                return UpdateCheck.Found;
+            }
 
             var version = target.Version.ToString();
-            Dispatcher.UIThread.Post(() => Status.Downloading(version));
-            await _manager.DownloadUpdatesAsync(update, percent => Dispatcher.UIThread.Post(() => Status.Report(percent)))
-                .ConfigureAwait(false);
-            _ready = target;
-            Log(_services, $"Modal {target.Version} is downloaded and goes in when Modal closes.");
-            // The card in the sidebar says so (its ring closes into a tick), with Restart now on it.
-            Dispatcher.UIThread.Post(() => Status.ReadyToInstall(version));
+            if (_offered?.TargetFullRelease.Version != target.Version) Log(_services, $"Modal {version} is out: offered in the sidebar.");
+            _offered = update;
+            Dispatcher.UIThread.Post(() =>
+            {
+                // (A critical update that locked Modal in the meantime doesn't wait for a click)
+                if (CriticalUpdate.IsBlocking) _ = CheckAsync();
+                else Status.Found(version);
+            });
             return UpdateCheck.Found;
         }
         catch (Exception ex)
@@ -140,6 +167,49 @@ public sealed class Updater
         {
             _checking.Release();
         }
+    }
+
+    /// <summary>Update clicked: downloads the version on offer. It's looked up once more first, in case it was taken down since.</summary>
+    private async Task DownloadOfferedAsync()
+    {
+        if (_offered is not { } offered) return;
+        Status.Downloading(offered.TargetFullRelease.Version.ToString()); // straight away: the click did something
+        await _checking.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, offered.TargetFullRelease).ConfigureAwait(false) is { } problem)
+                throw new InvalidOperationException(problem);
+            await DownloadAsync(offered).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log(_services, "Couldn't download the update: " + ex.Message);
+            Dispatcher.UIThread.Post(() =>
+            {
+                Status.Failed();
+                _services.Toasts.Error("Couldn't download the update", "Check your internet connection and try again.");
+            });
+        }
+        finally
+        {
+            _checking.Release();
+        }
+    }
+
+    /// <summary>Downloads a version (its hold already checked), which then goes in when Modal closes.</summary>
+    private async Task DownloadAsync(UpdateInfo update, Action<int>? progress = null)
+    {
+        var version = update.TargetFullRelease.Version.ToString();
+        Dispatcher.UIThread.Post(() => Status.Downloading(version));
+        await _manager.DownloadUpdatesAsync(update, percent =>
+        {
+            progress?.Invoke(percent);
+            Dispatcher.UIThread.Post(() => Status.Report(percent));
+        }).ConfigureAwait(false);
+        _ready = update.TargetFullRelease;
+        Log(_services, $"Modal {version} is downloaded and goes in when Modal closes.");
+        // The card in the sidebar says so (its ring closes into a tick), with Restart now on it.
+        Dispatcher.UIThread.Post(() => Status.ReadyToInstall(version));
     }
 
     /// <summary>
@@ -163,16 +233,7 @@ public sealed class Updater
                     Log(_services, problem);
                     throw new InvalidOperationException(problem);
                 }
-                var version = update.TargetFullRelease.Version.ToString();
-                Dispatcher.UIThread.Post(() => Status.Downloading(version));
-                await _manager.DownloadUpdatesAsync(update, percent =>
-                {
-                    progress(percent);
-                    Dispatcher.UIThread.Post(() => Status.Report(percent));
-                }).ConfigureAwait(false);
-                _ready = update.TargetFullRelease;
-                Log(_services, $"Modal {version} (a critical update) is downloaded.");
-                Dispatcher.UIThread.Post(() => Status.ReadyToInstall(version));
+                await DownloadAsync(update, progress).ConfigureAwait(false);
             }
         }
         finally
@@ -235,12 +296,11 @@ public sealed class Updater
     private const string VersionFile = "version.txt";
 
     /// <summary>
-    /// The version that ran last time, swapped for this one. A different one means Velopack has just put this version in:
-    /// the sidebar celebrates it once. (Nothing on a first start, or for a copy Velopack doesn't update.)
+    /// The version that ran last time, swapped for this one. An older one means this version has just been put in, by
+    /// Velopack or a package manager: the sidebar's card says so. (Nothing on a first start.)
     /// </summary>
-    private static void NoteVersion(AppServices services, UpdateManager manager)
+    private static void NoteVersion(AppServices services, string? current, bool usedBefore)
     {
-        var current = manager.CurrentVersion?.ToString();
         if (string.IsNullOrEmpty(current)) return;
         var file = Path.Combine(services.Paths.Root, VersionFile);
         string? last = null;
@@ -253,13 +313,51 @@ public sealed class Updater
         {
             return; // can't tell: say nothing rather than celebrate every start
         }
-        if (!string.IsNullOrEmpty(last) && last != current
-            && SemanticVersion.TryParse(last, out var before) && manager.CurrentVersion > before)
+        var settings = services.Settings.Current;
+        var shows = ShowsUpdated(settings, last, current, usedBefore);
+        services.Settings.Save();
+        if (!shows) return;
+        var again = settings.UpdatedRestarts > 0;
+        if (!again) Log(services, $"Updated from {last ?? "an older version"} to {current}.");
+        Status.UpdatedDismissed = () =>
         {
-            Log(services, $"Updated from {last} to {current}.");
-            // Once the window's had a moment to draw, so the card unfolds where it's seen.
-            DispatcherTimer.RunOnce(() => Status.JustUpdated(current), TimeSpan.FromSeconds(1.2));
+            settings.UpdatedTo = null;
+            services.Settings.Save();
+        };
+        // Once the window's had a moment to draw, so the card unfolds where it's seen.
+        DispatcherTimer.RunOnce(() => Status.JustUpdated(current, again), TimeSpan.FromSeconds(1.2));
+    }
+
+    /// <summary>Restarts after an update that still show "Modal updated"; the one after that doesn't.</summary>
+    public const int RestartsShowingUpdated = 2;
+
+    /// <summary>
+    /// Whether this start shows "Modal updated": the first one of a new version, and the next
+    /// <see cref="RestartsShowingUpdated"/>, unless its × was clicked. Counts this start.
+    /// </summary>
+    /// <param name="last">The version that ran last time, if that's known.</param>
+    /// <param name="usedBefore">With <paramref name="last"/> unknown: Modal has been used here, so it was an older one.</param>
+    public static bool ShowsUpdated(Modal.Core.Settings.LauncherSettings settings, string? last, string current, bool usedBefore)
+    {
+        var updated = string.IsNullOrEmpty(last)
+            ? usedBefore
+            : SemanticVersion.TryParse(last, out var before) && SemanticVersion.TryParse(current, out var now) && now > before;
+        if (updated)
+        {
+            settings.UpdatedTo = current;
+            settings.UpdatedRestarts = 0;
+            return true;
         }
+        if (settings.UpdatedTo == current && ++settings.UpdatedRestarts <= RestartsShowingUpdated) return true;
+        settings.UpdatedTo = null;
+        settings.UpdatedRestarts = 0;
+        return false;
+    }
+
+    /// <summary>A critical update has just locked Modal: one that was only on offer downloads now.</summary>
+    internal void Hurry()
+    {
+        if (Status.IsAvailable) _ = CheckAsync();
     }
 
     /// <summary>

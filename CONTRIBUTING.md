@@ -27,10 +27,8 @@ Before opening a pull request:
    dotnet run --project tests/Modal.Smoke -- install <mc> <loader>
    ```
    See the header of `tests/Modal.Smoke/Program.cs` for every command.
-3. For UI changes, render every page and dialog and check them visually:
-   ```bash
-   dotnet run --project tools/Modal.Snapshots -- snapshots
-   ```
+3. For UI changes, open the pages and pop-ups you touched and check them in light and dark, in both layouts, and in the
+   smallest window (900×560).
 4. If you change anything that ships, run the full build:
    `powershell -ExecutionPolicy Bypass -File build/build.ps1`
    (outputs `artifacts/ModalSetup.exe`, `artifacts/Modal-portable.zip` and `artifacts/Modal-x86_64.AppImage`).
@@ -42,7 +40,11 @@ Before opening a pull request:
   shared theme and controls go in `src/Modal.UI`.
 - Views call `AvaloniaXamlLoader.Load(this)` themselves (the Avalonia source generator is disabled). Use compiled bindings.
 - Keep comments short and about why, not what.
-- Use Lucide icons through `<ui:LucideIcon Kind="..." />` at the theme's single icon size.
+- Use Lucide icons through `<ui:LucideIcon Kind="..." />` at the theme's icon size. In a button, the button sizes it.
+- Buttons follow [DESIGN-GUIDELINES.md](DESIGN-GUIDELINES.md): a size class and a variant class, nothing set by hand.
+  `dotnet run --project tests/Modal.Smoke -- buttons x` checks every view.
+- Pop-ups follow it too: `dialog` and a size on the view, `dialog-frame` around what's in it, and a class for the title,
+  the X and the buttons. `dotnet run --project tests/Modal.Smoke -- popups x` checks every pop-up.
 
 ### The 8px spacing grid
 

@@ -7,22 +7,17 @@
              xmlns:conv="using:Modal.Converters"
              x:Class="Modal.Views.Dialogs.InstallTargetView"
              x:DataType="dialogs:InstallTargetViewModel"
-             Width="480">
+             Classes="dialog">
 
-  <StackPanel Margin="32,24,32,24" Spacing="24">
-    <Grid ColumnDefinitions="Auto,*">
-      <ui:SquircleBorder Classes="tile" Width="44" Height="44" VerticalAlignment="Top" Background="{DynamicResource ModalAccentSoftBrush}">
-        <ui:LucideIcon Kind="{Binding Icon}" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </ui:SquircleBorder>
-      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-        <TextBlock Text="{Binding Title}" Classes="h2" TextWrapping="Wrap" MaxLines="2" />
-        <TextBlock Text="{Binding Message}" Classes="secondary wrap" FontSize="13" />
-      </StackPanel>
-    </Grid>
+  <StackPanel Classes="dialog-frame">
+    <StackPanel Classes="dialog-head">
+      <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+      <TextBlock Text="{Binding Message}" Classes="dialog-text" />
+    </StackPanel>
 
     <!-- Instance -->
     <StackPanel Spacing="8" IsVisible="{Binding HasInstances}">
-      <TextBlock Text="Instance" Classes="secondary caption" FontWeight="Medium" />
+      <TextBlock Text="Instance" Classes="overline" />
       <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}" HorizontalAlignment="Stretch">
         <ComboBox.ItemTemplate>
           <DataTemplate x:DataType="vm:InstanceViewModel">
@@ -41,39 +36,41 @@
 
     <!-- World (data packs) -->
     <StackPanel Spacing="8" IsVisible="{Binding HasWorlds}">
-      <TextBlock Text="World" Classes="secondary caption" FontWeight="Medium" />
+      <TextBlock Text="World" Classes="overline" />
       <ComboBox ItemsSource="{Binding Worlds}" SelectedItem="{Binding SelectedWorld}" HorizontalAlignment="Stretch" />
     </StackPanel>
     <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasNoWorlds}">
-      <Grid ColumnDefinitions="Auto,*">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
         <ui:LucideIcon Kind="Globe" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
-        <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13"
+        <TextBlock Grid.Column="1" Classes="wrap"
                    Text="This instance has no worlds yet. Play it once and create a world, then add the data pack." />
       </Grid>
     </ui:SquircleBorder>
 
     <!-- No instances -->
     <ui:SquircleBorder Classes="notice" IsVisible="{Binding !HasInstances}">
-      <Grid ColumnDefinitions="Auto,*">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
         <ui:LucideIcon Kind="Info" Classes="accent" VerticalAlignment="Top" />
-        <TextBlock Grid.Column="1" Margin="16,0,0,0" Classes="wrap" FontSize="13" Text="{Binding EmptyText}" />
+        <TextBlock Grid.Column="1" Classes="wrap" Text="{Binding EmptyText}" />
       </Grid>
     </ui:SquircleBorder>
 
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
-      <Button Classes="accent" Command="{Binding NewInstanceCommand}" IsVisible="{Binding !HasInstances}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="Plus" />
-          <TextBlock Text="New instance" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-      <Button Classes="accent" Command="{Binding ConfirmCommand}" IsVisible="{Binding HasInstances}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="{Binding Icon}" />
-          <TextBlock Text="{Binding ConfirmText}" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-    </StackPanel>
+    <ui:DialogButtons>
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+      <Panel>
+        <Button Classes="accent" Command="{Binding NewInstanceCommand}" IsVisible="{Binding !HasInstances}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="Plus" />
+            <TextBlock Text="New instance" />
+          </StackPanel>
+        </Button>
+        <Button Classes="accent" Command="{Binding ConfirmCommand}" IsVisible="{Binding HasInstances}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="{Binding Icon}" />
+            <TextBlock Text="{Binding ConfirmText}" />
+          </StackPanel>
+        </Button>
+      </Panel>
+    </ui:DialogButtons>
   </StackPanel>
 </UserControl>

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Modal.Core.Settings;
 
@@ -67,26 +68,27 @@ public static class ThemeService
     // ------------------------------------------------------------ the time of year
 
     private static ResourceDictionary? _seasonal;
+    private static Season? _season;
 
     /// <summary>
-    /// Puts Halloween's colours over the built-in themes while it's Halloween (see <see cref="Halloween"/>), and takes
+    /// Puts a season's colors over the built-in themes while it lasts (see <see cref="SeasonalEvent"/>), and takes
     /// them off again. A theme of the player's own is theirs: it stays as they made it.
     /// </summary>
     public static void RefreshSeasonal()
     {
         if (Application.Current is not { } app) return;
-        var want = Halloween.Current.IsOn && _custom is null;
-        if (want == _seasonal is not null) return;
-        if (want)
+        var want = _custom is null ? SeasonalEvent.Now : null;
+        if (want == _season) return;
+        var before = _seasonal;
+        _season = want;
+        _seasonal = want switch
         {
-            _seasonal = HalloweenPalette();
-            app.Resources.MergedDictionaries.Add(_seasonal);
-        }
-        else
-        {
-            app.Resources.MergedDictionaries.Remove(_seasonal!);
-            _seasonal = null;
-        }
+            Season.Halloween => HalloweenPalette(),
+            Season.Christmas => ChristmasPalette(),
+            _ => null,
+        };
+        if (_seasonal is not null) app.Resources.MergedDictionaries.Add(_seasonal);
+        if (before is not null) app.Resources.MergedDictionaries.Remove(before);
         Changed?.Invoke();
     }
 
@@ -94,18 +96,19 @@ public static class ThemeService
     /// Pumpkin orange over a night with a little purple in it; in the light theme, the same orange (deeper, to read) on
     /// warm paper. Both, so "follow Windows" switches between them as usual.
     /// </summary>
-    private static ResourceDictionary HalloweenPalette()
+    private static ResourceDictionary HalloweenPalette() => Both(
+        dark: ThemePalette.Tinted("Halloween", Color.Parse("#FF8A2B"), light: false, hue: 300, tint: 0.8),
+        light: ThemePalette.Tinted("Halloween", Color.Parse("#E8670C"), light: true, hue: 75, tint: 0.8));
+
+    /// <summary>
+    /// A pale candle gold over evergreen; in the light theme, a deeper gold on snow with a little of the same green. The
+    /// gold is paler than a warning's amber in the dark. Red is left to what deletes things, and to the logo.
+    /// </summary>
+    private static ResourceDictionary ChristmasPalette() => Both(
+        dark: ThemePresets.Christmas(light: false), light: ThemePresets.Christmas(light: true));
+
+    private static ResourceDictionary Both(CustomTheme dark, CustomTheme light)
     {
-        var dark = new CustomTheme
-        {
-            Name = "Halloween", Accent = "#FF8A2B", Background = "#0D0A12", Sidebar = "#120E19", Surface = "#18131F",
-            Border = "#2A2234", Text = "#F1EAF4", SecondaryText = "#A99CB4",
-        };
-        var light = new CustomTheme
-        {
-            Name = "Halloween", IsLight = true, Accent = "#E8670C", Background = "#F8F3EC", Sidebar = "#F0E8DD", Surface = "#FFFFFF",
-            Border = "#E5D9CA", Text = "#1D1521", SecondaryText = "#5C5064",
-        };
         var palette = new ResourceDictionary();
         palette.ThemeDictionaries[ThemeVariant.Dark] = ThemePalette.Build(dark);
         palette.ThemeDictionaries[ThemeVariant.Light] = ThemePalette.Build(light);

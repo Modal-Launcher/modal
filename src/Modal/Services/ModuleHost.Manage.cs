@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Avalonia.Threading;
+using Modal.Controls.Scenes;
 using Modal.Core.Loaders;
 using Modal.Core.Modules;
 using Modal.Core.Mods;
@@ -18,40 +19,140 @@ namespace Modal.Services;
 /// </summary>
 public sealed partial class ModuleHost
 {
-    private static readonly Dictionary<string, string> ActionPermissions = new()
+    /// <summary>Each thing a module can ask Modal to do, and the permissions that allow it (any one of them).</summary>
+    private static readonly Dictionary<string, string[]> ActionPermissions = new()
     {
-        ["sidebar.line"] = "sidebar.edit",
-        ["sidebar.label"] = "sidebar.edit",
-        ["instances.installed"] = "instances.manage",
-        ["instances.addMod"] = "instances.manage",
-        ["instances.updateMod"] = "instances.manage",
-        ["instances.updateModpack"] = "instances.manage",
-        ["instances.rename"] = "instances.manage",
-        ["instances.setIcon"] = "instances.manage",
-        ["instances.setWindowSize"] = "instances.manage",
-        ["instances.clearWindowSize"] = "instances.manage",
-        ["instances.addModpack"] = "instances.add",
-        ["instances.delete"] = "instances.delete",
-        ["logs.current"] = "logs",
-        ["logs.list"] = "logs",
-        ["logs.read"] = "logs",
-        ["servers.list"] = "console",
-        ["servers.console"] = "console",
-        ["unsafe.addInstance"] = "instances.unsafe",
-        ["unsafe.addModpack"] = "instances.unsafe",
-        ["unsafe.addFile"] = "instances.unsafe",
-        ["unsafe.removeFile"] = "instances.unsafe",
-        ["unsafe.setJvmArguments"] = "instances.unsafe",
-        ["unsafe.setJavaPath"] = "instances.unsafe",
+        ["sidebar.line"] = ["sidebar.line"],
+        ["sidebar.label"] = ["sidebar.line"],
+        ["components.change"] = ["components"],
+        ["components.restore"] = ["components"],
+        ["instances.content"] = ["instances.read", "instances.edit"],
+        ["instances.installed"] = ["instances.read", "instances.edit"],
+        ["instances.addMod"] = ["instances.edit"],
+        ["instances.updateMod"] = ["instances.edit"],
+        ["instances.updateModpack"] = ["instances.edit"],
+        ["instances.rename"] = ["instances.edit"],
+        ["instances.setIcon"] = ["instances.edit"],
+        ["instances.setWindowSize"] = ["instances.edit"],
+        ["instances.clearWindowSize"] = ["instances.edit"],
+        ["instances.stop"] = ["instances.play"],
+        ["instances.addModpack"] = ["instances.add"],
+        ["instances.create"] = ["instances.add"],
+        ["instances.delete"] = ["instances.delete"],
+        ["logs.current"] = ["logs"],
+        ["logs.list"] = ["logs"],
+        ["logs.read"] = ["logs"],
+        ["logs.watch"] = ["logs"],
+        ["servers.list"] = ["servers.read", "servers.control", "servers.manage"],
+        ["servers.console"] = ["servers.read"],
+        ["servers.watch"] = ["servers.read"],
+        ["servers.start"] = ["servers.control"],
+        ["servers.stop"] = ["servers.control"],
+        ["servers.send"] = ["servers.control"],
+        ["worlds.list"] = ["worlds"],
+        ["worlds.backup"] = ["worlds"],
+        ["worlds.backups"] = ["worlds"],
+        ["worlds.restore"] = ["worlds"],
+        ["worlds.deleteBackup"] = ["worlds"],
+        ["screenshots.list"] = ["screenshots"],
+        ["screenshots.open"] = ["screenshots"],
+        ["account.get"] = ["account"],
+        ["platforms.search"] = ["platforms"],
+        ["platforms.project"] = ["platforms"],
+        ["platforms.best"] = ["platforms"],
+        ["platforms.versions"] = ["platforms"],
+        // Modal's own: nothing to allow
+        ["permissions.request"] = [],
+        ["modal.open"] = [],
+        ["task.set"] = ["notify"],
+        ["task.end"] = ["notify"],
+        ["sidebar.badge"] = ["sidebar"],
+        ["sidebar.icon"] = ["sidebar"],
+        ["sidebar.play"] = ["sidebar"],
+        ["menus.set"] = ["menus"],
+        ["shortcuts.set"] = ["menus"],
+        ["instances.size"] = ["instances.read"],
+        ["instances.launchInto"] = ["instances.play"],
+        ["instances.mods"] = ["instances.mods"],
+        ["instances.identify"] = ["instances.mods"],
+        ["instances.changeMods"] = ["instances.edit"],
+        ["instances.setModEnabled"] = ["instances.mods"],
+        ["instances.removeMod"] = ["instances.mods"],
+        ["instances.duplicate"] = ["instances.organize"],
+        ["instances.exportPack"] = ["instances.organize"],
+        ["instances.categories"] = ["instances.organize"],
+        ["instances.setCategory"] = ["instances.organize"],
+        ["instances.snapshot"] = ["instances.snapshots"],
+        ["instances.snapshots"] = ["instances.snapshots"],
+        ["instances.restoreSnapshot"] = ["instances.snapshots"],
+        ["instances.deleteSnapshot"] = ["instances.snapshots"],
+        ["worlds.copyTo"] = ["worlds.manage"],
+        ["worlds.delete"] = ["worlds.manage"],
+        ["screenshots.delete"] = ["screenshots.manage"],
+        ["screenshots.saveAs"] = ["screenshots.manage"],
+        ["screenshots.copy"] = ["screenshots.manage"],
+        ["clipboard.paste"] = ["clipboard.read"],
+        ["system.get"] = ["system"],
+        ["skins.list"] = ["skins"],
+        ["skins.add"] = ["skins"],
+        ["skins.wear"] = ["skins"],
+        ["skins.remove"] = ["skins"],
+        ["themes.list"] = ["themes"],
+        ["themes.add"] = ["themes"],
+        ["themes.apply"] = ["themes"],
+        ["discord.set"] = ["discord"],
+        ["multiplayer.ping"] = ["multiplayer"],
+        ["multiplayer.list"] = ["multiplayer"],
+        ["multiplayer.add"] = ["multiplayer"],
+        ["servers.create"] = ["servers.manage"],
+        ["servers.settings"] = ["servers.manage"],
+        ["servers.setSetting"] = ["servers.manage"],
+        ["servers.players"] = ["servers.manage"],
+        ["servers.setPlayer"] = ["servers.manage"],
+        ["servers.addons"] = ["servers.manage"],
+        ["servers.setAddon"] = ["servers.manage"],
+        ["servers.addPlugin"] = ["servers.manage"],
+        ["servers.backup"] = ["servers.manage"],
+        ["servers.backups"] = ["servers.manage"],
+        ["servers.restoreBackup"] = ["servers.manage"],
+        ["modules.list"] = ["modules"],
+        ["modules.send"] = ["modules"],
+        ["network.bytes"] = ["network"],
+        ["network.download"] = ["network"],
+        ["socket.open"] = ["network"],
+        ["socket.send"] = ["network"],
+        ["socket.close"] = ["network"],
+        ["signin.start"] = ["signin"],
+        ["clipboard.copy"] = ["clipboard"],
+        ["links.open"] = ["links"],
+        ["files.save"] = ["files.user"],
+        ["files.open"] = ["files.user"],
+        ["unsafe.addInstance"] = ["unsafe"],
+        ["unsafe.addModpack"] = ["unsafe"],
+        ["unsafe.addFile"] = ["unsafe"],
+        ["unsafe.removeFile"] = ["unsafe"],
+        ["unsafe.setJvmArguments"] = ["unsafe"],
+        ["unsafe.setJavaPath"] = ["unsafe"],
     };
 
+    /// <summary>
+    /// What only happens when you click one of the module's buttons (it can't copy, open a page or a file window, or stop
+    /// a game on its own). Answers it waits for during a click still count, for a couple of minutes.
+    /// </summary>
+    private static readonly HashSet<string> ClickOnly = new() { "clipboard.copy", "links.open", "files.save", "files.open", "instances.stop", "screenshots.open",
+        "modal.open", "clipboard.paste", "instances.exportPack", "screenshots.saveAs", "screenshots.copy", "network.download", "signin.start" };
+
     /// <summary>Asked for by a module's sandbox (any thread): refused now if it isn't allowed, answered later otherwise.</summary>
-    internal void Action(ModuleViewModel vm, int id, string name, string argsJson)
+    internal void Action(ModuleViewModel vm, int id, string name, string argsJson, bool clicked = false)
     {
-        if (!ActionPermissions.TryGetValue(name, out var permission)) throw new ModuleException($"There's nothing called {name}.");
-        if (!vm.Has(permission)) throw new ModuleException($"It wasn't allowed \"{permission}\".");
+        if (!ActionPermissions.TryGetValue(name, out var permissions)) throw new ModuleException($"There's nothing called {name}.");
+        var permission = permissions.Length == 0 ? null : permissions.FirstOrDefault(vm.Has) ?? throw new ModuleException($"It wasn't allowed \"{permissions[0]}\".");
+        if (ClickOnly.Contains(name) && !clicked) throw new ModuleException($"{name} only works when you click one of its buttons.");
+        if (permission is not null) vm.Used(permission);
+        var run = vm.Run;
         Dispatcher.UIThread.Post(async () =>
         {
+            if (!ReferenceEquals(vm.Run, run)) return; // it was stopped, or started again, before its turn came
             try
             {
                 using var args = JsonDocument.Parse(argsJson);
@@ -59,7 +160,7 @@ public sealed partial class ModuleHost
                 vm.CompleteAction(id, true, JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
             }
             catch (Exception ex) when (ex is ModuleException or ModPlatformException or IOException or UnauthorizedAccessException
-                                           or HttpRequestException or TaskCanceledException or JsonException or InvalidDataException or ArgumentException)
+                                           or HttpRequestException or TaskCanceledException or JsonException or InvalidDataException or ArgumentException or InvalidOperationException)
             {
                 vm.CompleteAction(id, false, ModuleViewModel.Clip(ex.Message, 300));
             }
@@ -75,28 +176,30 @@ public sealed partial class ModuleHost
         {
             "sidebar.line" => Done(() => SetSidebarLine(vm, Object(0))),
             "sidebar.label" => Done(() => SetSidebarLabel(vm, Text(0), at1(args))),
-            "instances.installed" => InstalledAsync(Instance(Text(0))),
-            "instances.addMod" => AddModAsync(vm, Instance(Text(0)), Object(1)),
-            "instances.updateMod" => UpdateModAsync(vm, Instance(Text(0)), Text(1)),
-            "instances.updateModpack" => UpdateModpackAsync(vm, Instance(Text(0))),
-            "instances.rename" => Done(() => Rename(vm, Instance(Text(0)), Text(1))),
-            "instances.setIcon" => Done(() => SetIcon(vm, Instance(Text(0)), Text(1))),
-            "instances.setWindowSize" => Done(() => SetWindowSize(vm, Instance(Text(0)), Number(1), Number(2))),
-            "instances.clearWindowSize" => Done(() => ClearWindowSize(vm, Instance(Text(0)))),
+            "components.change" => Done(() => ChangePart(vm, Text(0), Object(1))),
+            "components.restore" => Done(() => RestoreParts(vm, Text(0))),
+            "instances.installed" or "instances.content" => InstalledAsync(Instance(vm, Text(0))),
+            "instances.addMod" => AddModAsync(vm, Instance(vm, Text(0)), Object(1)),
+            "instances.updateMod" => UpdateModAsync(vm, Instance(vm, Text(0)), Text(1)),
+            "instances.updateModpack" => UpdateModpackAsync(vm, Instance(vm, Text(0))),
+            "instances.rename" => Done(() => Rename(vm, Instance(vm, Text(0)), Text(1))),
+            "instances.setIcon" => Done(() => SetIcon(vm, Instance(vm, Text(0)), Text(1))),
+            "instances.setWindowSize" => Done(() => SetWindowSize(vm, Instance(vm, Text(0)), Number(1), Number(2))),
+            "instances.clearWindowSize" => Done(() => ClearWindowSize(vm, Instance(vm, Text(0)))),
             "instances.addModpack" => AddModpackAsync(vm, Object(0)),
-            "instances.delete" => DeleteAsync(vm, Instance(Text(0))),
-            "logs.current" => Value(Instance(Text(0)).Log.TakeLast(2000).Select(l => l.Text).ToList()),
-            "logs.list" => LogsListAsync(Instance(Text(0))),
-            "logs.read" => LogReadAsync(Instance(Text(0)), Text(1)),
-            "servers.list" => Value(_services.Servers.All.Select(s => new { id = s.Model.Id, name = s.Name, version = s.VersionText, port = s.Port }).ToList()),
+            "instances.delete" => DeleteAsync(vm, Instance(vm, Text(0))),
+            "logs.current" => Value(Instance(vm, Text(0)).Log.TakeLast(2000).Select(l => l.Text).ToList()),
+            "logs.list" => LogsListAsync(Instance(vm, Text(0))),
+            "logs.read" => LogReadAsync(Instance(vm, Text(0)), Text(1)),
+            "servers.list" => Value(_services.Servers.All.Select(s => new { id = s.Model.Id, name = s.Name, version = s.VersionText, port = s.Port, running = s.IsRunning, software = s.SoftwareName, players = s.Players.Count, maxPlayers = s.MaxPlayers }).ToList()),
             "servers.console" => Value(Server(Text(0)).Log.TakeLast(2000).Select(l => l.Text).ToList()),
-            "unsafe.addInstance" => UnsafeAddInstanceAsync(vm, Object(0)),
+            "unsafe.addInstance" => AddInstanceAsync(vm, Object(0), danger: true),
             "unsafe.addModpack" => UnsafeAddModpackAsync(vm, Text(0)),
-            "unsafe.addFile" => UnsafeAddFileAsync(vm, Instance(Text(0)), Text(1), Text(2)),
-            "unsafe.removeFile" => UnsafeRemoveFileAsync(vm, Instance(Text(0)), Text(1)),
-            "unsafe.setJvmArguments" => UnsafeSetJvmAsync(vm, Instance(Text(0)), Text(1)),
-            "unsafe.setJavaPath" => UnsafeSetJavaAsync(vm, Instance(Text(0)), Text(1)),
-            _ => throw new ModuleException($"There's nothing called {name}."),
+            "unsafe.addFile" => UnsafeAddFileAsync(vm, Instance(vm, Text(0)), Text(1), Text(2)),
+            "unsafe.removeFile" => UnsafeRemoveFileAsync(vm, Instance(vm, Text(0)), Text(1)),
+            "unsafe.setJvmArguments" => UnsafeSetJvmAsync(vm, Instance(vm, Text(0)), Text(1)),
+            "unsafe.setJavaPath" => UnsafeSetJavaAsync(vm, Instance(vm, Text(0)), Text(1)),
+            _ => RunApi4Async(vm, name, args),
         };
 
         static string? at1(JsonElement[] a) => a.Length > 1 && a[1].ValueKind == JsonValueKind.String ? a[1].GetString() : null;
@@ -110,15 +213,16 @@ public sealed partial class ModuleHost
 
     private static Task<object?> Value(object value) => Task.FromResult<object?>(value);
 
-    private InstanceViewModel Instance(string id) =>
-        _services.InstanceStore.All.FirstOrDefault(i => i.Id == id) ?? throw new ModuleException($"There's no instance \"{ModuleViewModel.Clip(id, 40)}\".");
+    /// <summary>An instance by its id: one the player lets this module see (any other, it's told, doesn't exist).</summary>
+    private InstanceViewModel Instance(ModuleViewModel vm, string id) =>
+        _services.InstanceStore.All.FirstOrDefault(i => i.Id == id && vm.Sees(id)) ?? throw new ModuleException($"There's no instance \"{ModuleViewModel.Clip(id, 40)}\".");
 
     private ServerViewModel Server(string id) =>
         _services.Servers.All.FirstOrDefault(s => s.Model.Id == id) ?? throw new ModuleException($"There's no server \"{ModuleViewModel.Clip(id, 40)}\".");
 
-    private static void RequireIdle(InstanceViewModel instance)
+    private void RequireIdle(InstanceViewModel instance)
     {
-        if (instance.IsBusy) throw new ModuleException($"{instance.Name} is busy: close the game or wait for it to finish first.");
+        if (!_services.ModChanges.IsFree(instance)) throw new ModuleException($"{instance.Name} is busy: close the game or wait for it to finish first.");
     }
 
     // ------------------------------------------------------------ limits
@@ -146,18 +250,60 @@ public sealed partial class ModuleHost
     /// Modal's window asking the player, one at a time, when nothing else is open (it never replaces what they're
     /// looking at). A few a minute from a module; more than that is a no without asking.
     /// </summary>
-    private async Task<bool> ConsentAsync(ModuleViewModel vm, ModuleConsentViewModel consent)
+    /// <param name="overIts">
+    /// They just clicked something in the module's tab in Settings: that steps aside while Modal asks, and comes back
+    /// after. Its own pop-up always does.
+    /// </param>
+    private async Task<bool> ConsentAsync(ModuleViewModel vm, ModuleConsentViewModel consent, bool overIts = false)
     {
         Limit($"consent:{vm.Id}", 5, TimeSpan.FromMinutes(1), "That's more than 5 requests for permission in a minute.");
         await _consentGate.WaitAsync();
         try
         {
-            while (_services.Dialogs.Current is not null) await Task.Delay(200);
-            return await _services.Dialogs.ShowAsync<bool>(consent);
+            Action? back = null;
+            while (true)
+            {
+                if (overIts || _services.Dialogs.Current is ModulePopupViewModel) back = StepAside(vm);
+                if (back is not null || _services.Dialogs.Current is null) break;
+                await Task.Delay(200);
+            }
+            var allowed = await _services.Dialogs.ShowAsync<bool>(consent);
+            back?.Invoke();
+            return allowed;
         }
         finally
         {
             _consentGate.Release();
+        }
+    }
+
+    /// <summary>What's open is this module's own pop-up, or its tab in Settings: how to open it again after a question (null: it's something else).</summary>
+    private Action? StepAside(ModuleViewModel vm)
+    {
+        switch (_services.Dialogs.Current)
+        {
+            case ModulePopupViewModel popup when ReferenceEquals(popup.Module, vm):
+                popup.IsAside = true;
+                return () =>
+                {
+                    popup.IsAside = false;
+                    if (vm.IsRunning && !popup.IsDropped && _services.Dialogs.Current is null)
+                    {
+                        _ = ShowPopupAsync(popup);
+                        return;
+                    }
+                    _openPopups.Remove(popup);
+                    vm.PopupClosed(popup.Id);
+                };
+            case ViewModels.Pages.SettingsViewModel settings when ReferenceEquals(settings.SelectedModule, vm):
+                return () =>
+                {
+                    if (_services.Dialogs.Current is not null || _services.Navigator is not MainWindowViewModel main) return;
+                    main.OpenSettings("Modules");
+                    if (main.Dialog is ViewModels.Pages.SettingsViewModel again && again.Sections.FirstOrDefault(s => ReferenceEquals(s.Module, vm)) is { } its) again.SelectedSection = its;
+                };
+            default:
+                return null;
         }
     }
 
@@ -191,6 +337,9 @@ public sealed partial class ModuleHost
             project = r.ProjectId,
             title = r.Title,
             version = r.VersionName,
+            versionId = r.VersionId,
+            url = r.WebUrl,
+            icon = r.IconUrl,
             source = r.Source.ToString().ToLowerInvariant(),
             type = r.Type.ToString(),
         }).ToList());
@@ -211,7 +360,7 @@ public sealed partial class ModuleHost
             // A mod is a program that runs with the game: added only when the player says so, like a modpack.
             IModProvider provider = source == ModSource.CurseForge ? _services.CurseForge : _services.Modrinth;
             var info = await Task.Run(() => provider.GetProjectAsync(project, CancellationToken.None));
-            var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Add {info.Title} to {instance.Name}?",
+            var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Plus, BlockArt.For(instance), What: BlockArt.FromUrl(info.IconUrl, BlockArt.For(info.Title))), $"Add {info.Title} to {instance.Name}?",
                 "A mod from " + (source == ModSource.CurseForge ? "CurseForge" : "Modrinth") + ", with the mods it needs. Mods run as programs on your PC whenever the game starts.",
                 new[]
                 {
@@ -346,7 +495,7 @@ public sealed partial class ModuleHost
             return new { added = false, reason = refusal };
         }
         var loader = plan.Loader == LoaderType.Vanilla ? "Minecraft" : LoaderInfo.DisplayName(plan.Loader);
-        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Add {plan.Title}?",
+        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Plus, BlockArt.FromUrl(icon, BlockArt.For(plan.Title)), AskAct.New), $"Add {plan.Title}?",
             "It would be added to your Instances page as a new instance, from " + (source == ModSource.CurseForge ? "CurseForge." : "Modrinth."),
             new[]
             {
@@ -364,6 +513,7 @@ public sealed partial class ModuleHost
         }
         vm.AddLog($"Adding {plan.Title}");
         var instance = await _services.Modpacks.InstallPlanAsync(plan, icon);
+        if (instance is not null) Include(vm, instance);
         return new { added = instance is not null, id = instance?.Id };
     }
 
@@ -373,7 +523,7 @@ public sealed partial class ModuleHost
     {
         RequireIdle(instance);
         Limit($"delete:{vm.Id}", 1, TimeSpan.FromMinutes(1), "It can ask to delete one instance a minute.");
-        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Delete {instance.Name}?",
+        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Trash2, BlockArt.For(instance), AskAct.Break), $"Delete {instance.Name}?",
             "This permanently deletes the instance, including its worlds, mods and settings. This can't be undone.",
             new[] { new ModuleConsentDetail("Instance", $"{instance.Name} · {instance.Subtitle}") }, "Delete instance", isDanger: true));
         if (!allowed) return new { deleted = false };
@@ -417,7 +567,7 @@ public sealed partial class ModuleHost
     /// <summary>What modules have the sidebar say: a line of its own each, above Settings (a few at most).</summary>
     public System.Collections.ObjectModel.ObservableCollection<ModuleSidebarLine> SidebarLines { get; } = new();
 
-    /// <summary>Pages' names in the sidebar as modules changed them: page key → (module, name).</summary>
+    /// <summary>Modules' own pages under another name for now: page key → (module, name).</summary>
     public Dictionary<string, (string Module, string Label)> SidebarLabels { get; } = new();
 
     public event Action? SidebarLabelsChanged;
@@ -427,7 +577,7 @@ public sealed partial class ModuleHost
         // (Often, from a running total: going over the limit just leaves the last one showing)
         if (!_limits.TryGetValue($"line:{vm.Id}", out var limit)) _limits[$"line:{vm.Id}"] = limit = new ModuleViewModel.Limiter(30, TimeSpan.FromMinutes(1));
         if (limit.Take() != ModuleViewModel.Limiter.Result.Yes) return;
-        var existing = SidebarLines.FirstOrDefault(l => l.ModuleId == vm.Id);
+        var existing = SidebarLines.FirstOrDefault(l => l.ModuleId == vm.Id && l.Task is null);
         var title = Prop(o, "title");
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -440,20 +590,33 @@ public sealed partial class ModuleHost
         else if (SidebarLines.Count < 4) SidebarLines.Add(line);
     }
 
+    /// <summary>Its own page's name, for now. Everything else in the sidebar is Modal's, and stays as it is.</summary>
     private void SetSidebarLabel(ModuleViewModel vm, string page, string? label)
     {
-        var key = page is "self" ? "module:" + vm.Id : page;
-        if (key.Length is 0 or > 80) throw new ModuleException("Which sidebar page?");
+        if (page is not "self") throw new ModuleException("Modal's pages keep their names in the sidebar. It can change its own (\"self\").");
+        var key = "module:" + vm.Id;
         Limit($"label:{vm.Id}", 30, TimeSpan.FromMinutes(1), "That's more than 30 changes to the sidebar in a minute.");
         if (string.IsNullOrWhiteSpace(label)) SidebarLabels.Remove(key);
-        else SidebarLabels[key] = (vm.Id, ModuleViewModel.Clip(label, 24));
+        else SidebarLabels[key] = (vm.Id, CheckLabel(key, ModuleViewModel.Clip(label, 24)));
         SidebarLabelsChanged?.Invoke();
+    }
+
+    /// <summary>What Modal's own pages are called in the sidebar.</summary>
+    private static readonly string[] PageNames = { "Home", "Instances", "Discover", "Skins", "Screenshots", "My servers", "Settings" };
+
+    /// <summary>A name that can be read, and that no other page has.</summary>
+    private string CheckLabel(string key, string label)
+    {
+        if (!label.Any(char.IsLetterOrDigit)) throw new ModuleException("A page's name needs a letter or a number in it.");
+        var taken = PageNames.SelectMany(n => new[] { n, Translation.Text(n) ?? n }).Concat(SidebarLabels.Where(l => l.Key != key).Select(l => l.Value.Label));
+        if (taken.Contains(label, StringComparer.CurrentCultureIgnoreCase)) throw new ModuleException($"Another page is already called \"{label}\".");
+        return label;
     }
 
     /// <summary>A module stopped: what it had the sidebar say goes with it.</summary>
     private void ClearSidebar(ModuleViewModel vm)
     {
-        if (SidebarLines.FirstOrDefault(l => l.ModuleId == vm.Id) is { } line) SidebarLines.Remove(line);
+        foreach (var line in SidebarLines.Where(l => l.ModuleId == vm.Id).ToList()) SidebarLines.Remove(line);
         var mine = SidebarLabels.Where(l => l.Value.Module == vm.Id).Select(l => l.Key).ToList();
         foreach (var key in mine) SidebarLabels.Remove(key);
         if (mine.Count > 0) SidebarLabelsChanged?.Invoke();
@@ -523,7 +686,7 @@ public sealed partial class ModuleHost
                 new("SHA-256", sha),
             };
             if (File.Exists(target)) details.Add(new("Replaces", "The file already there."));
-            var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Add this file to {instance.Name}?",
+            var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.FileText, BlockArt.For(instance)), $"Add this file to {instance.Name}?",
                 "A file from outside Modrinth and CurseForge. Modal hasn't checked it.", details, "Add file", isDanger: true, warning: RedWarning));
             if (!allowed) return new { added = false };
             RequireIdle(instance);
@@ -546,7 +709,7 @@ public sealed partial class ModuleHost
         RequireIdle(instance);
         var target = ModuleFiles.ResolveAny(instance.Model.GameDirectory, path);
         if (!File.Exists(target)) throw new ModuleException($"There's no {ModuleViewModel.Clip(path, 60)} in that instance.");
-        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Remove this file from {instance.Name}?",
+        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Trash2, BlockArt.For(instance)), $"Remove this file from {instance.Name}?",
             "It's deleted from the instance. This can't be undone.",
             new[] { new ModuleConsentDetail("From", instance.Name), new ModuleConsentDetail("File", path), new ModuleConsentDetail("Size", Size(new FileInfo(target).Length)) },
             "Remove file", isDanger: true));
@@ -556,28 +719,6 @@ public sealed partial class ModuleHost
         _services.InstanceStore.NotifyChanged();
         vm.AddLog($"Removed {path} from {instance.Name}");
         return new { removed = true };
-    }
-
-    private async Task<object?> UnsafeAddInstanceAsync(ModuleViewModel vm, JsonElement o)
-    {
-        var name = ModuleViewModel.Clip(Prop(o, "name") ?? "", 200);
-        var version = Prop(o, "version");
-        if (name.Length is 0 or > 60) throw new ModuleException("An instance's name is 1 to 60 characters.");
-        if (!SafePaths.IsSafeVersion(version)) throw new ModuleException("Which Minecraft version? { version: \"1.21.1\" }");
-        if (!Enum.TryParse<LoaderType>(Prop(o, "loader") ?? "Vanilla", ignoreCase: true, out var loader)) throw new ModuleException("A loader is Vanilla, Fabric, Forge, NeoForge or Quilt.");
-        var loaderVersion = Prop(o, "loaderVersion");
-        if (loaderVersion is not null && !SafePaths.IsSafeVersion(loaderVersion)) throw new ModuleException("That isn't a loader version.");
-        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Add the instance {name}?", "A new instance on your Instances page.",
-            new[]
-            {
-                new ModuleConsentDetail("Name", name),
-                new ModuleConsentDetail("Runs on", $"{(loader == LoaderType.Vanilla ? "Minecraft" : LoaderInfo.DisplayName(loader))} {version}"),
-            }, "Add instance", isDanger: true, warning: RedWarning));
-        if (!allowed) return new { added = false };
-        var instance = _services.InstanceStore.Add(_services.Instances.Create(name, version!, loader, loaderVersion));
-        vm.AddLog($"Added the instance {name}");
-        Toasts.Info($"{vm.Name} added an instance", name);
-        return new { added = true, id = instance.Id };
     }
 
     private async Task<object?> UnsafeAddModpackAsync(ModuleViewModel vm, string url)
@@ -590,7 +731,7 @@ public sealed partial class ModuleHost
         File.Move(temp, pack);
         try
         {
-            var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, "Add this modpack?", "A modpack from outside Modrinth and CurseForge. Modal hasn't checked it, or what it would download.",
+            var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Plus, AskPicture.Modpack, AskAct.New), "Add this modpack?", "A modpack from outside Modrinth and CurseForge. Modal hasn't checked it, or what it would download.",
                 new[] { new ModuleConsentDetail("From", uri.ToString()), new ModuleConsentDetail("Size", Size(size)), new ModuleConsentDetail("SHA-256", sha) },
                 "Add modpack", isDanger: true, warning: RedWarning));
             if (!allowed) return new { added = false };
@@ -607,7 +748,7 @@ public sealed partial class ModuleHost
     {
         RequireIdle(instance);
         if (arguments.Length > 4000 || arguments.Any(c => c is '\n' or '\r')) throw new ModuleException("Java arguments are one line, at most 4000 characters.");
-        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Change {instance.Name}'s Java arguments?",
+        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Coffee, BlockArt.For(instance)), $"Change {instance.Name}'s Java arguments?",
             "These are passed to Java every time this instance starts.",
             new[]
             {
@@ -626,7 +767,7 @@ public sealed partial class ModuleHost
     {
         RequireIdle(instance);
         var java = path.Length == 0 ? null : ModuleFiles.ResolveJava(path);
-        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, $"Change {instance.Name}'s Java?",
+        var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Coffee, BlockArt.For(instance)), $"Change {instance.Name}'s Java?",
             "This program runs the game every time this instance starts.",
             new[]
             {
@@ -642,8 +783,8 @@ public sealed partial class ModuleHost
     }
 }
 
-/// <summary>A line a module has the sidebar say ("Today: 1 h 20 min"), with a bar if it wants one.</summary>
-public sealed record ModuleSidebarLine(string ModuleId, string ModuleName, string Title, string Text, LucideIconKind Icon, double? Progress)
+/// <summary>A line a module has the sidebar say ("Today: 1 h 20 min"), with a bar if it wants one, or something it's busy with (<paramref name="Task"/>).</summary>
+public sealed record ModuleSidebarLine(string ModuleId, string ModuleName, string Title, string Text, LucideIconKind Icon, double? Progress, int? Task = null)
 {
     public bool HasText => Text.Length > 0;
     public bool HasProgress => Progress is not null;

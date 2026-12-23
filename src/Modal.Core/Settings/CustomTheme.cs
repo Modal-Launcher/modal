@@ -20,18 +20,18 @@ public sealed partial class CustomTheme
     public string Accent { get; set; } = "#5CC8FF";
 
     /// <summary>The window behind everything.</summary>
-    public string Background { get; set; } = "#0B0E13";
+    public string Background { get; set; } = "#0F1318";
 
-    public string Sidebar { get; set; } = "#0F1319";
+    public string Sidebar { get; set; } = "#070A0F";
 
     /// <summary>Cards, panels, buttons and dialogs.</summary>
-    public string Surface { get; set; } = "#141920";
+    public string Surface { get; set; } = "#181D24";
 
     /// <summary>Outlines and the Lines layout's lines.</summary>
-    public string Border { get; set; } = "#212934";
+    public string Border { get; set; } = "#2A313B";
 
-    public string Text { get; set; } = "#E7EDF3";
-    public string SecondaryText { get; set; } = "#98A4B3";
+    public string Text { get; set; } = "#E4E8EE";
+    public string SecondaryText { get; set; } = "#A1ACBC";
 
     /// <summary>
     /// The one colour everything was made from ("One colour" in the editor), or null when the colours were picked one
@@ -216,9 +216,9 @@ public sealed class CustomThemeStore
     {
         try
         {
-            if (File.Exists(_path))
-                return (ModalJson.Deserialize<List<CustomTheme>>(File.ReadAllText(_path)) ?? new())
-                    .Where(t => t.Colors.All(c => CustomTheme.NormalizeHex(c) is not null)).ToList();
+            // A damaged file is copied aside before a save goes over it; a theme that can't be read doesn't take the others
+            if (ModalJson.ReadKeptList<CustomTheme>(_path) is { } themes)
+                return themes.Where(t => t.Colors.All(c => CustomTheme.NormalizeHex(c) is not null)).ToList();
         }
         catch
         {

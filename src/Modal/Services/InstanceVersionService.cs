@@ -2,6 +2,7 @@
 using Modal.Core.Launch;
 using Modal.Core.Loaders;
 using Modal.Core.Mods;
+using Modal.Core.Util;
 using Modal.ViewModels;
 
 namespace Modal.Services;
@@ -26,9 +27,16 @@ public sealed class InstanceVersionService(AppServices services)
     private static string NameOf(InstanceConfig config) =>
         config.ModpackVersionId is { Length: > 0 } && config.VersionLabel is { Length: > 0 } pack ? pack : LabelOf(config);
 
-    /// <summary>A modpack version's name as it's shown: "14.1.1 for 26.2", its number added when the name leaves it out.</summary>
-    private static string PackName(ProjectVersion v) =>
-        v.VersionNumber is { Length: > 0 } n && !v.Name.Contains(n, StringComparison.OrdinalIgnoreCase) ? $"{v.Name} ({n})" : v.Name;
+    /// <summary>A modpack version in short: its number ("5.11"), or its name where the platform has no numbers.</summary>
+    internal static string VersionText(ProjectVersion v) => v.VersionNumber is { Length: > 0 } n ? n : v.Name;
+
+    /// <summary>Whether a pack's version is for the Minecraft in use, so it replaces the one there.</summary>
+    internal static bool FitsInPlace(InstanceConfig config, ProjectVersion version) =>
+        version.GameVersions.Count == 0 || version.GameVersions.Contains(config.GameVersion);
+
+    /// <summary>The version the instance keeps for a Minecraft this pack's version is made for, if it has one.</summary>
+    internal static InstanceVersion? OtherFor(InstanceConfig config, ProjectVersion version) =>
+        config.OtherVersions.FirstOrDefault(o => version.GameVersions.Contains(o.GameVersion));
 
     private static string Detail(string gameVersion, LoaderType loader, string? loaderVersion = null) =>
         loader == LoaderType.Vanilla ? $"Minecraft {gameVersion}" : $"Minecraft {gameVersion} · {LoaderInfo.DisplayName(loader)} {loaderVersion}".TrimEnd();
@@ -45,7 +53,9 @@ public sealed class InstanceVersionService(AppServices services)
             // The Minecraft versions the pack is made for, newest first. One the instance has switches over (Isolated, its
             // own files); another downloads the pack's newest version for it (a release where there is one).
             var packVersions = await services.Modpacks.VersionsAsync(vm);
-            var games = packVersions.SelectMany(v => v.GameVersions).Distinct().ToList();
+            var games = NewestFirst(packVersions.SelectMany(v => v.GameVersions));
+            // (older ones were kept under the pack's whole name for them)
+            string? Known(string? id) => packVersions.FirstOrDefault(v => v.Id == id) is { } known ? VersionText(known) : null;
             foreach (var game in games)
             {
                 var made = packVersions.Where(v => v.GameVersions.Contains(game)).ToList();
@@ -53,7 +63,7 @@ public sealed class InstanceVersionService(AppServices services)
                 var isActive = config.GameVersion == game;
                 var other = isActive ? null : config.OtherVersions.FirstOrDefault(o => o.GameVersion == game);
                 var key = isActive ? active : other?.Key ?? InstanceVersions.KeyForPack(newest.Id);
-                var detail = isActive ? NameOf(config) : other is not null ? other.Label : "Gets " + PackName(newest);
+                var detail = isActive ? Known(config.ModpackVersionId) ?? NameOf(config) : other is not null ? Known(other.ModpackVersionId) ?? other.Label : "Gets " + VersionText(newest) + (newest.Channel == "release" ? "" : $" ({newest.Channel})");
                 choices.Add(new VersionChoice(key, "Minecraft " + game, detail, isActive || other is not null, isActive, newest, null));
             }
         }
@@ -77,8 +87,16 @@ public sealed class InstanceVersionService(AppServices services)
             choices.Insert(1, new VersionChoice(other.Key, "Minecraft " + other.GameVersion,
                 other.ModpackVersionId is { Length: > 0 } ? other.Label : Detail(other.GameVersion, other.Loader, other.LoaderVersion), true, false, null, null));
 
-        // Set-up versions first (in their order), then the rest.
-        return choices.Where(c => c.IsInstalled).Concat(choices.Where(c => !c.IsInstalled)).ToList();
+        // The one in use, the others set up, then the rest (each in their order).
+        return choices.OrderByDescending(c => c.IsActive).ThenByDescending(c => c.IsInstalled).ToList();
+    }
+
+    /// <summary>Minecraft versions, newest first; snapshots (whose names don't compare) after the releases, as they came.</summary>
+    internal static IReadOnlyList<string> NewestFirst(IEnumerable<string> games)
+    {
+        var all = games.Distinct().ToList();
+        var releases = all.Where(ModpackInstaller.IsMinecraftRelease).OrderByDescending(g => g, VersionComparer.Instance).ToList();
+        return releases.Concat(all.Except(releases)).ToList();
     }
 
     /// <summary>
@@ -147,7 +165,7 @@ public sealed class InstanceVersionService(AppServices services)
             var names = string.Join(", ", leftovers.Take(4).Select(m => $"{m.DisplayName} {m.Version}".Trim()));
             services.Toasts.Info(one ? "Removed a second copy of a mod" : $"Removed second copies of {leftovers.Count} mods",
                 $"{names} {(one ? "was" : "were")} left over from an update that didn't finish, and the game would have loaded both."
-                + (OperatingSystem.IsWindows() ? $" Find {(one ? "it" : "them")} in the Recycle Bin." : ""));
+                + (OperatingSystem.IsWindows() ? $" Find {(one ? "it" : "them")} in the Recycle Bin." : OperatingSystem.IsMacOS() ? $" Find {(one ? "it" : "them")} in the Trash." : ""));
         }
         return true;
     }
@@ -159,7 +177,7 @@ public sealed class InstanceVersionService(AppServices services)
     /// </summary>
     public async Task<bool> UpdateOnOtherGameAsync(InstanceViewModel vm, ProjectVersion version)
     {
-        var other = vm.Model.Config.OtherVersions.FirstOrDefault(o => version.GameVersions.Contains(o.GameVersion));
+        var other = OtherFor(vm.Model.Config, version);
         if (other is null)
             return await DownloadAsync(vm, new VersionChoice(InstanceVersions.KeyForPack(version.Id), "Minecraft " + version.GameVersions[0], "",
                 false, false, version, null));
@@ -173,7 +191,7 @@ public sealed class InstanceVersionService(AppServices services)
         {
             var (prepared, _) = await services.Modpacks.InstallVersionBesideAsync(vm, choice.PackVersion!, progress, ct);
             CopyPlayersFiles(vm.Model, prepared);
-            return (prepared, PackName(choice.PackVersion!), (string?)null); // kept as the pack names it
+            return (prepared, VersionText(choice.PackVersion!), (string?)null);
         });
 
     /// <summary>
@@ -271,7 +289,8 @@ public sealed class InstanceVersionService(AppServices services)
         vm.PrepareCancellation = cts;
         vm.State = InstanceState.Preparing;
         vm.Report(new LaunchProgress(stage));
-        var added = false;
+        // A version the instance already has is never given up below as if it were the half-made new one
+        var added = InstanceVersions.Has(vm.Model, newKey);
         try
         {
             var progress = new Progress<(string Stage, double? Fraction)>(p => vm.Report(new LaunchProgress(p.Stage, p.Fraction)));

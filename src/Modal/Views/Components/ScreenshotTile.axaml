@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:comp="using:Modal.Views.Components"
+             x:Class="Modal.Views.Components.ScreenshotTile"
+             x:DataType="pages:ScreenshotItemViewModel"
+             ClipToBounds="False"
+             ui:Glide.Key="{Binding}"
+             Classes.picked="{Binding IsSelected}">
+  <!--
+    A screenshot in its cell of a grid (TileGrid gives it its size), under its day or in a category. A click opens the
+    viewer, a drag moves it (ScreenshotDrag), Ctrl or Shift and a click picks it. Until its picture is there, a skeleton
+    stands in the same place.
+  -->
+  <UserControl.Styles>
+    <Style Selector="ui|SquircleBorder#Ring">
+      <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentBrush}" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(UserControl).picked ui|SquircleBorder#Ring, Button#Host:focus-visible ui|SquircleBorder#Ring">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- The tick shows with the pointer, while any is picked, and on the ones that are -->
+    <Style Selector="Button#Pick">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button#Host:pointerover Button#Pick, Button#Pick:focus-visible, :is(UserControl).picked Button#Pick, :is(UserControl).picking Button#Pick">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector=":is(UserControl).picked Button#Pick, :is(UserControl).picked Button#Pick:pointerover">
+      <Setter Property="Background" Value="{DynamicResource ModalAccentBrush}" />
+    </Style>
+    <Style Selector=":is(UserControl).picked Button#Pick ui|LucideIcon">
+      <Setter Property="Foreground" Value="{DynamicResource ModalOnAccentBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <controls:Boned CornerRadius="16" IsWaiting="{Binding !#Picture.(controls:RemoteImage.IsLoaded)}">
+    <Button Name="Host" Classes="shot-host" Theme="{StaticResource ModalCardButton}" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding DateTip}">
+      <Button.ContextFlyout>
+        <Flyout FlyoutPresenterClasses="menu" Placement="Pointer">
+          <comp:ScreenshotMenu />
+        </Flyout>
+      </Button.ContextFlyout>
+      <ui:SquircleBorder Classes="card lift shot" Padding="0" CornerRadius="16" ClipToBounds="True">
+        <Panel Background="{DynamicResource ModalSubtleFillHoverBrush}">
+          <Image Name="Picture" controls:RemoteImage.Url="{Binding Path}" controls:RemoteImage.DecodeWidth="480" Stretch="UniformToFill" />
+
+          <Panel Classes="shot-actions">
+            <Panel IsHitTestVisible="False">
+              <Panel.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Offset="0" Color="#66000000" />
+                  <GradientStop Offset="0.35" Color="#00000000" />
+                  <GradientStop Offset="0.65" Color="#00000000" />
+                  <GradientStop Offset="1" Color="#99000000" />
+                </LinearGradientBrush>
+              </Panel.Background>
+            </Panel>
+            <!-- Everything else to do with it: here, or right-click anywhere on the picture -->
+            <Button Name="More" Classes="glass" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip.Tip="More">
+              <ui:LucideIcon Kind="Ellipsis" />
+              <Button.Flyout>
+                <Flyout FlyoutPresenterClasses="menu" Placement="BottomEdgeAlignedRight" VerticalOffset="6">
+                  <comp:ScreenshotMenu />
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Grid ColumnDefinitions="*,Auto" Margin="16,0,16,8" VerticalAlignment="Bottom">
+              <TextBlock Text="{Binding InstanceName}" Foreground="White" FontWeight="SemiBold" FontSize="13"
+                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Foreground="#D9FFFFFF" FontSize="12" VerticalAlignment="Center">
+                <Run Text="{Binding TimeText}" /><Run Text="  ·  " /><Run Text="{Binding SizeText}" />
+              </TextBlock>
+            </Grid>
+          </Panel>
+
+          <Button Name="Pick" Classes="glass" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding ToggleSelectedCommand}" ToolTip.Tip="Select">
+            <ui:LucideIcon Kind="Check" />
+          </Button>
+          <ui:SquircleBorder Name="Ring" CornerRadius="16" BorderThickness="2" IsHitTestVisible="False" />
+        </Panel>
+      </ui:SquircleBorder>
+    </Button>
+  </controls:Boned>
+</UserControl>

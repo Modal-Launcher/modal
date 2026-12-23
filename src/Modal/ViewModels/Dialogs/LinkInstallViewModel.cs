@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Loaders;
 using Modal.Core.Mods;
 using Modal.Services;
@@ -41,6 +42,7 @@ public sealed partial class LinkInstallViewModel : DialogViewModel
         _services = services;
         _link = link;
         _project = project;
+        OnProjectChanged(project);
         _preselected = preselected;
     }
 
@@ -158,7 +160,7 @@ public sealed partial class LinkInstallViewModel : DialogViewModel
     // ------------------------------------------------------------ the project
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Byline), nameof(IconUrl), nameof(IsModpack), nameof(TypeName))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Byline), nameof(IsModpack), nameof(TypeName))]
     private LinkProject? _project;
 
     public string Title => Project is { } p ? $"Install {ProjectNames.Show(p.Hit.Title)}" : "Install from a link";
@@ -168,7 +170,15 @@ public sealed partial class LinkInstallViewModel : DialogViewModel
         ? (p.Author.Length > 0 ? $"{TypeName} by {p.Author}" : TypeName) + " · " + SourceName
         : IsFailed ? "From a website's link" : $"Looking it up on {SourceName}…";
 
-    public string? IconUrl => Project?.Hit.IconUrl;
+    // ---- the picture: the project over the place it goes
+
+    /// <summary>The project, once it's known.</summary>
+    [ObservableProperty] private BlockArt? _block;
+
+    /// <summary>The picked instance, or an empty place.</summary>
+    [ObservableProperty] private IReadOnlyList<BlockArt?> _places = new BlockArt?[] { null };
+
+    partial void OnProjectChanged(LinkProject? value) => Block = value is { } p ? BlockArt.FromUrl(p.Hit.IconUrl, BlockArt.For(ProjectNames.Show(p.Hit.Title))) : null;
 
     public bool IsModpack => Project?.Hit.Type == ContentType.Modpack;
 
@@ -204,6 +214,7 @@ public sealed partial class LinkInstallViewModel : DialogViewModel
     {
         ContentType.DataPack => "Data packs belong to a world. Choose the instance and the world to add it to.",
         ContentType.World => "The world will appear in this instance's singleplayer list.",
+        ContentType.Shader => "Choose the modded instance to add it to. Shaders need Iris or OptiFine, which are mods.",
         ContentType.Mod => "Choose the modded instance to add it to. Modal picks the version made for it.",
         _ => "Choose the instance to add it to. Modal picks the version made for it.",
     };
@@ -227,6 +238,7 @@ public sealed partial class LinkInstallViewModel : DialogViewModel
 
     partial void OnSelectedInstanceChanged(InstanceViewModel? value)
     {
+        Places = new BlockArt?[] { value is null ? null : BlockArt.For(value) };
         Worlds.Clear();
         if (NeedsWorld && value is not null)
             foreach (var world in InstanceContentService.WorldNames(value.Model)) Worlds.Add(world);
@@ -351,7 +363,7 @@ public sealed partial class LinkInstallViewModel : DialogViewModel
     private bool CanInstall() => File is not null && !Blocked;
 
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private void Install() => Close(new LinkChoice(File!, IsModpack ? null : SelectedInstance, NeedsWorld ? SelectedWorld : null));
+    private void Install() => Finish(new LinkChoice(File!, IsModpack ? null : SelectedInstance, NeedsWorld ? SelectedWorld : null), PlaceScene.Stays);
 
     [RelayCommand]
     private void Cancel() => Close();

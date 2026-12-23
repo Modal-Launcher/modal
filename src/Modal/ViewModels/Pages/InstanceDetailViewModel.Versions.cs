@@ -23,8 +23,8 @@ public sealed partial class InstanceDetailViewModel
 
     /// <summary>The picker's line under its title.</summary>
     public string VersionsHint => IsIsolated
-        ? "Each Minecraft version keeps its own files. A grey one gets the pack's newest version for it, beside the one you have."
-        : "Each version keeps its own files. A grey one can be moved to: your projects come along where they can.";
+        ? "Each Minecraft version keeps its own files. A gray one gets the pack's newest version for it, beside the one you have."
+        : "Each version keeps its own files. A gray one can be moved to: your projects come along where they can.";
 
     /// <summary>A choice was made: the picker closes.</summary>
     public event Action? VersionPicked;
@@ -95,6 +95,7 @@ public sealed partial class InstanceDetailViewModel
         _files = null;
         OnPropertyChanged(nameof(Files));
         LoadSettings();
+        FollowLoader();
         await LoadContentAsync();
     }
 }
@@ -108,7 +109,7 @@ public sealed partial class VersionChoiceViewModel(InstanceDetailViewModel owner
     public bool IsInstalled => Choice.IsInstalled;
     public bool IsActive => Choice.IsActive;
 
-    /// <summary>A modpack's version not downloaded yet: the blue download button.</summary>
+    /// <summary>A modpack's version not downloaded yet: the download button.</summary>
     public bool CanDownload => !IsInstalled && Choice.PackVersion is not null;
 
     /// <summary>A Minecraft version not set up yet: the migrate button.</summary>

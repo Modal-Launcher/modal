@@ -126,7 +126,27 @@ public static class Platform
         if (!IsLocalPath(path)) return;
         if (!OperatingSystem.IsWindows())
         {
-            OpenFolder(Path.GetDirectoryName(path)!);
+            if (OperatingSystem.IsLinux() && (File.Exists(path) || Directory.Exists(path)))
+            {
+                _ = RevealOnLinuxAsync(path);
+                return;
+            }
+            if (!OperatingSystem.IsMacOS() || !File.Exists(path) && !Directory.Exists(path))
+            {
+                OpenFolder(Path.GetDirectoryName(path)!);
+                return;
+            }
+            try
+            {
+                var finder = new ProcessStartInfo("open") { UseShellExecute = false };
+                finder.ArgumentList.Add("-R"); // selected in a Finder window
+                finder.ArgumentList.Add(path);
+                Process.Start(finder)?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                AppServices.Current?.Toasts.Error("Couldn't open Finder", ex.Message);
+            }
             return;
         }
         try
@@ -137,6 +157,34 @@ public static class Platform
         {
             AppServices.Current?.Toasts.Error("Couldn't open the folder", ex.Message);
         }
+    }
+
+    /// <summary>
+    /// The file selected in the desktop's file manager (Files, Dolphin, Nemo and others answer to this), or its folder
+    /// when none does.
+    /// </summary>
+    private static async Task RevealOnLinuxAsync(string path)
+    {
+        try
+        {
+            var ask = new ProcessStartInfo("dbus-send") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[]
+                     {
+                         "--session", "--print-reply", "--reply-timeout=3000", "--dest=org.freedesktop.FileManager1",
+                         "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
+                         // (a comma would start the next file of the list)
+                         "array:string:" + new Uri(path).AbsoluteUri.Replace(",", "%2C"), "string:",
+                     })
+                ask.ArgumentList.Add(argument);
+            using var process = Process.Start(ask);
+            if (process is not null)
+            {
+                await process.WaitForExitAsync();
+                if (process.ExitCode == 0) return;
+            }
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or UriFormatException) { }
+        OpenFolder(Path.GetDirectoryName(path)!);
     }
 
     public static async Task<bool> CopyAsync(string text)

@@ -34,7 +34,7 @@ public sealed partial class InstallerViewModel : ObservableObject
         }
         else
         {
-            SizeText = $"{InstallEngine.PayloadSize / 1024d / 1024d:0} MB on disk";
+            _installedSize = InstallEngine.InstalledSize;
         }
     }
 
@@ -48,7 +48,57 @@ public sealed partial class InstallerViewModel : ObservableObject
     public string Subtitle => IsUpdate
         ? "A newer version is ready. Your instances, worlds and accounts stay exactly where they are."
         : "A fast, good-looking Minecraft launcher for Vanilla, Fabric, Forge, NeoForge and Quilt.";
-    public string SizeText { get; } = "";
+
+    private readonly long _installedSize;
+
+    /// <summary>What Modal takes up once it's in ("196 MB").</summary>
+    public string SizeText => Bytes(_installedSize);
+
+    /// <summary>The free space on the drive Modal goes to, or null when that can't be told (a folder that isn't one yet).</summary>
+    private long? FreeSpace
+    {
+        get
+        {
+            try
+            {
+                var root = Path.GetPathRoot(Path.GetFullPath(InstallDirectory));
+                if (string.IsNullOrEmpty(root)) return null;
+                var drive = new DriveInfo(root);
+                return drive.IsReady ? drive.AvailableFreeSpace : null;
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>"412 GB free on C:", or what's missing when it's too little.</summary>
+    public string FreeSpaceText
+    {
+        get
+        {
+            if (FreeSpace is not { } free) return "";
+            var drive = Path.GetPathRoot(Path.GetFullPath(InstallDirectory))!.TrimEnd('\\', '/');
+            return IsLowOnSpace ? $"Only {Bytes(free)} free on {drive}" : $"{Bytes(free)} free on {drive}";
+        }
+    }
+
+    public bool IsLowOnSpace => FreeSpace is { } free && free < _installedSize;
+
+    partial void OnInstallDirectoryChanged(string value)
+    {
+        OnPropertyChanged(nameof(FreeSpaceText));
+        OnPropertyChanged(nameof(IsLowOnSpace));
+    }
+
+    /// <summary>Sizes as Windows shows them (1 MB = 1024 KB): whole numbers, with one decimal below 10 GB or 10 TB.</summary>
+    private static string Bytes(long bytes)
+    {
+        const double mb = 1024 * 1024, gb = mb * 1024, tb = gb * 1024;
+        static string Number(double value) => value < 10 ? $"{value:0.#}" : $"{value:0}";
+        return bytes >= tb ? $"{Number(bytes / tb)} TB" : bytes >= gb ? $"{Number(bytes / gb)} GB" : $"{Math.Max(1, Math.Round(bytes / mb)):0} MB";
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWelcome), nameof(IsInstalling), nameof(IsDone), nameof(IsError), nameof(StepIndex))]

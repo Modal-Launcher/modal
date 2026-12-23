@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Versioning;
 using System.Text;
 using Modal.Core.Install;
@@ -29,14 +28,19 @@ public static class InstallEngine
 
     public static bool HasPayload => Assembly.GetExecutingAssembly().GetManifestResourceInfo("payload.zip") is not null;
 
-    public static long PayloadSize
+    /// <summary>
+    /// What an install takes up on disk: the app, Velopack's Update.exe and the small Modal.exe that starts it, and
+    /// this version's package, which stays as the base later updates are worked out from.
+    /// </summary>
+    public static long InstalledSize
     {
         get
         {
             using var stream = OpenPayload();
             if (stream is null) return 0;
+            var package = stream.Length;
             using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
-            return zip.Entries.Where(e => AppPath(e) is not null).Sum(e => e.Length);
+            return package + zip.Entries.Where(e => AppPath(e) is not null || IsEntry(e, UpdaterEntry) || IsEntry(e, StubEntry)).Sum(e => e.Length);
         }
     }
 
@@ -47,6 +51,9 @@ public static class InstallEngine
     private const string LibApp = "lib/app/";
     private const string UpdaterEntry = LibApp + "Squirrel.exe";
     private const string StubEntry = LibApp + "Modal_ExecutionStub.exe";
+
+    private static bool IsEntry(ZipArchiveEntry entry, string name) =>
+        entry.FullName.Replace('\\', '/').Equals(name, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Where an entry goes inside <c>current</c>, or null for one that isn't part of the app itself.</summary>
     private static string? AppPath(ZipArchiveEntry entry)
@@ -255,7 +262,8 @@ public static class InstallEngine
             if (options.RegisterWithWindows)
             {
                 progress.Report(new InstallProgress(0.97, "Registering with Windows"));
-                InstallInfo.Register(directory, exe, Version, total / 1024);
+                // The size "Installed apps" shows is the one setup showed (InstalledSize): the kept package and the small Modal.exe too
+                InstallInfo.Register(directory, exe, Version, (total + (zip.GetEntry(StubEntry)?.Length ?? 0) + payload.Length) / 1024);
                 // Websites' "Install with Modal" links (modal://install/…) open this copy.
                 InstallInfo.RegisterProtocol(exe);
             }
@@ -450,5 +458,21 @@ public static class InstallEngine
         void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, int dwReserved);
         void Resolve(IntPtr hwnd, int fFlags);
         void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+
+    // Declared here like the ones above, not taken from System.Runtime.InteropServices.ComTypes: publishing trims .NET's
+    // own libraries, and a COM interface that loses the methods nobody calls by name calls the wrong ones (Save did
+    // nothing, so setup made no shortcuts). build/TrimmerRoots.xml keeps .NET's copies whole too.
+    [ComImport]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [Guid("0000010B-0000-0000-C000-000000000046")]
+    private interface IPersistFile
+    {
+        void GetClassID(out Guid pClassID);
+        [PreserveSig] int IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, int dwMode);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string? pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
     }
 }

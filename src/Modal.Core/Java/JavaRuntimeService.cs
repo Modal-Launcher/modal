@@ -46,15 +46,32 @@ public sealed class JavaRuntimeService
     /// <summary>Component used when a version file doesn't name one (very old versions): Java 8.</summary>
     public const string LegacyComponent = "jre-legacy";
 
+    /// <summary>The Mac this is, or null (tests give a made-up one).</summary>
+    internal Mac.MacHost? MacHost { get; set; } = Mac.MacHost.Current;
+
+    /// <param name="intel">On a Mac: the game only runs on an Intel Java (<see cref="Mac.MacLaunch.NeedsIntel"/>).</param>
     public async Task<JavaRuntime> EnsureRuntimeAsync(string component, int majorVersion,
-        IProgress<DownloadProgress>? progress, CancellationToken ct)
+        IProgress<DownloadProgress>? progress, CancellationToken ct, bool intel = false)
     {
         await _lock.WaitAsync(ct);
         try
         {
             var dir = Path.Combine(_paths.Runtimes, component);
             var marker = Path.Combine(dir, ".modal-runtime.json");
-            var executable = ExecutablePath(dir);
+            var executable = MacHost is null ? ExecutablePath(dir) : MacExecutablePath(dir);
+            // Until Mojang's list says which one it is (offline it can't): the one that's here.
+            var isIntel = MacHost is { IsAppleSilicon: true } && (intel || !File.Exists(executable));
+            if (isIntel) Use(component + Mac.MacHost.IntelSuffix);
+            void Use(string folder)
+            {
+                dir = Path.Combine(_paths.Runtimes, folder);
+                marker = Path.Combine(dir, ".modal-runtime.json");
+                executable = MacHost is null ? ExecutablePath(dir) : MacExecutablePath(dir);
+            }
+
+            // Mojang has no Java for Linux on ARM64: Eclipse Adoptium's build of the same OpenJDK.
+            if (OperatingSystem.IsLinux() && System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64)
+                return await AdoptiumJava.EnsureAsync(_paths.Runtimes, _paths.Cache, majorVersion, progress, ct);
 
             var platform = OsInfo.JavaRuntimePlatform
                 ?? throw new PlatformNotSupportedException("Modal can't download Java for this platform. Set a custom Java path in Settings.");
@@ -73,7 +90,15 @@ public sealed class JavaRuntimeService
             catch (Exception) when (!ct.IsCancellationRequested && File.Exists(executable))
             {
                 // Offline but already installed: use what we have.
+                if (isIntel && MacHost?.RunsIntel == false) throw new PlatformNotSupportedException(Mac.MacHost.RosettaMissing);
                 return new JavaRuntime(executable, majorVersion, $"Mojang {component}");
+            }
+
+            if (MacHost is { } mac)
+            {
+                (platform, var folder) = mac.JavaFor(index, component, intel);
+                Use(folder);
+                if (platform == "mac-os" && !mac.RunsIntel) throw new PlatformNotSupportedException(Mac.MacHost.RosettaMissing);
             }
 
             var entry = index?[platform]?[component]?.AsArray().FirstOrDefault()
@@ -160,10 +185,12 @@ public sealed class JavaRuntimeService
         }
     }
 
+    private static string MacExecutablePath(string runtimeDir) => Path.Combine(runtimeDir, "jre.bundle", "Contents", "Home", "bin", "java");
+
     public static string ExecutablePath(string runtimeDir)
     {
         if (OperatingSystem.IsWindows()) return Path.Combine(runtimeDir, "bin", "java.exe");
-        if (OperatingSystem.IsMacOS()) return Path.Combine(runtimeDir, "jre.bundle", "Contents", "Home", "bin", "java");
+        if (OperatingSystem.IsMacOS()) return MacExecutablePath(runtimeDir);
         return Path.Combine(runtimeDir, "bin", "java");
     }
 

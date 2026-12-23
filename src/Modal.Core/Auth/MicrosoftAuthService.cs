@@ -53,9 +53,6 @@ public sealed class MicrosoftAuthService
     private const string DelegatedScope = "XboxLive.signin offline_access";
     private const string ServiceTicketScope = "service::user.auth.xboxlive.com::MBI_SSL";
 
-    /// <summary>login.live.com only redirects desktop apps to this Microsoft-hosted page.</summary>
-    public const string LiveRedirectUri = "https://login.live.com/oauth20_desktop.srf";
-
     private readonly Func<string?> _clientId;
 
     public MicrosoftAuthService(Func<string?> clientId)
@@ -64,12 +61,6 @@ public sealed class MicrosoftAuthService
     }
 
     public bool IsConfigured => MicrosoftClientIds.Validate(_clientId()) is null;
-
-    /// <summary>
-    /// Legacy app ids can't redirect to a local listener, so the UI signs them in with an embedded
-    /// window (<see cref="SignInWithEmbeddedWindowAsync"/>) instead of the system browser.
-    /// </summary>
-    public bool UsesLegacyApp => MicrosoftClientIds.GetKind(_clientId()) == MicrosoftClientKind.Live;
 
     private string ClientId
     {
@@ -97,13 +88,13 @@ public sealed class MicrosoftAuthService
     /// <summary>
     /// Opens the Microsoft sign-in page in the browser and waits for it to redirect back to a
     /// temporary loopback listener. <paramref name="openBrowser"/> is called with the URL to open.
-    /// Only for Microsoft Entra app ids; see <see cref="UsesLegacyApp"/>.
+    /// Only for Microsoft Entra app ids (Modal's own is one): legacy ids can't come back to a local listener.
     /// </summary>
     public async Task<MicrosoftTokens> SignInWithBrowserAsync(Action<Uri> openBrowser, CancellationToken ct)
     {
         var clientId = ClientId;
         if (IsLive(clientId))
-            throw new InvalidOperationException("Legacy app ids sign in with SignInWithEmbeddedWindowAsync.");
+            throw new InvalidOperationException("Legacy app ids can't sign in through the browser.");
 
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
         var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
@@ -132,118 +123,6 @@ public sealed class MicrosoftAuthService
             ["code_verifier"] = verifier,
             ["scope"] = DelegatedScope,
         }, ct);
-    }
-
-    // ------------------------------------------------------------------ sign-in window (any app id)
-
-    /// <summary>The redirect URIs app registrations commonly use, tried in order until one is accepted.</summary>
-    public static IReadOnlyList<string> RedirectCandidates(string clientId) => IsLive(clientId)
-        ? new[] { LiveRedirectUri, LoopbackRedirectUri, NativeClientRedirectUri }
-        : new[] { LoopbackRedirectUri, NativeClientRedirectUri, LiveRedirectUri };
-
-    public const string LoopbackRedirectUri = "http://localhost";
-    public const string NativeClientRedirectUri = "https://login.microsoftonline.com/common/oauth2/nativeclient";
-
-    /// <summary>
-    /// Signs in inside a window Modal controls, which works with every kind of app id. Microsoft only
-    /// redirects to addresses registered for the app, and shows an error page otherwise; the window
-    /// reports that page, so this tries the common redirect addresses until one is accepted.
-    /// <paramref name="preferredRedirect"/> (the one that worked last time) is tried first.
-    /// </summary>
-    /// <returns>The tokens, and the redirect address that worked (worth remembering).</returns>
-    public async Task<(MicrosoftTokens Tokens, string RedirectUri)> SignInWithWindowAsync(
-        IAuthWindow window, string? preferredRedirect, CancellationToken ct)
-    {
-        var clientId = ClientId;
-        var endpoints = EndpointsFor(clientId);
-        var scopes = ScopesFor(clientId);
-        var redirects = RedirectCandidates(clientId).ToList();
-        if (preferredRedirect is not null && redirects.Remove(preferredRedirect))
-            redirects.Insert(0, preferredRedirect);
-
-        foreach (var redirect in redirects)
-        {
-            for (var s = 0; s < scopes.Length; s++)
-            {
-                var scope = scopes[s];
-                var state = Base64Url(RandomNumberGenerator.GetBytes(16));
-                var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
-                var url = $"{endpoints.Authorize}?client_id={Uri.EscapeDataString(clientId)}" +
-                          "&response_type=code" +
-                          $"&redirect_uri={Uri.EscapeDataString(redirect)}" +
-                          $"&scope={Uri.EscapeDataString(scope)}" +
-                          $"&state={state}";
-                if (!IsLive(clientId))
-                {
-                    var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-                    url += $"&code_challenge={challenge}&code_challenge_method=S256&prompt=select_account";
-                }
-
-                var result = await window.NavigateAsync(new Uri(url), new Uri(redirect), ct);
-                switch (result.Outcome)
-                {
-                    case AuthWindowOutcome.Closed:
-                        throw new AuthException("Sign-in was cancelled.");
-                    case AuthWindowOutcome.RedirectRejected:
-                        goto nextRedirect; // this address isn't registered for the app; try the next one
-                    case AuthWindowOutcome.PageError:
-                        throw new AuthException(DescribePageError(result.PageText));
-                }
-
-                var callback = result.Callback!;
-                var query = ParseQuery(callback.Query);
-                if (!query.ContainsKey("code") && !query.ContainsKey("error") && callback.Fragment.Length > 1)
-                    query = ParseQuery(callback.Fragment.TrimStart('#'));
-
-                // Some legacy apps are only allowed the other scope form; try it before giving up.
-                if (query.TryGetValue("error", out var error) && error == "invalid_scope" && s < scopes.Length - 1)
-                    continue;
-
-                var code = ReadAuthorizationCode(query, state);
-                var form = new Dictionary<string, string>
-                {
-                    ["client_id"] = clientId,
-                    ["grant_type"] = "authorization_code",
-                    ["code"] = code,
-                    ["redirect_uri"] = redirect,
-                    ["scope"] = scope,
-                };
-                if (!IsLive(clientId)) form["code_verifier"] = verifier;
-
-                var tokens = await RequestTokensAsync(endpoints.Token, clientId, scope, form, ct);
-                return (tokens, redirect);
-            }
-
-            throw new AuthException(DescribeOAuthError("invalid_scope", null));
-
-            nextRedirect:;
-        }
-
-        throw new AuthException(
-            "Your app registration has no redirect address Modal can use. In Azure, open the app → Authentication → " +
-            "add the Mobile and desktop platform with http://localhost, or use \"Sign in on another device\".");
-    }
-
-    /// <summary>True when an error page from Microsoft is about an unregistered redirect address.</summary>
-    public static bool IsRedirectRejectedPage(string pageText)
-        => pageText.Contains("redirect_uri", StringComparison.OrdinalIgnoreCase) &&
-           (pageText.Contains("not valid", StringComparison.OrdinalIgnoreCase) ||
-            pageText.Contains("does not match", StringComparison.OrdinalIgnoreCase))
-           || pageText.Contains("AADSTS50011", StringComparison.Ordinal);
-
-    /// <summary>True when the page is one of Microsoft's sign-in error pages (as opposed to a normal step).</summary>
-    public static bool IsErrorPage(string pageText)
-        => IsRedirectRejectedPage(pageText)
-           || pageText.Contains("unauthorized_client", StringComparison.Ordinal)
-           || pageText.Contains("invalid_client", StringComparison.Ordinal)
-           || pageText.Contains("invalid_request", StringComparison.Ordinal)
-           || System.Text.RegularExpressions.Regex.IsMatch(pageText, @"AADSTS\d{5,}");
-
-    private static string DescribePageError(string? text)
-    {
-        text ??= "";
-        var match = System.Text.RegularExpressions.Regex.Match(text, @"\b(unauthorized_client|invalid_client|invalid_request|invalid_scope)\b");
-        return DescribeOAuthError(match.Success ? match.Value : null, text.Trim());
     }
 
     private static string ReadAuthorizationCode(Dictionary<string, string> query, string expectedState)
@@ -455,6 +334,37 @@ public sealed class MicrosoftAuthService
             ReadXuid(mcToken) ?? "0",
             skin?["url"]?.GetValue<string>(),
             skin?["variant"]?.GetValue<string>());
+    }
+
+    /// <summary>
+    /// A fresh ownership proof for the profile <paramref name="uuid"/> (see <see cref="OwnershipProof"/>): a player
+    /// certificate, which only an account that owns the game gets. Mojang's current certificate keys are fetched over
+    /// HTTPS first, so a proof signed with a key newer than the built-in ones still checks out this session.
+    /// </summary>
+    public async Task<OwnershipProof> GetOwnershipProofAsync(string accessToken, string uuid, CancellationToken ct)
+    {
+        try
+        {
+            using var keys = await ModalHttp.Client.GetAsync("https://api.minecraftservices.com/publickeys", ct);
+            if (keys.IsSuccessStatusCode && await ReadJsonAsync(keys, ct) is { } json && json["playerCertificateKeys"] is JsonArray list)
+                OwnershipProof.TrustLiveKeys(list.Select(k => k?["publicKey"]?.GetValue<string>() ?? ""));
+        }
+        catch (HttpRequestException)
+        {
+            // the built-in keys still check it
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.minecraftservices.com/player/certificates");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await ModalHttp.Client.SendAsync(request, ct);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+            throw new AuthException("This Microsoft account doesn't own Minecraft: Java Edition.");
+        await ModalHttp.EnsureSuccessAsync(response, ct);
+        var proof = OwnershipProof.FromCertificate(await ReadJsonAsync(response, ct), uuid)
+                    ?? throw new AuthException("Minecraft services sent a certificate Modal couldn't read.");
+        if (!proof.IsSignedByMojang())
+            throw new AuthException("Minecraft services sent a certificate that isn't signed by Mojang.");
+        return proof;
     }
 
     // ------------------------------------------------------------------ helpers
@@ -670,35 +580,87 @@ public sealed class MicrosoftAuthService
             await stream.FlushAsync(ct);
         }
 
+        /// <summary>
+        /// Inter (400, 600, 700) and Modal's logo, as the website has them, inlined for <see cref="ResultPage"/>: the
+        /// page never loads anything, and most computers don't have Inter.
+        /// </summary>
+        private static readonly Lazy<(string Fonts, string Logo)> PageAssets = new(() =>
+        {
+            static string Data(string name, string type)
+            {
+                using var stream = typeof(MicrosoftAuthService).Assembly.GetManifestResourceStream("SignInPage." + name)
+                    ?? throw new InvalidOperationException("Missing " + name);
+                using var copy = new MemoryStream();
+                stream.CopyTo(copy);
+                return $"data:{type};base64,{Convert.ToBase64String(copy.ToArray())}";
+            }
+            var fonts = string.Concat(new[] { 400, 600, 700 }.Select(w =>
+                $"@font-face{{font-family:Inter;font-style:normal;font-weight:{w};src:url({Data($"inter-latin-{w}-normal.woff2", "font/woff2")}) format(\"woff2\");}}"));
+            return (fonts, Data("logo.png", "image/png"));
+        });
+
+        /// <summary>
+        /// The page the browser shows once Microsoft sends it back to Modal: in Modal's own look (its colours in the
+        /// browser's light or dark scheme, the website's wordmark, a tile for the result), so the end of the sign-in
+        /// feels like part of the app. Everything is inline: the page never loads anything.
+        /// </summary>
         private static string ResultPage(bool success)
         {
+            var (fonts, logo) = PageAssets.Value;
             var title = success ? "You're signed in" : "Sign-in didn't finish";
             var text = success
                 ? "You can close this tab and head back to Modal."
                 : "Head back to Modal to see what happened and try again.";
+            var tone = success ? "ok" : "fail";
             var mark = success
                 ? "<path d='M20 6 9 17l-5-5'/>"
                 : "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>";
             return $$"""
-                <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Modal — {{title}}</title>
+                <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Modal · {{title}}</title>
                 <meta name="viewport" content="width=device-width,initial-scale=1">
+                <meta name="color-scheme" content="dark light">
                 <style>
-                  :root { color-scheme: dark; }
-                  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0d1117;
-                         font-family: Inter, "Segoe UI", system-ui, sans-serif; color:#e6edf3; }
-                  .card { text-align:center; padding:48px 56px; border-radius:20px; background:#151a21;
-                          border:1px solid #232a33; box-shadow:0 24px 60px rgba(0,0,0,.45); animation:in .35s ease-out; }
-                  .badge { width:64px; height:64px; margin:0 auto 20px; border-radius:18px; display:grid; place-items:center;
-                           background:linear-gradient(135deg,#7dd3fc,#38bdf8); color:#04121c; }
-                  h1 { font-size:22px; margin:0 0 8px; font-weight:600; }
-                  p { margin:0; color:#9aa6b2; font-size:15px; }
+                  {{fonts}}
+                  :root { --window:#0F1318; --surface:#181D24; --border:#2A313B; --text:#E4E8EE; --secondary:#A1ACBC;
+                          --muted:#848D9B; --accent:#5CC8FF; --accent-soft:rgba(92,200,255,.12); --danger:#FF847D;
+                          --danger-soft:rgba(255,132,125,.14); --shadow:0 24px 64px -12px rgba(0,0,0,.55); }
+                  @media (prefers-color-scheme: light) {
+                    :root { --window:#F3F6F9; --surface:#FFFFFF; --border:#D3DAE1; --text:#171C22; --secondary:#4C5661;
+                            --muted:#616A73; --accent:#005FA3; --accent-soft:rgba(0,111,191,.16); --danger:#AC041A;
+                            --danger-soft:rgba(172,4,26,.10); --shadow:0 24px 64px -12px rgba(14,22,33,.30); }
+                  }
+                  * { box-sizing:border-box; }
+                  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+                         gap:32px; padding:24px 16px; background:var(--window); color:var(--text);
+                         font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+                         -webkit-font-smoothing:antialiased; }
+                  /* The website's wordmark, at its size: a 34 px logo (9 px corners), 10 px apart from "Modal" in 20 px Inter Bold */
+                  .brand { display:inline-flex; align-items:center; gap:10px; font-weight:700; font-size:20px; letter-spacing:-.02em; }
+                  .brand img { width:34px; height:34px; border-radius:9px; display:block; }
+                  .card { width:100%; max-width:400px; padding:32px; border-radius:16px; background:var(--surface);
+                          border:1px solid var(--border); box-shadow:var(--shadow); display:flex; flex-direction:column;
+                          align-items:center; text-align:center; gap:16px; animation:in .32s cubic-bezier(.2,.8,.2,1); }
+                  .tile { width:56px; height:56px; border-radius:16px; display:grid; place-items:center; }
+                  .ok .tile { background:var(--accent-soft); color:var(--accent); }
+                  .fail .tile { background:var(--danger-soft); color:var(--danger); }
+                  .tile svg { width:28px; height:28px; }
+                  h1 { font-size:20px; line-height:1.3; margin:0; font-weight:600; letter-spacing:-.01em; }
+                  p { margin:0; color:var(--secondary); font-size:14px; line-height:1.55; }
                   @keyframes in { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:none; } }
+                  @media (prefers-reduced-motion: reduce) { .card { animation:none; } }
                 </style></head>
-                <body><div class="card">
-                  <div class="badge"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                       stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">{{mark}}</svg></div>
-                  <h1>{{title}}</h1><p>{{text}}</p>
-                </div></body></html>
+                <body>
+                  <div class="brand">
+                    <img src="{{logo}}" alt="" width="34" height="34">
+                    <span>Modal</span>
+                  </div>
+                  <main class="card {{tone}}">
+                    <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{mark}}</svg></div>
+                    <h1>{{title}}</h1>
+                    <p>{{text}}</p>
+                  </main>
+                </body></html>
                 """;
         }
 

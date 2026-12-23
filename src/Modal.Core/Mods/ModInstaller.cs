@@ -105,7 +105,7 @@ public sealed class ModInstaller
     /// The same project keeps its current name, so an existing install or an update isn't duplicated.
     /// </summary>
     private static string DownloadName(Instance instance, string directory, string relativeFolder, string fileName,
-        ModSource source, string projectId, string identity, bool isMod)
+        ModSource source, string projectId, string identity, bool isMod, string? sha1)
     {
         var plain = SafeFileName(fileName);
         var ext = Path.GetExtension(plain);
@@ -125,7 +125,12 @@ public sealed class ModInstaller
                 // project is moved to another name.
                 var reservedOk = reserved is null || reserved == identity || reserved.StartsWith(project + "|", StringComparison.Ordinal);
                 var recordedOk = recorded is null || recorded == project;
-                if (reservedOk && recordedOk)
+                // A pack, shader or data pack the player put there themselves (say, a copy they edited) under the same
+                // name isn't overwritten: the download takes another name. Mods aren't held back like this, since two
+                // copies of a mod stop the game, and a jar of the same name is that same mod.
+                var playersOwn = !isMod && reserved is null && recorded is null && File.Exists(path)
+                                 && !(sha1 is { Length: > 0 } && Util.Hashing.Sha1Matches(path, sha1));
+                if (reservedOk && recordedOk && !playersOwn)
                 {
                     DestinationOwners[path] = identity;
                     return name;
@@ -280,7 +285,7 @@ public sealed class ModInstaller
             status?.Report($"Downloading {project.Title}");
 
             var identity = $"{file.Source}|{file.ProjectId}|{file.Sha1}|{file.DownloadUrl}";
-            var name = DownloadName(instance, instance.ModsDirectory, "", file.FileName, file.Source, file.ProjectId, identity, isMod: true);
+            var name = DownloadName(instance, instance.ModsDirectory, "", file.FileName, file.Source, file.ProjectId, identity, isMod: true, file.Sha1);
             var target = Path.Combine(instance.ModsDirectory, name);
             var existed = File.Exists(target);
             await DownloadOnceAsync(new DownloadItem(file.DownloadUrl!, target, file.Sha1), ct);
@@ -344,7 +349,7 @@ public sealed class ModInstaller
         // Content index keys use the platform's separator, so leave GetRelativePath's native spelling alone.
         var relativeFolder = isMod ? "" : Path.GetRelativePath(instance.GameDirectory, folder);
         var newPath = Path.Combine(folder, DownloadName(instance, folder, relativeFolder, update.FileName,
-            update.Source, update.ProjectId, identity, isMod));
+            update.Source, update.ProjectId, identity, isMod, update.Sha1));
         if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(oldPath);
@@ -352,7 +357,9 @@ public sealed class ModInstaller
             if (type == ContentType.Mod) await UpdateIndexAsync(instance, index => { if (oldName != Path.GetFileName(newPath)) index.Remove(oldName); }, CancellationToken.None);
             else await UpdateContentIndexAsync(instance, index => { if (oldName != Path.GetFileName(newPath)) index.Remove(Path.GetRelativePath(instance.GameDirectory, Path.Combine(folder, oldName))); }, CancellationToken.None);
         }
-        if (wasOff && File.Exists(newPath)) File.Move(newPath, newPath + InstalledModsService.DisabledSuffix, overwrite: true);
+        // Turned off again, unless another file already has that name (it isn't overwritten: the new one stays on).
+        if (wasOff && File.Exists(newPath) && !File.Exists(newPath + InstalledModsService.DisabledSuffix))
+            File.Move(newPath, newPath + InstalledModsService.DisabledSuffix);
     }
 
     // ------------------------------------------------------------------ packs, shaders, worlds
@@ -420,6 +427,8 @@ public sealed class ModInstaller
         if (type == ContentType.Mod) return await InstallAsync(source, projectId, instance, status, ct, versionId);
         if (type == ContentType.DataPack && string.IsNullOrEmpty(worldFolder))
             throw new ModPlatformException("Choose the world the data pack should go into.");
+        if (ContentTypes.NeedsLoader(type) && !instance.SupportsMods)
+            throw new ModPlatformException("Vanilla instances can't load shaders. Use a Fabric, Forge, NeoForge or Quilt instance.");
 
         var provider = _providers[source];
         var config = instance.Config;
@@ -484,7 +493,7 @@ public sealed class ModInstaller
             Util.SafeFiles.EnsureNoLink(instance.GameDirectory, directory, Path.GetDirectoryName(Path.GetDirectoryName(instance.Directory)));
             Directory.CreateDirectory(directory);
             var identity = $"{file.Source}|{file.ProjectId}|{file.Sha1}|{file.DownloadUrl}";
-            var name = DownloadName(instance, directory, folder, file.FileName, file.Source, file.ProjectId, identity, isMod: false);
+            var name = DownloadName(instance, directory, folder, file.FileName, file.Source, file.ProjectId, identity, isMod: false, file.Sha1);
             var target = Path.Combine(directory, name);
             await DownloadOnceAsync(new DownloadItem(file.DownloadUrl, target, file.Sha1), ct);
             relative = Path.Combine(folder, name);
@@ -553,7 +562,7 @@ public sealed class ModInstaller
     }
 
     /// <summary>A platform's file name as one plain name in its folder (no separators, and never "." or "..").</summary>
-    private static string SafeFileName(string name)
+    internal static string SafeFileName(string name)
     {
         var invalid = Path.GetInvalidFileNameChars().Concat(new[] { '/', '\\', ':' }).ToArray();
         var safe = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
@@ -562,9 +571,19 @@ public sealed class ModInstaller
 
     private static string LeftoversFile(Instance instance) => Path.Combine(instance.Directory, ".delete-later");
 
-    private static void DeleteLater(Instance instance, string path)
+    /// <summary>
+    /// Notes a file to delete once the game has let go of it, with its size and time, so only that same file goes: by
+    /// then a new file can have taken its name (the old version installed again, another version of the instance).
+    /// </summary>
+    internal static void DeleteLater(Instance instance, string path)
     {
-        try { File.AppendAllLines(LeftoversFile(instance), new[] { path }); } catch { /* best effort */ }
+        try
+        {
+            var info = new FileInfo(path);
+            var line = info.Exists ? $"{path}\t{info.Length}\t{info.LastWriteTimeUtc.Ticks}" : path;
+            File.AppendAllLines(LeftoversFile(instance), new[] { line });
+        }
+        catch { /* best effort */ }
     }
 
     /// <summary>Deletes old files that were still in use when they were replaced (call once the game has closed).</summary>
@@ -575,11 +594,30 @@ public sealed class ModInstaller
         try
         {
             var root = Path.GetFullPath(instance.GameDirectory) + Path.DirectorySeparatorChar;
-            var stillThere = File.ReadAllLines(list)
-                .Where(p => p.Length > 0 && Path.GetFullPath(p).StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(p => !TryDelete(p))
-                .ToList();
+            // Files the instance's lists say are installed are wanted again (the same name came back since): never these.
+            var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in LoadIndex(instance).Keys)
+            {
+                var path = Path.GetFullPath(Path.Combine(instance.ModsDirectory, file));
+                wanted.Add(path);
+                wanted.Add(path + InstalledModsService.DisabledSuffix);
+            }
+            foreach (var relative in LoadContentIndex(instance).Keys)
+                wanted.Add(Path.GetFullPath(Path.Combine(instance.GameDirectory, relative)));
+
+            var stillThere = new List<string>();
+            foreach (var line in File.ReadAllLines(list).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var parts = line.Split('\t');
+                var path = parts[0];
+                if (path.Length == 0 || !Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+                if (wanted.Contains(Path.GetFullPath(path))) continue;
+                var info = new FileInfo(path);
+                if (!info.Exists) continue;
+                // Not the file that was noted (it was replaced since): it stays.
+                if (parts.Length == 3 && (parts[1] != info.Length.ToString() || parts[2] != info.LastWriteTimeUtc.Ticks.ToString())) continue;
+                if (!TryDelete(path)) stillThere.Add(line);
+            }
             if (stillThere.Count == 0) File.Delete(list);
             else File.WriteAllLines(list, stillThere);
         }

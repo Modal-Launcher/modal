@@ -26,6 +26,7 @@ public partial class App : Application
         StartupTrace.Mark("app");
         AvaloniaXamlLoader.Load(this);
         StartupTrace.Mark("styles");
+        if (OperatingSystem.IsMacOS()) MacApp.SetAppMenu(this);
         Modal.UI.Controls.SmoothScroll.Install();
         Modal.UI.Controls.AutoScroll.Install();
         Modal.UI.Controls.ToolTipTiming.Install();
@@ -47,7 +48,7 @@ public partial class App : Application
             {
                 var services = AppServices.Initialize();
                 StartupTrace.Mark("services");
-                Halloween.Current.Start();
+                SeasonalEvent.Start();
                 ThemeService.ApplySaved(services.Settings.Current, services.Themes);
 
                 // An unexpected error in an event handler shouldn't take the whole launcher down:
@@ -96,6 +97,7 @@ public partial class App : Application
                     window.Activate();
                     mainViewModel.OpenLink(link);
                 }
+                if (OperatingSystem.IsMacOS()) MacApp.Attach(this, services, window, mainViewModel, ShowLink);
                 LinkHandoff.Received += link => Dispatcher.UIThread.Post(() => ShowLink(link));
                 LinkHandoff.Listen();
                 if (StartLink is { } startLink) window.Opened += (_, _) => Dispatcher.UIThread.Post(() => ShowLink(startLink), DispatcherPriority.Background);
@@ -114,8 +116,8 @@ public partial class App : Application
                         Updater.KeepOwnUninstallEntry();
                     });
 
-                // Updates (Velopack, from Modal's GitHub releases): looked for at start and every 2 hours, downloaded in
-                // the background and put in when Modal closes.
+                // Updates (Velopack, from Modal's GitHub releases): looked for at start and every 2 hours, and offered
+                // in the sidebar. Only a click on Update downloads one.
                 Updater.Start(services);
                 // A release marked critical locks Modal until it's in (looked for at every start, and every 2 hours).
                 CriticalUpdate.Start(services);
@@ -148,6 +150,7 @@ public partial class App : Application
                     UsageLog.Note("app", "Modal closed");
                     UsageLog.Flush();
                     services.Taste.Flush();
+                    services.Modules.Closing();
                     LinkHandoff.Stop();
                     // Server shutdown can take 20 seconds: wait on a foreground thread, not on the UI dispatcher,
                     // so links already posted to it can still be shown while we close.

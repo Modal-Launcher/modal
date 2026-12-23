@@ -170,25 +170,34 @@
           </ui:SquircleBorder>
           <!-- Only shown in the Lines layout -->
           <Border x:Name="PART_SegmentLine" CornerRadius="1" Margin="8,0" VerticalAlignment="Bottom"
-                  Background="{DynamicResource ModalAccentBrush}" Opacity="0">
+                  Background="{DynamicResource ModalAccentBrush}" ui:TabUnderline.Follows="{TemplateBinding IsSelected}" Opacity="0" RenderTransformOrigin="50%,50%">
             <Border.Transitions>
               <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="{StaticResource ModalEaseOut}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="{StaticResource ModalEaseOut}" />
               </Transitions>
             </Border.Transitions>
           </Border>
         </Panel>
       </ControlTemplate>
     </Setter>
-    <!-- The underline is an indicator, not a line: 2 high, in the accent -->
+    <!--
+      The underline is an indicator, not a line: 2 high, in the accent. It grows out from its middle as the tab is picked
+      and goes back the same way, like the sidebar's bar (Reduce motion: it only fades, the app's AppStyles.axaml).
+    -->
     <Style Selector="^ /template/ Border#PART_SegmentLine">
       <Setter Property="Height" Value="2" />
+      <Setter Property="RenderTransform" Value="scaleX(0.4)" />
+    </Style>
+    <Style Selector="^ /template/ Border#PART_SegmentLine.on">
+      <Setter Property="RenderTransform" Value="scaleX(1)" />
     </Style>
     <Style Selector="^:pointerover">
       <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
     </Style>
+    <!-- A see-through grey, so the picked one stands out of its track on a page, a card and a pop-up alike -->
     <Style Selector="^:selected">
-      <Setter Property="Background" Value="{DynamicResource ModalSurfaceHoverBrush}" />
+      <Setter Property="Background" Value="{DynamicResource ModalQuietPressedBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
     </Style>
     <Style Selector="^:pressed:not(:selected)">
@@ -302,10 +311,11 @@
                             HorizontalContentAlignment="Center"
                             VerticalContentAlignment="Center" />
           <Border x:Name="PART_Underline" CornerRadius="1" VerticalAlignment="Bottom"
-                  Background="{DynamicResource ModalAccentBrush}" Opacity="0">
+                  Background="{DynamicResource ModalAccentBrush}" ui:TabUnderline.Follows="{TemplateBinding IsSelected}" Opacity="0" RenderTransformOrigin="50%,50%">
             <Border.Transitions>
               <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="{StaticResource ModalEaseOut}" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="{StaticResource ModalEaseOut}" />
               </Transitions>
             </Border.Transitions>
           </Border>
@@ -318,12 +328,14 @@
     <Style Selector="^:selected">
       <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
     </Style>
-    <!-- The open tab's underline: an indicator 2 high, covering the line under the tabs exactly -->
+    <!-- The open tab's underline: an indicator 2 high, covering the line under the tabs exactly. It grows from its middle. -->
     <Style Selector="^ /template/ Border#PART_Underline">
       <Setter Property="Height" Value="2" />
+      <Setter Property="RenderTransform" Value="scaleX(0.4)" />
     </Style>
-    <Style Selector="^:selected /template/ Border#PART_Underline">
+    <Style Selector="^ /template/ Border#PART_Underline.on">
       <Setter Property="Opacity" Value="1" />
+      <Setter Property="RenderTransform" Value="scaleX(1)" />
     </Style>
     <Style Selector="^:focus-visible">
       <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />

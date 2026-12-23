@@ -1,181 +1,108 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Modal.Core.Security;
+using Modal.Controls.Scenes;
 using Modal.Core.Worlds;
 using Modal.Services;
 using Modal.ViewModels.Dialogs;
 
 namespace Modal.ViewModels.Pages;
 
-/// <summary>One screenshot in the grid.</summary>
-public sealed partial class ScreenshotItemViewModel(ScreenshotsViewModel owner, Screenshot shot) : ObservableObject
-{
-    public Screenshot Shot { get; } = shot;
-    public string Path => Shot.Path;
-    public string TimeText => Shot.Taken.ToString("HH:mm", CultureInfo.CurrentCulture);
-    public string DateTip => Formatting.FullDate(Shot.Taken);
-    public string InstanceName => Shot.Instance.Config.Name;
-    public string SizeText => Formatting.Bytes(Shot.Size);
-
-    [RelayCommand]
-    private void Open() => owner.Open(this);
-
-    [RelayCommand]
-    private Task SetAsBannerAsync() => BannerEditorViewModel.ShowAsync(owner.Services, null, Path);
-
-    [RelayCommand]
-    private Task SetAsInstanceBannerAsync() =>
-        owner.Services.InstanceStore.All.FirstOrDefault(i => i.Model == Shot.Instance) is { } instance
-            ? InstanceBannerViewModel.ShowAsync(owner.Services, instance, Path)
-            : Task.CompletedTask;
-
-    [RelayCommand]
-    private void Reveal() => Platform.RevealFile(Path);
-
-    [RelayCommand]
-    private void OpenFile() => Platform.OpenFile(Path);
-
-    /// <summary>
-    /// The picture on the clipboard, both as an image (image editors, most chat boxes) and as the file (File Explorer,
-    /// apps that take pasted files). Windows asks for clipboard data only when something is pasted, so the bitmap has
-    /// to outlive this method: it used to be disposed straight away, which left nothing to paste. Flushing hands
-    /// Windows its own copy of every format at once, so pasting works even after Modal closes.
-    /// </summary>
-    [RelayCommand]
-    private async Task CopyAsync()
-    {
-        if (owner.Services.MainWindow is not { Clipboard: { } clipboard } window) return;
-        try
-        {
-            var bitmap = await Task.Run(() => new Avalonia.Media.Imaging.Bitmap(Path));
-            var item = new Avalonia.Input.DataTransferItem();
-            item.SetBitmap(bitmap);
-            if (await window.StorageProvider.TryGetFileFromPathAsync(new Uri(System.IO.Path.GetFullPath(Path))) is { } file) item.SetFile(file);
-            var data = new Avalonia.Input.DataTransfer();
-            data.Add(item);
-            await clipboard.SetDataAsync(data);
-            await clipboard.FlushAsync();
-            // Kept until the next copy: whatever Windows didn't take yet is still there to give.
-            var previous = Interlocked.Exchange(ref _onClipboard, bitmap);
-            previous?.Dispose();
-            owner.Services.Toasts.Success("Copied the screenshot");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
-        {
-            owner.Services.Toasts.Error("Couldn't copy the screenshot", "The file couldn't be read.");
-        }
-    }
-
-    /// <summary>The picture last put on the clipboard (see <see cref="CopyAsync"/>).</summary>
-    private static Avalonia.Media.Imaging.Bitmap? _onClipboard;
-
-    /// <summary>A copy of the screenshot wherever it's wanted (the original stays where the game put it).</summary>
-    [RelayCommand]
-    private async Task SaveAsAsync()
-    {
-        if (owner.Services.MainWindow?.StorageProvider is not { } storage) return;
-        var extension = System.IO.Path.GetExtension(Path).TrimStart('.');
-        var file = await storage.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
-        {
-            Title = "Save screenshot",
-            SuggestedFileName = System.IO.Path.GetFileName(Path),
-            DefaultExtension = extension,
-            FileTypeChoices = new[] { new Avalonia.Platform.Storage.FilePickerFileType("Image") { Patterns = new[] { "*." + extension } } },
-        });
-        if (file is null || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(file) is not { } target) return;
-        try
-        {
-            // Never a link's target: the game can make one look like a screenshot and point it at any file.
-            if (Core.Util.SafeFiles.IsLink(Path)) throw new IOException("This isn't a screenshot file.");
-            if (!SafePaths.SameFile(target, Path))
-                await Task.Run(() => File.Copy(Path, target, overwrite: true));
-            owner.Services.Toasts.Show(ToastKind.Success, "Saved the screenshot", null, "Show in folder", () => Platform.RevealFile(target));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            owner.Services.Toasts.Error("Couldn't save the screenshot", "Modal couldn't write the file there.");
-        }
-    }
-
-    [RelayCommand]
-    private Task DeleteAsync() => owner.DeleteAsync(this);
-}
-
-/// <summary>A day's screenshots ("Today", "Yesterday", "Monday, 6 October").</summary>
-public sealed class ScreenshotGroupViewModel(DateTime day, string title)
-{
-    public DateTime Day { get; } = day;
-    public string Title { get; } = title;
-    public ObservableCollection<ScreenshotItemViewModel> Items { get; } = new();
-}
-
-/// <summary>A chip above the grid: every instance, or one of them.</summary>
-public sealed partial class ScreenshotFilterViewModel(ScreenshotsViewModel owner, InstanceViewModel? instance, string name, int count) : ObservableObject
-{
-    public InstanceViewModel? Instance { get; } = instance;
-    public string Name { get; } = name;
-    public string CountText { get; } = count.ToString("N0", CultureInfo.CurrentCulture);
-
-    [ObservableProperty] private bool _isSelected;
-
-    [RelayCommand]
-    private void Select() => owner.SelectFilter(this);
-}
-
 /// <summary>
-/// Every screenshot from every instance, newest first and grouped by day, a page at a time while scrolling. A picture
-/// opens in the full-window viewer; from its corner it can become a world's banner, be shown in its folder or deleted.
+/// Every screenshot from every instance: the player's categories first, on a board they arrange themselves
+/// (<see cref="Board"/>), then the ones in none, newest first under their days, a page at a time while scrolling. A
+/// picture opens in the full-window viewer; its menu moves it, copies it, makes it a banner or deletes it.
+/// <para>
+/// Its loading state is the page itself: the same blocks, days and cells, with placeholders in them
+/// (<see cref="ShowSkeleton"/>). Before the folders have been read for the first time, they're laid out as they were
+/// the last time (<see cref="ScreenshotsSeen"/>), so nothing moves when the pictures come.
+/// </para>
 /// </summary>
 public sealed partial class ScreenshotsViewModel : PageViewModel
 {
     private const int PageSize = 36;
 
     private List<Screenshot> _all = new();
-    private List<Screenshot> _filtered = new();
-    private int _shown;
+    private readonly Dictionary<string, ScreenshotItemViewModel> _items = new();
+    private List<ScreenshotItemViewModel> _days = new(); // in no category, matching the filters
+    private int _shown = PageSize;
+    private bool _read;
     private int _loadId;
-    private InstanceViewModel? _filter;
 
     public ScreenshotsViewModel(AppServices services)
     {
         Services = services;
+        Filters = new ScreenshotFilters(this);
+        Categories.Changed += () => { if (_read) Apply(); };
     }
 
     internal AppServices Services { get; }
+    internal ScreenshotCategories Categories => Services.ScreenshotCategories;
 
+    /// <summary>The categories, in the board's order.</summary>
+    public ObservableCollection<ScreenshotCategoryViewModel> Board { get; } = new();
+
+    /// <summary>The days, with the ones in no category.</summary>
     public ObservableCollection<ScreenshotGroupViewModel> Groups { get; } = new();
-    public ObservableCollection<ScreenshotFilterViewModel> Filters { get; } = new();
+
+    public ScreenshotFilters Filters { get; }
 
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private bool _hasNoMatches;
     [ObservableProperty] private bool _hasMore;
+    [ObservableProperty] private bool _hasBoard;
+    [ObservableProperty] private bool _hasLineBetween;
     [ObservableProperty] private string _summary = "";
 
-    /// <summary>Instance chips only help with screenshots in more than one instance.</summary>
-    public bool ShowFilters => Filters.Count > 2;
+    /// <summary>How many columns of screenshots fit across the page now (the view says).</summary>
+    [ObservableProperty] private int _columns = 3;
 
-    public IReadOnlyList<int> SkeletonTiles { get; } = Enumerable.Range(0, 6).ToList();
+    protected override bool IsContentPending => IsLoading;
 
-    public bool ShowSkeleton => IsWarmingUp || (IsLoading && Groups.Count == 0);
-    public bool ShowGrid => !ShowSkeleton && !IsEmpty;
+    /// <summary>Placeholders are standing where the pictures will.</summary>
+    public bool ShowSkeleton => IsWarmingUp || !_read;
 
     /// <summary>"No screenshots yet" only once loading (and its skeleton) is over, never alongside it.</summary>
     public bool ShowEmpty => IsEmpty && !ShowSkeleton;
+    public bool ShowNoMatches => HasNoMatches && !ShowSkeleton;
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.PropertyName is nameof(IsWarmingUp) or nameof(IsLoading) or nameof(IsEmpty))
-        {
-            OnPropertyChanged(nameof(ShowSkeleton));
-            OnPropertyChanged(nameof(ShowGrid));
-            OnPropertyChanged(nameof(ShowEmpty));
-        }
+        if (e.PropertyName is nameof(IsLoading)) UpdateWarmUp();
+        if (e.PropertyName is nameof(IsWarmingUp) or nameof(IsEmpty) or nameof(HasNoMatches)) Showing();
     }
 
-    public override void OnNavigatedTo() => _ = LoadAsync();
+    private void Showing()
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowEmpty));
+        OnPropertyChanged(nameof(ShowNoMatches));
+    }
+
+    /// <summary>The view's way of making a change: what's on screen glides to where it puts it (null: it just happens).</summary>
+    internal Action<Action>? Glider { get; set; }
+
+    internal void Move(Action change)
+    {
+        if (Glider is null || ShowSkeleton) change();
+        else Glider(change);
+    }
+
+    // ------------------------------------------------------------------ reading the folders
+
+    public override void OnNavigatedTo()
+    {
+        if (!_read) ShowPlaces();
+        _ = LoadAsync();
+    }
+
+    public override void OnNavigatedFrom()
+    {
+        ClearSelection();
+        if (_read) Remember();
+    }
 
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
@@ -189,14 +116,12 @@ public sealed partial class ScreenshotsViewModel : PageViewModel
             var instances = Services.InstanceStore.All.Select(i => i.Model).ToList();
             var all = await Task.Run(() => ScreenshotLibrary.List(instances).ToList());
             if (id != _loadId) return;
-            // Nothing new: keep the grid as it is (pictures and scroll position stay).
-            if (all.Select(s => s.Path).SequenceEqual(_all.Select(s => s.Path)) && Groups.Count > 0) return;
-            _all = all;
-            BuildFilters();
-            Apply();
+            Show(all);
+            Remember();
         }
         catch (Exception)
         {
+            if (id == _loadId) Show(_all);
             Services.Toasts.Error("Couldn't read the screenshots folders");
         }
         finally
@@ -205,54 +130,116 @@ public sealed partial class ScreenshotsViewModel : PageViewModel
         }
     }
 
-    private void BuildFilters()
+    private void Show(List<Screenshot> all)
     {
-        var byInstance = _all.GroupBy(s => s.Instance).ToDictionary(g => g.Key, g => g.Count());
-        if (_filter is not null && !byInstance.ContainsKey(_filter.Model)) _filter = null;
-        Filters.Clear();
-        Filters.Add(new ScreenshotFilterViewModel(this, null, "All", _all.Count) { IsSelected = _filter is null });
-        foreach (var vm in Services.InstanceStore.All.Where(i => byInstance.ContainsKey(i.Model)))
-            Filters.Add(new ScreenshotFilterViewModel(this, vm, vm.Name, byInstance[vm.Model]) { IsSelected = _filter == vm });
-        OnPropertyChanged(nameof(ShowFilters));
+        _all = all;
+        // One that's still there keeps its view model: its picture and its place on screen stay
+        var there = all.ToDictionary(s => s.Key);
+        foreach (var gone in _items.Where(i => !there.TryGetValue(i.Key, out var s) || s != i.Value.Shot).Select(i => i.Key).ToList()) _items.Remove(gone);
+        foreach (var shot in all) if (!_items.ContainsKey(shot.Key)) _items[shot.Key] = new ScreenshotItemViewModel(this, shot);
+        var first = !_read;
+        _read = true;
+        if (first) Apply();
+        else Move(Apply);
+        Showing();
     }
 
-    internal void SelectFilter(ScreenshotFilterViewModel filter)
+    /// <summary>The page as it was when it was last read, with a place for each screenshot, until it's been read again.</summary>
+    private void ShowPlaces()
     {
-        _filter = filter.Instance;
-        foreach (var f in Filters) f.IsSelected = f == filter;
-        WarmUp();
-        Apply();
-    }
+        ScreenshotItemViewModel Place() => new(this, null);
+        var seen = Categories.Seen;
+        Board.Sync(Categories.All.Select(BlockOf).ToList());
+        foreach (var block in Board)
+            block.SetItems(Enumerable.Range(0, seen?.Categories.GetValueOrDefault(block.Category.Id, -1) is >= 0 and var had ? had : block.Category.Shots.Count).Select(_ => Place()).ToList());
+        Arrange();
 
-    private void Apply()
-    {
-        _filtered = _filter is null ? _all : _all.Where(s => s.Instance == _filter.Model).ToList();
+        // (Never read before: a day of them, as good a guess as any)
+        var days = seen?.Days ?? [new ScreenshotsSeen.Day { Date = DateTime.Today, Count = 6 }];
         Groups.Clear();
-        _shown = 0;
-        LoadMore();
-        IsEmpty = _filtered.Count == 0;
-        var size = _filtered.Sum(s => s.Size);
-        Summary = _filtered.Count == 0 ? ""
-            : $"{_filtered.Count:N0} screenshot{(_filtered.Count == 1 ? "" : "s")} · {Formatting.Bytes(size)}";
+        foreach (var day in days)
+        {
+            var group = new ScreenshotGroupViewModel(day.Date) { Title = DayTitle(day.Date) };
+            for (var i = 0; i < Math.Min(day.Count, PageSize); i++) group.Items.Add(Place());
+            Groups.Add(group);
+        }
+        if (seen is not null)
+        {
+            Filters.Preview(Services.InstanceStore.All.Where(i => seen.Instances.ContainsKey(i.Id)).Select(i => (i.Id, i.Name, seen.Instances[i.Id])).ToList());
+            Summary = SummaryOf(seen.Instances.Values.Sum(), seen.Size);
+        }
+        HasBoard = Board.Count > 0;
+        HasLineBetween = HasBoard && Groups.Count > 0;
     }
 
-    /// <summary>The next page, added to its day's group (or a new one).</summary>
+    private void Remember()
+    {
+        var days = _all.Where(s => Categories.Of(s.Key) is null).Take(PageSize).GroupBy(s => s.Taken.Date);
+        Categories.Remember(new ScreenshotsSeen
+        {
+            Days = days.Select(d => new ScreenshotsSeen.Day { Date = d.Key, Count = d.Count() }).ToList(),
+            Instances = _all.GroupBy(s => s.Instance.Id).ToDictionary(g => g.Key, g => g.Count()),
+            Categories = Categories.All.ToDictionary(c => c.Id, c => c.Shots.Count(_items.ContainsKey)),
+            Size = _all.Sum(s => s.Size),
+        });
+    }
+
+    // ------------------------------------------------------------------ what shows, and where
+
+    private ScreenshotCategoryViewModel BlockOf(ScreenshotCategory category) =>
+        Board.FirstOrDefault(b => ReferenceEquals(b.Category, category)) ?? new ScreenshotCategoryViewModel(this, category);
+
+    /// <summary>Puts the page together again: the filters, the board and the days. What hasn't changed isn't touched.</summary>
+    internal void Apply()
+    {
+        var matches = Filters.Apply(_all, Categories, Services.InstanceStore.All.Select(i => (i.Id, i.Name)), DateTime.Today);
+        var matching = matches.Select(s => s.Key).ToHashSet();
+
+        Board.Sync(Categories.All.Select(BlockOf).ToList());
+        foreach (var block in Board)
+        {
+            block.Name = block.Category.Name;
+            block.IsOpen = block.Category.IsOpen;
+            block.SetItems(block.Category.Shots.Where(matching.Contains).Select(k => _items[k]).ToList());
+            block.IsShown = !Filters.HasActive || block.Count > 0 || Filters.IsPicked(block.Category);
+        }
+        Arrange();
+
+        _days = matches.Where(s => Categories.Of(s.Key) is null).Select(s => _items[s.Key]).ToList();
+        ShowDays();
+
+        IsEmpty = _all.Count == 0 && Board.Count == 0;
+        HasBoard = Board.Any(b => b.IsShown);
+        HasLineBetween = HasBoard && Groups.Count > 0;
+        HasNoMatches = Filters.HasActive && !HasBoard && Groups.Count == 0;
+        Summary = SummaryOf(matches.Count, matches.Sum(s => s.Size));
+        var showing = Showable().ToHashSet();
+        if (Selected.Any(i => !showing.Contains(i))) SetSelected(Selected.Where(showing.Contains).ToList());
+    }
+
+    private static string SummaryOf(int count, long size) =>
+        count == 0 ? "" : $"{count:N0} screenshot{(count == 1 ? "" : "s")} · {Formatting.Bytes(size)}";
+
+    private void ShowDays()
+    {
+        var shown = _days.Take(_shown).GroupBy(i => i.Shot.Taken.Date).ToList();
+        var known = Groups.ToDictionary(g => g.Day);
+        Groups.Sync(shown.Select(d => known.GetValueOrDefault(d.Key) ?? new ScreenshotGroupViewModel(d.Key)).ToList());
+        foreach (var (group, items) in Groups.Zip(shown))
+        {
+            group.Title = DayTitle(group.Day);
+            group.Items.Sync(items.ToList());
+        }
+        HasMore = _days.Count > _shown;
+    }
+
+    /// <summary>The next page of days.</summary>
     [RelayCommand]
     public void LoadMore()
     {
-        foreach (var shot in _filtered.Skip(_shown).Take(PageSize))
-        {
-            var day = shot.Taken.Date;
-            var group = Groups.LastOrDefault();
-            if (group is null || group.Day != day)
-            {
-                group = new ScreenshotGroupViewModel(day, DayTitle(day));
-                Groups.Add(group);
-            }
-            group.Items.Add(new ScreenshotItemViewModel(this, shot));
-            _shown++;
-        }
-        HasMore = _shown < _filtered.Count;
+        if (!HasMore || ShowSkeleton) return;
+        _shown += PageSize;
+        ShowDays();
     }
 
     private static string DayTitle(DateTime day)
@@ -265,37 +252,247 @@ public sealed partial class ScreenshotsViewModel : PageViewModel
             : Formatting.Date(day, d => d.Long, "d MMMM yyyy");
     }
 
-    /// <summary>Opens the full-window viewer on this screenshot, with the others (in this view) in its filmstrip.</summary>
+    // ------------------------------------------------------------------ the board
+
+    /// <summary>
+    /// Stands the categories on their lines: a row that has more of them than the window has columns takes more than one
+    /// line, and one alone on a line has all of it.
+    /// </summary>
+    private void Arrange()
+    {
+        var line = 0;
+        foreach (var row in Categories.Rows)
+        {
+            var shown = row.Select(BlockOf).Where(b => b.IsShown).ToList();
+            foreach (var beside in ScreenshotCategories.Break(shown, Columns))
+                Stand(beside, ScreenshotCategories.Allocate(Columns, beside.Select(b => b.Category.Share).ToList()), line++);
+        }
+    }
+
+    private static void Stand(IReadOnlyList<ScreenshotCategoryViewModel> beside, IReadOnlyList<int> spans, int line)
+    {
+        var column = 0;
+        for (var i = 0; i < beside.Count; i++)
+        {
+            var block = beside[i];
+            block.Line = line;
+            block.Column = column;
+            block.Columns = spans[i];
+            block.HasLeft = i > 0;
+            block.HasRight = i < beside.Count - 1;
+            block.HasAbove = line > 0;
+            block.ShowItems();
+            column += spans[i];
+        }
+    }
+
+    partial void OnColumnsChanged(int value) => Arrange();
+
+    private List<ScreenshotCategoryViewModel> LineOf(ScreenshotCategoryViewModel block) =>
+        Board.Where(b => b.IsShown && b.Line == block.Line).OrderBy(b => b.Column).ToList();
+
+    /// <summary>The ones right next to it on its line, the one to its right first.</summary>
+    internal IEnumerable<ScreenshotCategoryViewModel> Beside(ScreenshotCategoryViewModel block)
+    {
+        var line = LineOf(block);
+        var at = line.IndexOf(block);
+        if (at + 1 < line.Count) yield return line[at + 1];
+        if (at > 0) yield return line[at - 1];
+    }
+
+    /// <summary>The one before it on the page.</summary>
+    internal ScreenshotCategoryViewModel? Before(ScreenshotCategoryViewModel block)
+    {
+        var shown = Board.Where(b => b.IsShown).ToList();
+        var at = shown.IndexOf(block);
+        return at > 0 ? shown[at - 1] : null;
+    }
+
+    /// <summary>A column more (or less), from (or for) the one next to it.</summary>
+    internal void Widen(ScreenshotCategoryViewModel block, int by)
+    {
+        var other = by > 0 ? Beside(block).FirstOrDefault(b => b.Columns > 1) : Beside(block).FirstOrDefault();
+        if (other is null || block.Columns + by < 1) return;
+        var shares = LineOf(block).Select(b => (b.Category, b.Columns + (b == block ? by : b == other ? -by : 0))).ToList();
+        Move(() => Categories.SetShares(shares));
+    }
+
+    /// <summary>While the line between two is dragged: the left one gets this many of their columns.</summary>
+    internal void Split(ScreenshotCategoryViewModel left, ScreenshotCategoryViewModel right, int leftColumns)
+    {
+        var line = LineOf(left);
+        leftColumns = Math.Clamp(leftColumns, 1, left.Columns + right.Columns - 1);
+        if (leftColumns == left.Columns) return;
+        var spans = line.Select(b => b == left ? leftColumns : b == right ? left.Columns + right.Columns - leftColumns : b.Columns).ToList();
+        Move(() => Stand(line, spans, left.Line));
+    }
+
+    /// <summary>The line between two was let go: it stays there.</summary>
+    internal void KeepSplit(ScreenshotCategoryViewModel block) =>
+        Categories.SetShares(LineOf(block).Select(b => (b.Category, b.Columns)).ToList());
+
+    /// <summary>A category made without anything in it is on the board: the view brings it into sight.</summary>
+    internal event Action<ScreenshotCategoryViewModel>? Made;
+
+    [RelayCommand]
+    private Task NewCategoryAsync() => MakeCategoryAsync([]);
+
+    /// <summary>A new category, named in a pop-up first, with <paramref name="items"/> in it.</summary>
+    internal async Task MakeCategoryAsync(IReadOnlyList<ScreenshotItemViewModel> items)
+    {
+        if (await CategoryNameViewModel.AskNewAsync(Services, CategoryKind.Screenshots) is not { } name) return;
+        ScreenshotCategory? made = null;
+        Move(() => made = Categories.Create(name, items.Select(i => i.Key).ToList()));
+        ClearSelection();
+        if (items.Count > 0) Say(items.Count, made!.Name);
+        else if (Board.FirstOrDefault(b => b.Category == made) is { } block) Made?.Invoke(block);
+    }
+
+    internal async Task RenameAsync(ScreenshotCategoryViewModel block)
+    {
+        if (await CategoryNameViewModel.AskRenameAsync(Services, block.Category.Name, CategoryKind.Screenshots) is { } name)
+            Categories.Rename(block.Category, name);
+    }
+
+    // ------------------------------------------------------------------ putting screenshots somewhere
+
+    /// <summary>
+    /// Puts screenshots in a category, at cell <paramref name="cell"/> of what it shows, not counting them (null: first).
+    /// With no category they go back under their days.
+    /// </summary>
+    internal void Place(IReadOnlyList<ScreenshotItemViewModel> items, ScreenshotCategoryViewModel? into, int? cell)
+    {
+        var before = into?.KeyAt(cell ?? 0, items.ToList());
+        if (into is not null && cell is null) before = into.Category.Shots.FirstOrDefault(s => items.All(i => i.Key != s));
+        Categories.Place(items.Select(i => i.Key).ToList(), into?.Category, before);
+        ClearSelection();
+    }
+
+    /// <summary>What a menu or a drop on the shelf does: into a category that may be out of sight, so it's said.</summary>
+    internal void Send(IReadOnlyList<ScreenshotItemViewModel> items, ScreenshotCategory? to)
+    {
+        var block = to is null ? null : Board.FirstOrDefault(b => b.Category == to);
+        var from = to is null ? items.Select(i => Categories.Of(i.Key)).FirstOrDefault(c => c is not null) : null;
+        Move(() => Place(items, block, null));
+        if (to is not null) Say(items.Count, to.Name);
+        else if (from is not null) Services.Toasts.Success(items.Count == 1 ? $"Taken out of {from.Name}" : $"Took {items.Count:N0} screenshots out");
+    }
+
+    private void Say(int count, string category) =>
+        Services.Toasts.Success(count == 1 ? $"Moved to {category}" : $"Moved {count:N0} screenshots to {category}");
+
+    /// <summary>The ones that go when this one does: every one picked, when it's one of them.</summary>
+    internal IReadOnlyList<ScreenshotItemViewModel> With(ScreenshotItemViewModel item) =>
+        item.IsSelected ? Showable().Where(i => i.IsSelected).ToList() : [item];
+
+    internal ScreenshotMoves MovesFor(ScreenshotItemViewModel item) => MovesFor(With(item));
+
+    /// <summary>Every category, and out of them when one is in one. The one they're all in is marked.</summary>
+    internal ScreenshotMoves MovesFor(IReadOnlyList<ScreenshotItemViewModel> items)
+    {
+        var inside = items.Select(i => Categories.Of(i.Key)).Distinct().ToList();
+        var choices = Categories.All
+            .Select(c => new CategoryChoice(c.Name, inside.Count == 1 && inside[0] == c, new RelayCommand(() => Send(items, c))))
+            .ToList();
+        if (inside.Any(c => c is not null)) choices.Add(new CategoryChoice("No category", false, new RelayCommand(() => Send(items, null)), IsNone: true));
+        return new ScreenshotMoves(items.Count == 1 ? "Move to" : $"Move {items.Count:N0} to", choices, new AsyncRelayCommand(() => MakeCategoryAsync(items)));
+    }
+
+    /// <summary>Where one in a category would stand among the days, as far as they show: its day, and the cell in it.</summary>
+    internal (ScreenshotGroupViewModel Group, int Cell)? DayPlace(ScreenshotItemViewModel item)
+    {
+        if (Groups.FirstOrDefault(g => g.Day == item.Shot.Taken.Date) is not { } group) return null;
+        return (group, group.Items.Count(i => i.Shot.Taken > item.Shot.Taken));
+    }
+
+    internal static string DayOf(ScreenshotItemViewModel item) => DayTitle(item.Shot.Taken.Date);
+
+    // ------------------------------------------------------------------ picking several
+
+    private ScreenshotItemViewModel? _anchor;
+
+    internal IReadOnlyList<ScreenshotItemViewModel> Selected { get; private set; } = [];
+
+    public bool HasSelection => Selected.Count > 0;
+    public string SelectionText => Selected.Count == 1 ? "1 selected" : $"{Selected.Count:N0} selected";
+
+    /// <summary>Where the picked ones can go, for the bar's menu.</summary>
+    public ScreenshotMoves SelectionMoves => MovesFor(Showable().Where(i => i.IsSelected).ToList());
+
+    /// <summary>Everything that shows, in reading order.</summary>
+    private IEnumerable<ScreenshotItemViewModel> Showable() =>
+        Board.Where(b => b.IsShown && b.IsOpen).SelectMany(b => b.Items).Concat(Groups.SelectMany(g => g.Items));
+
+    /// <summary>Picks one or lets it go; with <paramref name="range"/>, everything from the last one picked to it.</summary>
+    internal void Select(ScreenshotItemViewModel item, bool range)
+    {
+        if (item.IsPlaceholder) return;
+        var all = Showable().ToList();
+        var from = range && _anchor is not null ? all.IndexOf(_anchor) : -1;
+        var to = all.IndexOf(item);
+        if (from >= 0 && to >= 0)
+        {
+            var between = all.GetRange(Math.Min(from, to), Math.Abs(to - from) + 1);
+            SetSelected(Selected.Union(between).ToList());
+            return;
+        }
+        _anchor = item;
+        SetSelected(item.IsSelected ? Selected.Where(i => i != item).ToList() : Selected.Append(item).ToList());
+    }
+
+    private void SetSelected(IReadOnlyList<ScreenshotItemViewModel> items)
+    {
+        foreach (var i in Selected) i.IsSelected = items.Contains(i);
+        foreach (var i in items) i.IsSelected = true;
+        Selected = items;
+        OnPropertyChanged(nameof(HasSelection));
+        if (items.Count > 0) OnPropertyChanged(nameof(SelectionText)); // (kept as it was while the bar fades away)
+    }
+
+    /// <summary>A pop-up or the viewer is over the page.</summary>
+    internal bool IsCovered => Services.Dialogs.Current is not null || Services.Lightbox.IsOpen;
+
+    [RelayCommand]
+    internal void ClearSelection()
+    {
+        _anchor = null;
+        if (HasSelection) SetSelected([]);
+    }
+
+    // ------------------------------------------------------------------ one screenshot
+
+    /// <summary>Opens the full-window viewer on this screenshot, with the others of its category (or the days) in its filmstrip.</summary>
     internal void Open(ScreenshotItemViewModel item)
     {
+        if (item.IsPlaceholder) return;
+        if (HasSelection)
+        {
+            Select(item, range: false);
+            return;
+        }
+        var block = Board.FirstOrDefault(b => b.Items.Contains(item));
+        var all = block?.Everything ?? _days;
         // The 60 around it: a filmstrip of hundreds would make the viewer read hundreds of pictures.
-        var index = Math.Max(0, _filtered.FindIndex(s => s.Path == item.Path));
-        var first = Math.Clamp(index - 30, 0, Math.Max(0, _filtered.Count - 60));
-        var window = _filtered.Skip(first).Take(60).ToList();
-        var images = window.Select((s, i) => new LightboxImage(s.Path, s.Path, s.Instance.Config.Name, Formatting.FullDate(s.Taken), i));
-        Services.Lightbox.Show(images, index - first, _filter?.Name ?? "Screenshots");
+        var index = Math.Max(0, all.ToList().IndexOf(item));
+        var first = Math.Clamp(index - 30, 0, Math.Max(0, all.Count - 60));
+        var images = all.Skip(first).Take(60).Select((i, n) => new LightboxImage(i.Shot.Path, i.Shot.Path, i.InstanceName, i.DateTip, n));
+        var instance = Filters.OnlyInstance is { } id ? Services.InstanceStore.All.FirstOrDefault(i => i.Id == id) : null;
+        Services.Lightbox.Show(images, index - first, block?.Name ?? instance?.Name ?? "Screenshots");
     }
 
     internal async Task DeleteAsync(ScreenshotItemViewModel item)
     {
         var ok = await ConfirmViewModel.ShowAsync(Services, "Delete this screenshot?",
-            OperatingSystem.IsWindows() ? "It moves to the Recycle Bin, so you can still restore it from there." : "It's deleted from the instance's screenshots folder.",
-            "Delete", danger: true);
+            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? "It moves to the Recycle Bin, so you can still restore it from there." : "It's deleted from the instance's screenshots folder.",
+            "Delete", danger: true,
+            picture: new(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? ConfirmAct.Recycle : ConfirmAct.Break, BlockArt.FromUrl(item.Shot.Path, BlockArt.File, width: 256)));
         if (!ok) return;
         try
         {
             await Task.Run(() => ScreenshotLibrary.Delete(item.Shot));
             _all.Remove(item.Shot);
-            _filtered.Remove(item.Shot);
-            foreach (var group in Groups.ToList())
-            {
-                group.Items.Remove(item);
-                if (group.Items.Count == 0) Groups.Remove(group);
-            }
-            _shown = Math.Max(0, _shown - 1);
-            IsEmpty = _filtered.Count == 0;
-            BuildFilters();
-            Summary = _filtered.Count == 0 ? "" : $"{_filtered.Count:N0} screenshot{(_filtered.Count == 1 ? "" : "s")} · {Formatting.Bytes(_filtered.Sum(s => s.Size))}";
+            _items.Remove(item.Key);
+            Move(Apply);
         }
         catch (Exception ex)
         {
@@ -306,7 +503,7 @@ public sealed partial class ScreenshotsViewModel : PageViewModel
     [RelayCommand]
     private void OpenFolder()
     {
-        var instance = _filter ?? Services.InstanceStore.All.FirstOrDefault();
+        var instance = Services.InstanceStore.All.FirstOrDefault(i => i.Id == Filters.OnlyInstance) ?? Services.InstanceStore.All.FirstOrDefault();
         if (instance is not null) Platform.OpenFolder(ScreenshotLibrary.Folder(instance.Model));
     }
 }

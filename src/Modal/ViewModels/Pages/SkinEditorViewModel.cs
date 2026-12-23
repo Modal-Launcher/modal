@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modal.Controls;
+using Modal.Controls.Scenes;
 using Modal.Core.Skins;
 using Modal.Services;
 using Modal.Skins;
@@ -257,7 +258,7 @@ public sealed partial class SkinEditorViewModel : PageViewModel
     public bool IsTurn => Tool == SkinTool.Turn;
     public bool CanUndo => Document.CanUndo;
     public bool CanRedo => Document.CanRedo;
-    public bool HasAccount => _services.Accounts.Active is not null;
+    public bool HasAccount => _services.Accounts.Active is { Offline: false };
     public SkinModel Model => SelectedModel == "Slim" ? SkinModel.Slim : SkinModel.Classic;
 
     partial void OnSelectedModelChanged(string value)
@@ -331,7 +332,7 @@ public sealed partial class SkinEditorViewModel : PageViewModel
     {
         if (_services.Accounts.Active is not { } account) return;
         // A rule in effect would undo the wearing: say so (saving to the library goes ahead either way).
-        if (!await _services.Wear.ConfirmManualChangeAsync(Core.Skins.WearTarget.Skin, account))
+        if (!await _services.Wear.ConfirmManualChangeAsync(Core.Skins.WearTarget.Skin, account, to: BlockArt.Head(Document.ToPng())))
         {
             SaveToLibrary(toast: true);
             return;
@@ -379,7 +380,7 @@ public sealed partial class SkinEditorViewModel : PageViewModel
         if (IsDirty)
         {
             var leave = await ConfirmViewModel.ShowAsync(_services, "Leave without saving?",
-                "Your changes to this skin will be lost.", "Discard changes", danger: true);
+                "Your changes to this skin will be lost.", "Discard changes", danger: true, picture: new(ConfirmAct.Shed, BlockArt.Head(Document.ToPng())));
             if (!leave) return;
         }
         Document.Changed -= OnDocumentChanged;

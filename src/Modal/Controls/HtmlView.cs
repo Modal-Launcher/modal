@@ -471,10 +471,13 @@ public sealed partial class HtmlView : Decorator
             {
                 FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, monospace"),
                 FontSize = 12.5,
-                Foreground = Brush("ModalTextBrush"),
+                // The box is dark in the light theme as well, like the game's log: so is its text's colour the log's
+                Foreground = new SolidColorBrush(Color.Parse("#C9D4DF")),
                 SelectionBrush = Brush("ModalSelectionBrush"),
                 TextWrapping = TextWrapping.NoWrap,
                 AllText = allText,
+                // The box's padding, inside what scrolls: the scroll bar runs along the box's edge, not over the code
+                Margin = new Thickness(16),
             };
             text.AddRun(new Run(WebUtility.HtmlDecode(code).TrimEnd('\n', '\r')));
             selection.Register(text);
@@ -482,7 +485,7 @@ public sealed partial class HtmlView : Decorator
             {
                 Background = Brush("ModalConsoleBrush"),
                 CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(16, 16),
+                ClipToBounds = true,
                 Child = new ScrollViewer
                 {
                     HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
@@ -522,6 +525,18 @@ public sealed partial class HtmlView : Decorator
                     grid.Children.Add(border);
                 }
             }
+            var scroller = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                Content = grid,
+            };
+            // Too wide for the page: room under the last row for the scroll bar, instead of the bar over the row
+            scroller.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty)
+                    grid.Margin = new Thickness(0, 0, 0, scroller.Extent.Width > scroller.Viewport.Width + 0.5 ? 16 : 0);
+            };
             Add(new SquircleBorder
             {
                 BorderBrush = Brush("ModalBorderBrush"),
@@ -529,12 +544,7 @@ public sealed partial class HtmlView : Decorator
                 CornerRadius = new CornerRadius(10),
                 ClipToBounds = true,
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new ScrollViewer
-                {
-                    HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-                    VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-                    Content = grid,
-                },
+                Child = scroller,
             });
         }
 

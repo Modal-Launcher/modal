@@ -1,3 +1,4 @@
+using Modal.Controls.Scenes;
 ﻿using Modal.Core.Auth;
 using Modal.Core.Skins;
 using Modal.ViewModels;
@@ -40,6 +41,13 @@ public sealed class WearSwitcher
         var skinChanged = false;
         var capeChanged = false;
 
+        // Another game on this account already changed what's worn and will put it back: what's worn now is that
+        // game's rule's, not the player's own. The player's own (what that game will put back) is what this one puts
+        // back too, never the other rule's skin in its place.
+        var earlier = _restores.Where(r => r.Key != instance.Id && r.Value.Account.Uuid == account.Uuid).Select(r => r.Value).ToList();
+        var ownSkin = earlier.FirstOrDefault(r => r.PutSkinBack) is { } skinOwner ? skinOwner.Skin : before.Skin;
+        var ownCape = earlier.FirstOrDefault(r => r.PutCapeBack) is { } capeOwner ? capeOwner.CapeId : activeCape;
+
         // Noted after each change, not at the end: if the cape fails (or the launch stops) after the skin changed, the
         // skin is still put back.
         void Record()
@@ -47,7 +55,7 @@ public sealed class WearSwitcher
             var putSkinBack = skinChanged && skinRule!.SwitchBack;
             var putCapeBack = capeChanged && capeRule!.SwitchBack;
             if (putSkinBack || putCapeBack)
-                _restores[instance.Id] = new Restore(account, before.Skin, putSkinBack, activeCape, putCapeBack);
+                _restores[instance.Id] = new Restore(account, ownSkin, putSkinBack, ownCape, putCapeBack);
             if (skinChanged || capeChanged)
                 _applied[instance.Id] = new Applied(account.Uuid, instance.Name, skinChanged ? skinRule : null, capeChanged ? capeRule : null);
         }
@@ -116,11 +124,14 @@ public sealed class WearSwitcher
     /// <summary>
     /// Before a change made by hand: if a rule is in effect, says so and asks. True to go ahead (also when no rule applies).
     /// </summary>
-    public async Task<bool> ConfirmManualChangeAsync(WearTarget target, MinecraftAccount account)
+    /// <param name="from">What's worn now, for the picture (the account's own head if it's not said).</param>
+    /// <param name="to">What it's changed to (none: the same one, changed).</param>
+    public async Task<bool> ConfirmManualChangeAsync(WearTarget target, MinecraftAccount account, BlockArt? from = null, BlockArt? to = null)
     {
         if (InEffect(target, account) is not { } effect) return true;
         return await ViewModels.Dialogs.ConfirmViewModel.ShowAsync(_services, "A Wear if rule is in effect",
-            effect.Message + " You can turn the rule off from the item's Wear if menu.", "Change anyway", danger: true);
+            effect.Message + " You can turn the rule off from the item's Wear if menu.", "Change anyway", danger: true,
+            picture: new(ConfirmAct.Swap, from ?? BlockArt.Head(account.SkinUrl, account.Username), to ?? BlockArt.Head(account.SkinUrl, account.Username)));
     }
 
     private string ItemName(WearRule rule) => rule.Target == WearTarget.Skin
@@ -135,6 +146,15 @@ public sealed class WearSwitcher
     {
         _applied.Remove(instance.Id);
         if (!_restores.Remove(instance.Id, out var restore)) return;
+        // Another game on this account still running with a rule's skin (or cape) puts the player's own back when it
+        // closes: putting it back now would only be undone in that game's place, so it's left to that one
+        var others = _restores.Values.Where(r => r.Account.Uuid == restore.Account.Uuid).ToList();
+        restore = restore with
+        {
+            PutSkinBack = restore.PutSkinBack && !others.Any(r => r.PutSkinBack),
+            PutCapeBack = restore.PutCapeBack && !others.Any(r => r.PutCapeBack),
+        };
+        if (!restore.PutSkinBack && !restore.PutCapeBack) return;
         try
         {
             if (restore.PutSkinBack)

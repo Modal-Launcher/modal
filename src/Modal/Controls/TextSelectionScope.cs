@@ -206,7 +206,7 @@ internal sealed class TextSelectionScope
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+        if (!Modal.UI.Controls.CommandKey.IsHeld(e.KeyModifiers)) return;
         if (e.Key == Key.A)
         {
             SelectAll();

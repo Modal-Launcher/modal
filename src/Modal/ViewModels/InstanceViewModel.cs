@@ -277,6 +277,30 @@ public sealed partial class InstanceViewModel : ObservableObject
         }
     }
 
+    // Playing with the same mods as a friend (SharedMods)
+
+    /// <summary>The friend's list it keeps to, if any.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FriendListLabel))]
+    private InstanceFriendList? _friendList;
+
+    /// <summary>Friends can have its mods.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShareTip))]
+    private bool _isShared;
+
+    public string ShareTip => IsShared ? "Shared with friends" : "Share with friends";
+
+    /// <summary>"3 to match", while some of its mods differ from the friend's.</summary>
+    public Controls.ModListLabel? FriendListLabel => FriendList is { Count: > 0 and var n }
+        ? new($"{n} to match", n == 1 ? "1 mod is different from your friend's" : $"{n} mods are different from your friend's", IsAccent: true) : null;
+
+    [RelayCommand]
+    private Task ShareModsAsync() => Dialogs.ShareModsViewModel.ShowAsync(_services, this);
+
+    [RelayCommand]
+    private Task OpenFriendModsAsync() => Dialogs.FriendModsViewModel.ShowAsync(_services, this);
+
     [RelayCommand]
     private void Open() => _services.Navigator?.OpenInstance(this);
 
@@ -295,6 +319,22 @@ public sealed partial class InstanceViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenLogs() => _services.Navigator?.OpenInstance(this, InstanceTab.Logs);
+
+    /// <summary>
+    /// Where its menu can move it: every category, and out of them all when it's in one. The one it's in is marked.
+    /// (A list made when the menu opens, so it's never out of date.)
+    /// </summary>
+    public IReadOnlyList<CategoryChoice> CategoryChoices()
+    {
+        var categories = _services.Categories;
+        var current = categories.Of(this);
+        var choices = categories.All
+            .Select(c => new CategoryChoice(string.IsNullOrWhiteSpace(c.Name) ? "New category" : c.Name, ReferenceEquals(c, current),
+                new RelayCommand(() => categories.Move(this, c))))
+            .ToList();
+        if (current is not null) choices.Add(new CategoryChoice("No category", false, new RelayCommand(() => categories.Move(this, null)), IsNone: true));
+        return choices;
+    }
 
     /// <summary>Re-reads everything derived from the instance config (after edits or a launch).</summary>
     public void Refresh()
@@ -356,4 +396,14 @@ public sealed partial class InstanceViewModel : ObservableObject
             ? full[..^Core.Mods.InstalledModsService.DisabledSuffix.Length]
             : full;
     }
+}
+
+/// <summary>The friend's list an instance keeps to: "Mods from Maya", and how many of its mods differ.</summary>
+public sealed record InstanceFriendList(string Title, int Count);
+
+/// <summary>A place an instance's menu can move it to: a category, or none.</summary>
+public sealed record CategoryChoice(string Name, bool IsCurrent, System.Windows.Input.ICommand Move, bool IsNone = false)
+{
+    /// <summary>A closed folder: a category it isn't in.</summary>
+    public bool ShowsFolder => !IsNone && !IsCurrent;
 }

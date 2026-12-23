@@ -1,4 +1,4 @@
-﻿// End-to-end checks for Modal.Core against the real Mojang / loader services.
+// End-to-end checks for Modal.Core against the real Mojang / loader services.
 //
 //   dotnet run --project tests/Modal.Smoke -- versions <mc>                 list loader versions for every loader
 //   dotnet run --project tests/Modal.Smoke -- install <mc> <loader> [ver]   create + fully prepare an instance
@@ -11,8 +11,18 @@
 //   dotnet run --project tests/Modal.Smoke -- worldzip x                    world archive extraction (incl. zip-slip)
 //   dotnet run --project tests/Modal.Smoke -- serversdat x                  write and read back servers.dat
 //   dotnet run --project tests/Modal.Smoke -- security x                    path, version, backup and download checks
+//   dotnet run --project tests/Modal.Smoke -- season x                      when Modal dresses up for Halloween and Christmas
+//   dotnet run --project tests/Modal.Smoke -- buttons x                     every view against the button rules (DESIGN-GUIDELINES.md)
+//   dotnet run --project tests/Modal.Smoke -- popups x                      every pop-up against the pop-up rules (DESIGN-GUIDELINES.md)
 //   dotnet run --project tests/Modal.Smoke -- leftovers <instance folder>   second copies of a mod that would go (on a copy)
+//   dotnet run --project tests/Modal.Smoke -- fabricgui <mc> fabric [ver] [on|off]  Fabric's error window, blocked when Modal knows the problem
 //   dotnet run --project tests/Modal.Smoke -- switch x                      switching versions with files held open
+//   dotnet run --project tests/Modal.Smoke -- loadermove <x|live>           moving an instance to another mod loader, and server icons
+//   dotnet run --project tests/Modal.Smoke -- linux x                       starting games on Linux, on made-up computers
+//   dotnet run --project tests/Modal.Smoke -- mac x                         starting games on a Mac, on made-up ones (needs a connection)
+//   dotnet run --project tests/Modal.Smoke -- match <x|live>                changing many mods of an instance at once
+//   dotnet run --project tests/Modal.Smoke -- loaderswitch <mc> <loader> <from> [to]  change the loader version, prepare again
+//   dotnet run --project tests/Modal.Smoke -- plugins <mc> <paper|purpur> <query>  Discover's plugin search, installed into a server folder
 //
 // Smoke instances are created with a "smoke-" prefix and removed afterwards.
 
@@ -75,6 +85,48 @@ if (command is "ping")
     return 0;
 }
 
+if (command is "plugins")
+{
+    // `plugins <mc> <paper|purpur> <query>`: Discover's Plugins tab for a server, installing the top hit twice (the second
+    // replaces the first, as an update does), in a throwaway server folder.
+    var software = Enum.Parse<Modal.Core.Servers.ServerSoftware>(args[2], ignoreCase: true);
+    var text = string.Join(' ', args.Skip(3));
+    var modrinth = new Modal.Core.Mods.ModrinthClient();
+    var platforms = Modal.Core.Servers.ServerPlugins.Platforms(software);
+    var page = await modrinth.SearchAsync(new Modal.Core.Mods.ModSearchQuery(text, mc, null, Modal.Core.Mods.ModSort.Relevance, 0, 5,
+        Modal.Core.Mods.ContentType.Plugin, null, platforms));
+    Console.WriteLine($"{page.TotalHits} plugins for {software} {mc}: {string.Join(", ", page.Hits.Select(h => h.Title))}");
+    if (page.Hits.Count == 0) return 3;
+    var dir = Path.Combine(Path.GetTempPath(), "smoke-plugins-" + Guid.NewGuid().ToString("N")[..6]);
+    Directory.CreateDirectory(dir);
+    try
+    {
+        var server = new Modal.Core.Servers.ManagedServer(dir, new Modal.Core.Servers.ServerConfig { Name = "smoke", Software = software, GameVersion = mc });
+        // The player's own jar of the same name stays as it is.
+        Directory.CreateDirectory(Path.Combine(dir, "plugins"));
+        var hit = page.Hits[0];
+        for (var round = 1; round <= 2; round++)
+        {
+            var result = await Modal.Core.Servers.ServerPlugins.InstallAsync(modrinth, hit.ProjectId, server, null,
+                new Progress<string>(s => Console.WriteLine("  " + s)), CancellationToken.None);
+            Console.WriteLine($"round {round}: installed {string.Join(", ", result.Installed.Select(r => $"{r.Title} {r.VersionName}"))}" +
+                              (result.Missing.Count > 0 ? $"; missing {string.Join(", ", result.Missing)}" : "") +
+                              (result.MadeForOtherVersion ? "; made for another version" : ""));
+        }
+        var jars = Directory.GetFiles(Path.Combine(dir, "plugins"), "*.jar");
+        Console.WriteLine($"plugins folder: {string.Join(", ", jars.Select(Path.GetFileName))}");
+        var installed = Modal.Core.Servers.ServerPlugins.InstalledProjects(server);
+        var ok = installed.Contains((Modal.Core.Mods.ModSource.Modrinth, hit.ProjectId))
+                 && jars.Length == installed.Count; // the second round replaced, it didn't add a copy
+        Console.WriteLine(ok ? "plugins: ok" : "plugins: FAILED");
+        return ok ? 0 : 3;
+    }
+    finally
+    {
+        Directory.Delete(dir, recursive: true);
+    }
+}
+
 if (command is "leftovers")
 {
     // `leftovers <instance folder>`: on a copy of its mods and lists, which second copies of a mod would go.
@@ -94,6 +146,28 @@ if (command is "leftovers")
     return 0;
 }
 
+if (command is "season")
+{
+    // `season x`: when Modal dresses up for Halloween and Christmas. No network needed.
+    var failures = SeasonSmoke.Run();
+    Console.WriteLine(failures == 0 ? "season: all checks passed" : $"season: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "buttons")
+    return Modal.Smoke.ButtonRulesSmoke.Run();
+
+if (command is "popups")
+    return Modal.Smoke.PopupRulesSmoke.Run();
+
+if (command is "screenshots")
+{
+    // `screenshots x`: the Screenshots page's categories. No network needed.
+    var failures = ScreenshotsSmoke.Run();
+    Console.WriteLine(failures == 0 ? "screenshots: all checks passed" : $"screenshots: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
 if (command is "security")
 {
     // `security x`: the checks on what comes from outside (modpacks, archives, servers, links). No network needed.
@@ -102,11 +176,41 @@ if (command is "security")
     return failures == 0 ? 0 : 1;
 }
 
+if (command is "integrity-instances")
+{
+    // `integrity-instances x`: instances, skins, accounts and Modal's own files never lost or damaged (in a temporary folder).
+    var failures = IntegrityInstancesSmoke.Run();
+    Console.WriteLine(failures == 0 ? "integrity-instances: all checks passed" : $"integrity-instances: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "integrity-worlds")
+{
+    // `integrity-worlds x`: worlds, servers.dat, server.properties, server backups and game configs never damaged (in a temporary folder).
+    return IntegrityWorldsSmoke.Run() == 0 ? 0 : 1;
+}
+
+if (command is "integrity-mods")
+{
+    // `integrity-mods x`: mods, packs and modpack updates never lost or damaged (offline, in a temporary folder).
+    var failures = IntegrityModsSmoke.Run();
+    Console.WriteLine(failures == 0 ? "integrity-mods: all checks passed" : $"integrity-mods: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
 if (command is "modules")
 {
     // `modules x`: reading .modalmodule files, adding and removing them, and the sandbox holding (in a temporary folder).
     var failures = ModulesSmoke.Run();
     Console.WriteLine(failures == 0 ? "modules: all checks passed" : $"modules: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "compare")
+{
+    // `compare x`: what differs between a friend's list and an instance's own mods. No network needed.
+    var failures = ListCompareSmoke.Run();
+    Console.WriteLine(failures == 0 ? "compare: all checks passed" : $"compare: {failures} FAILED");
     return failures == 0 ? 0 : 1;
 }
 
@@ -137,12 +241,92 @@ if (command is "repair")
     return 0;
 }
 
+if (command is "loadermove")
+{
+    // `loadermove x`: moving an instance to another loader, with made-up platforms; `loadermove live` with Modrinth itself
+    var failures = mc == "live" ? await LoaderMoveSmoke.LiveAsync() : await LoaderMoveSmoke.RunAsync();
+    Console.WriteLine(failures == 0 ? "LOADERMOVE OK" : $"LOADERMOVE FAILED ({failures})");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "sync-server")
+{
+    // `sync-server http://127.0.0.1:8787`: the sync server itself ("npm run dev" in sync/)
+    return await SyncServerSmoke.RunAsync(mc);
+}
+
+if (command is "share")
+{
+    // `share x`: sharing a list of mods, against tampering, junk and a server that isn't honest. No network needed.
+    // `share vectors`: makes the launcher's fixed example in sync/test/vectors.json anew
+    if (mc == "vectors") { ShareSmoke.WriteVectors(); return 0; }
+    var failures = await ShareSmoke.RunAsync();
+    Console.WriteLine(failures == 0 ? "share: all checks passed" : $"share: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "mac")
+{
+    // `mac x`: how games are started on a Mac, on made-up ones (runs on any system), with Mojang's real files.
+    var failures = await Modal.Smoke.MacSmoke.RunAsync();
+    Console.WriteLine(failures == 0 ? "mac: all checks passed" : $"mac: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "linux")
+{
+    // `linux x`: how games are started on Linux, on made-up computers (runs on any system). No network needed.
+    var failures = await LinuxSmoke.RunAsync();
+    Console.WriteLine(failures == 0 ? "linux: all checks passed" : $"linux: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "match")
+{
+    // `match x`: changing many mods at once, with made-up platforms; `match live` with Modrinth itself
+    var failures = mc == "live" ? await ModMatchSmoke.LiveAsync() : await ModMatchSmoke.RunAsync();
+    Console.WriteLine(failures == 0 ? "match: all checks passed" : $"match: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
 if (command is "switch")
 {
     // `switch x`: moving between an instance's versions with its folder held open, a file locked, Modal closed half way,
     // and what an older Modal left after a failed switch (in a temporary folder). No network needed.
     var failures = VersionsSmoke.Run();
     Console.WriteLine(failures == 0 ? "switch: all checks passed" : $"switch: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "modpick")
+{
+    // `modpick x`: which version Install picks for a modpack (ModpackInstaller.PickForInstall). No network needed.
+    var failures = 0;
+    Modal.Core.Mods.ProjectVersion V(string id, string channel, int day, params string[] minecraft) =>
+        new(id, id, channel, minecraft, new[] { "fabric" }, new DateTimeOffset(2026, 12, day, 12, 0, 0, TimeSpan.Zero), 0, id + ".mrpack", 0);
+    void Expect(string what, string? want, params Modal.Core.Mods.ProjectVersion[] versions)
+    {
+        var got = Modal.Core.Mods.ModpackInstaller.PickForInstall(versions)?.Id;
+        var ok = got == want;
+        if (!ok) failures++;
+        Console.WriteLine($"  {(ok ? "ok  " : "FAIL")} {what}: {got ?? "(none)"}{(ok ? "" : $", wanted {want ?? "(none)"}")}");
+    }
+    Expect("a fix for an older Minecraft, uploaded last, doesn't win", "b",
+        V("a", "release", 18, "1.20.1"), V("b", "release", 10, "1.21.1"), V("c", "release", 5, "1.21.1"));
+    Expect("26.1 counts as newer than 1.21.11", "new",
+        V("old", "release", 18, "1.21.11"), V("new", "release", 12, "26.1"));
+    Expect("1.21.10 counts as newer than 1.21.9", "ten",
+        V("nine", "release", 18, "1.21.9"), V("ten", "release", 3, "1.21.10"));
+    Expect("a beta for a newer Minecraft doesn't beat the releases", "rel",
+        V("beta", "beta", 18, "26.2"), V("rel", "release", 2, "26.1"));
+    Expect("a pack with only betas still installs", "b2",
+        V("b1", "beta", 1, "26.1"), V("b2", "beta", 9, "26.1"));
+    Expect("a snapshot doesn't count as the newest Minecraft", "rel",
+        V("snap", "release", 18, "26.2-snapshot-3"), V("rel", "release", 2, "26.1.2"));
+    Expect("a version for several Minecraft versions counts for its newest", "multi",
+        V("only", "release", 18, "1.21.4"), V("multi", "release", 1, "1.21.1", "1.21.5"));
+    Expect("no versions, nothing to install", null);
+    Console.WriteLine(failures == 0 ? "modpick: all checks passed" : $"modpick: {failures} FAILED");
     return failures == 0 ? 0 : 1;
 }
 
@@ -299,26 +483,6 @@ if (command is "skin")
     return 0;
 }
 
-if (command is "authwindow")
-{
-    // `authwindow <client-id> [rejectCount]`: runs the sign-in-window flow with a simulated window.
-    // The first <rejectCount> attempts show Microsoft's "redirect_uri is not valid" page; the next
-    // returns a fake code, which Microsoft then rejects during the token exchange.
-    var auth = new Modal.Core.Auth.MicrosoftAuthService(() => mc);
-    var rejects = args.Length > 2 ? int.Parse(args[2]) : 1;
-    Console.WriteLine($"kind: {Modal.Core.Auth.MicrosoftClientIds.GetKind(mc)}");
-    try
-    {
-        var (_, used) = await auth.SignInWithWindowAsync(new FakeWindow(rejects), null, CancellationToken.None);
-        Console.WriteLine("worked with " + used);
-    }
-    catch (Modal.Core.Auth.AuthException ex)
-    {
-        Console.WriteLine("result: " + ex.Message);
-    }
-    return 0;
-}
-
 if (command is "mods")
 {
     return await ModsSmoke.RunAsync(paths, instances, mc, Enum.Parse<LoaderType>(args[2], true), args[3]);
@@ -341,6 +505,11 @@ var defaults = new LaunchDefaults
     MemoryMb = 3072, ClientId = Guid.NewGuid().ToString("N"),
     Sandbox = Environment.GetEnvironmentVariable("MODAL_SMOKE_SANDBOX") is { Length: > 0 },
     SandboxHelper = Environment.GetEnvironmentVariable("MODAL_SMOKE_SANDBOX") is { Length: > 0 } helper ? helper : null,
+    // MODAL_SMOKE_LINUX: Settings › Linux, as settings.json has it ({"Zink":true}).
+    Linux = Environment.GetEnvironmentVariable("MODAL_SMOKE_LINUX") is { Length: > 0 } linux
+        ? System.Text.Json.JsonSerializer.Deserialize<Modal.Core.Linux.LinuxOptions>(linux,
+            new System.Text.Json.JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } })!
+        : new(),
 };
 
 try
@@ -355,10 +524,29 @@ try
             lastStage = p.Stage;
         }
     });
+    if (command == "fabricgui") Modal.Smoke.FabricGuiSmoke.AddModNeedingFabricApi(instance);
     var prepared = await launcher.PrepareAsync(instance, defaults, progress, line => { }, CancellationToken.None);
     instances.Save(instance);
     Console.WriteLine($"Prepared {prepared.Version.Id} in {sw.Elapsed:mm\\:ss}; java {prepared.Java.ExecutablePath} ({prepared.Java.MajorVersion}); {prepared.Classpath.Count} classpath entries");
 
+    if (command == "fabricgui")
+        return await Modal.Smoke.FabricGuiSmoke.RunAsync(launcher, prepared, instance, defaults, on: args.Length < 5 || args[4] != "off");
+    if (command == "loaderswitch")
+    {
+        // What the instance's Settings › loader version does: another version, installed by the next prepare.
+        var to = args.Length > 4 ? args[4]
+            : (await loaders.First(l => l.Type == loader).GetVersionsAsync(mc)).FirstOrDefault(v => v.Stable && v.Version != loaderVersion)?.Version
+              ?? throw new InvalidOperationException($"No other {loader} version for {mc}");
+        var before = instance.Config.InstalledVersionId;
+        instance.Config.LoaderVersion = to;
+        instance.Config.InstalledVersionId = null;
+        instances.Save(instance);
+        var again = await launcher.PrepareAsync(instance, defaults, progress, line => { }, CancellationToken.None);
+        var ok = again.Version.Id.Contains(to, StringComparison.Ordinal) && again.Version.Id != before
+                 && again.Classpath.Any(c => c.Contains(to, StringComparison.Ordinal));
+        Console.WriteLine($"Switched {before} -> {again.Version.Id}: {(ok ? "ok" : "FAILED")}");
+        return ok ? 0 : 3;
+    }
     if (command != "boot") return 0;
 
     var account = new LaunchAccount("ModalSmoke", Guid.NewGuid().ToString("N"), "0", "0", "legacy");
@@ -382,6 +570,12 @@ try
 
     var finished = await Task.WhenAny(ready.Task, Task.Delay(TimeSpan.FromMinutes(4)));
     var result = finished == ready.Task ? ready.Task.Result : "TIMEOUT";
+    // MODAL_SMOKE_HOLD: seconds to leave the game open, to look at it from outside.
+    if (int.TryParse(Environment.GetEnvironmentVariable("MODAL_SMOKE_HOLD"), out var hold) && !result.StartsWith("EXITED"))
+    {
+        Console.WriteLine("Up: " + result);
+        await Task.Delay(TimeSpan.FromSeconds(hold));
+    }
     session.Kill();
     Console.WriteLine($"Boot result after {sw.Elapsed:mm\\:ss}: {result}");
     if (!result.StartsWith("EXITED") && result != "TIMEOUT") return 0;
@@ -394,27 +588,6 @@ finally
 {
     await Task.Delay(1500);
     try { instances.Delete(instance); } catch (Exception ex) { Console.WriteLine("cleanup: " + ex.Message); }
-}
-
-/// <summary>Pretends to be the sign-in window: rejects the first N redirect addresses, then "signs in".</summary>
-sealed class FakeWindow(int rejects) : Modal.Core.Auth.IAuthWindow
-{
-    private int _attempt;
-
-    public Task<Modal.Core.Auth.AuthWindowResult> NavigateAsync(Uri request, Uri redirect, CancellationToken ct)
-    {
-        _attempt++;
-        var query = System.Web.HttpUtility.ParseQueryString(request.Query);
-        Console.WriteLine($"  attempt {_attempt}: {request.GetLeftPart(UriPartial.Path)} redirect={query["redirect_uri"]} scope='{query["scope"]}' pkce={query["code_challenge"] is not null}");
-        if (_attempt <= rejects)
-        {
-            var page = "We're unable to complete your request\ninvalid_request: The provided value for the input parameter 'redirect_uri' is not valid. The expected value is a URI which matches a redirect URI registered for this client application.";
-            Console.WriteLine($"    page recognised as redirect rejection: {Modal.Core.Auth.MicrosoftAuthService.IsRedirectRejectedPage(page)}");
-            return Task.FromResult(new Modal.Core.Auth.AuthWindowResult(Modal.Core.Auth.AuthWindowOutcome.RedirectRejected, PageText: page));
-        }
-        var callback = new Uri($"{redirect.ToString().TrimEnd('/')}/?code=fake-code&state={query["state"]}");
-        return Task.FromResult(new Modal.Core.Auth.AuthWindowResult(Modal.Core.Auth.AuthWindowOutcome.Callback, callback));
-    }
 }
 
 /// <summary>IProgress that runs inline (console apps have no synchronization context).</summary>

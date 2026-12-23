@@ -8,4 +8,22 @@
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
     </ItemGroup>
   </Target>
+
+  <!-- Parts of .NET that trimming keeps whole all the same (the file says why) -->
+  <ItemGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)build\TrimmerRoots.xml" />
+  </ItemGroup>
+
+  <!--
+    Trimming leaves everything but .NET's own libraries as it is (see TrimMode in Directory.Build.props): packages
+    that say they can be trimmed (Avalonia, Jint) would otherwise be trimmed too, and they reach some of their own
+    code by reflection.
+  -->
+  <Target Name="KeepLibrariesWhole" AfterTargets="PrepareForILLink" Condition="'$(PublishTrimmed)' == 'true'">
+    <ItemGroup>
+      <ManagedAssemblyToLink Condition="!$([System.String]::Copy('%(ManagedAssemblyToLink.NuGetPackageId)').StartsWith('Microsoft.NETCore.App.Runtime.'))">
+        <TrimMode>copy</TrimMode>
+      </ManagedAssemblyToLink>
+    </ItemGroup>
+  </Target>
 </Project>

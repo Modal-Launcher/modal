@@ -13,6 +13,9 @@ public sealed class GameSessionManager
 {
     private readonly AppServices _services;
     private readonly Dictionary<string, GameSession> _sessions = new();
+
+    /// <summary>Games stopped before Fabric's error window opened, with what Modal recognised (see FabricErrorWatch).</summary>
+    private readonly Dictionary<GameSession, CrashDiagnosis> _caught = new();
     private bool _minimizedForGame;
 
     public GameSessionManager(AppServices services)
@@ -45,10 +48,23 @@ public sealed class GameSessionManager
             return;
         }
 
-        var account = _services.Accounts.Active;
+        // Modules that check games first ("launch.check") can ask you to wait; you can always play anyway
+        if (!await _services.Modules.CheckLaunchAsync(vm) || !vm.IsIdle) return;
+
+        // No internet: Play's offline picker is the only way to play as an offline name (or a Microsoft account's
+        // own name, offline), and only once a Microsoft account here is proven to own the game.
+        MinecraftAccount? account = null;
+        var playOffline = false;
+        if (!await Core.Net.Connectivity.IsOnlineAsync(CancellationToken.None))
+        {
+            var choice = await OfflinePlayViewModel.ShowAsync(_services);
+            if (choice is null || !vm.IsIdle) return;
+            account = choice.Account;
+            playOffline = account is not null;
+        }
         if (account is null)
         {
-            account = await LoginViewModel.ShowAsync(_services);
+            account = _services.Accounts.Active ?? await LoginViewModel.ShowAsync(_services);
             if (account is null) return;
         }
 
@@ -64,9 +80,21 @@ public sealed class GameSessionManager
         var started = false;
         try
         {
+            // An instance that keeps to a friend's list: what differs is shown first
+            await _services.SharedMods.BeforeLaunchAsync(vm, cts.Token);
+            // Modules that do something first (a backup, a setting), before anything of the instance is read
+            await _services.Modules.BeforeLaunchAsync(vm, cts.Token);
+            vm.Report(new LaunchProgress("Signing in"));
             // Signing in (a token refresh is a few round trips to Microsoft and Mojang) and checking the game's files
             // happen side by side: neither needs the other.
-            var accountTask = _services.Accounts.GetLaunchAccountAsync(account, cts.Token);
+            var accountTask = playOffline
+                ? _services.Accounts.GetOfflineLaunchAccountAsync(account, cts.Token)
+                : _services.Accounts.GetLaunchAccountAsync(account, cts.Token);
+            // A modpack update cut short (Modal closed or the power went halfway) is put back first, so the game never
+            // starts with half of one version and half of the other.
+            await Task.Run(() => Core.Mods.ModpackInstaller.RecoverInterruptedUpdate(vm.Model), cts.Token);
+            // Modgrade's malware list, downloaded again (alongside the rest) once the copy here is three days old
+            var modgradeTask = _services.Modgrade.RefreshIfStaleAsync(cts.Token);
             var progress = new Progress<LaunchProgress>(vm.Report);
             var prepareTask = Task.Run(() => _services.Launcher.PrepareAsync(
                 vm.Model, _services.LaunchDefaults, progress, line => vm.AppendLog(line), cts.Token), cts.Token);
@@ -84,8 +112,24 @@ public sealed class GameSessionManager
             var prepared = await prepareTask;
             _services.Instances.Save(vm.Model);
 
+            // Every start: the instance's files against that list, here on this PC (Modgrade never sees which).
+            // Before anything else changes (the look, synced files), so a stopped start leaves nothing behind.
+            vm.Report(new LaunchProgress("Checking for malware"));
+            if (await modgradeTask is { } note) vm.AppendLog("[Modal] " + note);
+            if (!_services.Modgrade.IsAvailable) vm.AppendLog("[Modal] No malware list from Modgrade yet, so files weren't checked", LogLevel.Warn);
+            var malware = await Task.Run(() => _services.Modgrade.Check(vm.Model, cts.Token), cts.Token);
+            if (malware.Count > 0)
+            {
+                foreach (var found in malware)
+                    vm.AppendLog($"[Modal] Modgrade found malware in {Path.GetFileName(found.Path)} ({found.Title}): {found.Url}", LogLevel.Error);
+                if (!await MalwareFoundViewModel.ShowAsync(_services, vm.Name, malware)) throw new OperationCanceledException();
+                await Core.Security.ModgradeList.RemoveAsync(vm.Model, malware);
+                vm.AppendLog($"[Modal] Removed {malware.Count} file(s) with malware");
+                _services.Toasts.Success(malware.Count == 1 ? "Removed 1 file with malware" : $"Removed {malware.Count} files with malware");
+            }
+
             // "Wear if" rules: the skin and cape for this game, put on just before it starts.
-            if (_services.WearRules.Rules.Count > 0)
+            if (_services.WearRules.Rules.Count > 0 && !playOffline) // skins are a Microsoft account's, online
             {
                 vm.Report(new LaunchProgress("Changing your look"));
                 try
@@ -148,10 +192,16 @@ public sealed class GameSessionManager
             if (session.Sandboxed) SandboxedGamesChanged?.Invoke();
             session.LogReceived += line => vm.AppendLog(line.Text, line.Level);
             session.Exited += s => Dispatcher.UIThread.Post(() => OnExited(vm, s));
+            if (vm.Loader == Core.Loaders.LoaderType.Fabric && _services.Settings.Current.HideFabricErrorWindow)
+                FabricErrorWatch.Attach(session, text => Diagnose(vm, session, 1, null, text).Diagnosis, diagnosis =>
+                {
+                    lock (_caught) _caught[session] = diagnosis;
+                });
 
             vm.State = InstanceState.Running;
             _services.Presence.GameStarted(vm, session.StartedAt, joinServer, joinWorld);
             _services.Modules.GameStarted(vm);
+            _services.SharedMods.GameStarted(vm);
             UsageLog.Note("game", $"started {vm.Name} ({vm.LoaderName} {vm.GameVersion})");
 
             // Preparing parses big manifests and streams thousands of files; give that memory back
@@ -337,15 +387,21 @@ public sealed class GameSessionManager
         _services.InstanceStore.NotifyChanged();
 
         var code = session.ExitCode ?? 0;
-        vm.AppendLog($"Minecraft exited with code {code}.", code == 0 ? LogLevel.Info : LogLevel.Error);
+        CrashDiagnosis? caught;
+        lock (_caught) _caught.Remove(session, out caught);
+        if (caught is not null)
+            vm.AppendLog("[Modal] Fabric stopped the game with a problem Modal recognizes, so its error window was closed before it opened.", LogLevel.Warn);
+        else
+            vm.AppendLog($"Minecraft exited with code {code}.", code == 0 ? LogLevel.Info : LogLevel.Error);
 
         // A crash: a failing exit, or a crash report written during this run (some crashes still exit with 0).
         var report = session.WasKilled ? null : NewestFile(Path.Combine(vm.Model.GameDirectory, "crash-reports"), "*.txt", session.StartedAt);
-        var crashed = !session.WasKilled && (code != 0 || report is not null);
-        if (crashed) _ = ExplainCrashAsync(vm, session, code, report);
+        var crashed = caught is not null || (!session.WasKilled && (code != 0 || report is not null));
+        if (crashed) _ = ExplainCrashAsync(vm, session, code, report, caught);
+        _services.SharedMods.GameStopped(vm);
         _services.Modules.GameStopped(vm, (DateTime.Now - session.StartedAt).TotalMinutes, crashed);
         UsageLog.Note("game", $"{vm.Name} closed after {(DateTime.Now - session.StartedAt).TotalMinutes:0} min, exit code {code}"
-                              + (session.WasKilled ? " (stopped from Modal)" : code != 0 || report is not null ? " (crashed)" : ""));
+                              + (caught is not null ? " (Fabric error, explained by Modal)" : session.WasKilled ? " (stopped from Modal)" : code != 0 || report is not null ? " (crashed)" : ""));
 
         RestoreWindowIfDone();
     }
@@ -354,55 +410,35 @@ public sealed class GameSessionManager
     /// Works out why the game crashed (off the UI thread: it reads logs and mods) and, when Modal recognises it, says
     /// so in a popup with a fix. Otherwise it's the plain "closed unexpectedly" note.
     /// </summary>
-    private async Task ExplainCrashAsync(InstanceViewModel vm, GameSession session, int code, string? reportPath)
+    private async Task ExplainCrashAsync(InstanceViewModel vm, GameSession session, int code, string? reportPath, CrashDiagnosis? known = null)
     {
-        // The last log lines are still on their way to the list.
-        await Task.Delay(300);
-        var logText = string.Join('\n', vm.Log.Select(l => l.Text));
-        var settings = _services.Settings.Current;
-        var config = vm.Model.Config;
-        CrashDiagnosis? diagnosis = null;
-        var clues = logText;
-        try
+        var diagnosis = known;
+        string? clues = null;
+        if (diagnosis is null)
         {
-            diagnosis = await Task.Run(() =>
+            // The last log lines are still on their way to the list.
+            await Task.Delay(300);
+            var logText = string.Join('\n', vm.Log.Select(l => l.Text));
+            clues = logText;
+            try
             {
-                var game = vm.Model.GameDirectory;
-                var report = ReadSafely(game, reportPath, 2_000_000);
-                var jvm = ReadSafely(game, NewestFile(vm.Model.GameDirectory, "hs_err_pid*.log", session.StartedAt), 400_000);
-                // The game's own log file has what scrolled out of the list (it keeps the newest lines only).
-                var latest = Path.Combine(vm.Model.GameDirectory, "logs", "latest.log");
-                var file = File.Exists(latest) && File.GetLastWriteTime(latest) >= session.StartedAt ? ReadSafely(game, latest, 6_000_000) : null;
-                var text = string.Join("\n\n", new[] { logText, file, report, jvm }.Where(t => !string.IsNullOrEmpty(t)));
-                clues = text;
-                return CrashAnalyzer.Analyze(new CrashInput
-                {
-                    Instance = vm.Model,
-                    Text = text,
-                    CrashReport = report,
-                    JvmCrashLog = jvm,
-                    ExitCode = code,
-                    MemoryMb = config.MemoryMb ?? settings.MemoryMb,
-                    SystemMemoryMb = (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024)),
-                    JvmArguments = config.JvmArguments ?? settings.JvmArguments,
-                    CustomJavaPath = string.IsNullOrWhiteSpace(config.JavaPath ?? settings.JavaPath) ? null : config.JavaPath ?? settings.JavaPath,
-                    SandboxError = session.SandboxError,
-                });
-            });
-        }
-        catch
-        {
-            // Couldn't read the clues: the plain note below.
+                (diagnosis, clues) = await Task.Run(() => Diagnose(vm, session, code, reportPath, logText));
+            }
+            catch
+            {
+                // Couldn't read the clues: the plain note below.
+            }
         }
 
         // Not one Modal recognises: still the crash popup (it used to be a toast, easy to miss), saying so, with where
         // the game first said something went wrong and the way to the log.
         diagnosis ??= new CrashDiagnosis("unrecognised", CrashCategory.System, "Minecraft closed unexpectedly",
-            $"The game stopped with exit code {code}. Modal doesn't recognise this crash, so it can't repair it by itself. " +
+            $"The game stopped with exit code {code}. Modal doesn't recognize this crash, so it can't repair it by itself. " +
             "The line below is where the game first said something went wrong; the log has the rest.",
             CrashFix.None, FirstError(clues));
 
         vm.AppendLog($"[Modal] {diagnosis.Title}: {diagnosis.Explanation}", LogLevel.Warn);
+        _services.Modules.GameCrashed(vm, diagnosis);
         // Brought back to the front for it, if the game had minimized Modal.
         if (_services.MainWindow is { } window)
         {
@@ -412,8 +448,39 @@ public sealed class GameSessionManager
         await CrashViewModel.ShowAsync(_services, vm, diagnosis);
     }
 
+    /// <summary>
+    /// What Modal makes of a crash, from <paramref name="logText"/> (the game's output), its latest.log, the crash report
+    /// and a JVM crash log, when there are any. Also gives back all of that text, for the "first error" line.
+    /// </summary>
+    private (CrashDiagnosis? Diagnosis, string Clues) Diagnose(InstanceViewModel vm, GameSession session, int code, string? reportPath, string logText)
+    {
+        var settings = _services.Settings.Current;
+        var config = vm.Model.Config;
+        var game = vm.Model.GameDirectory;
+        var report = ReadSafely(game, reportPath, 2_000_000);
+        var jvm = ReadSafely(game, NewestFile(vm.Model.GameDirectory, "hs_err_pid*.log", session.StartedAt), 400_000);
+        // The game's own log file has what scrolled out of the list (it keeps the newest lines only).
+        var latest = Path.Combine(vm.Model.GameDirectory, "logs", "latest.log");
+        var file = File.Exists(latest) && File.GetLastWriteTime(latest) >= session.StartedAt ? ReadSafely(game, latest, 6_000_000) : null;
+        var text = string.Join("\n\n", new[] { logText, file, report, jvm }.Where(t => !string.IsNullOrEmpty(t)));
+        var diagnosis = CrashAnalyzer.Analyze(new CrashInput
+        {
+            Instance = vm.Model,
+            Text = text,
+            CrashReport = report,
+            JvmCrashLog = jvm,
+            ExitCode = code,
+            MemoryMb = config.MemoryMb ?? settings.MemoryMb,
+            SystemMemoryMb = (int)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024)),
+            JvmArguments = config.JvmArguments ?? settings.JvmArguments,
+            CustomJavaPath = string.IsNullOrWhiteSpace(config.JavaPath ?? settings.JavaPath) ? null : config.JavaPath ?? settings.JavaPath,
+            SandboxError = session.SandboxError,
+        });
+        return (diagnosis, text);
+    }
+
     /// <summary>The first line that reads like the problem (an exception, an error), or the last lines when none does.</summary>
-    private static string? FirstError(string text)
+    private static string? FirstError(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var lines = text.Split('\n').Select(l => l.TrimEnd('\r')).ToList();

@@ -32,16 +32,16 @@
       <!-- ============================================================ Top bar -->
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,-8">
         <Button Classes="ghost" Command="{Binding BackCommand}" Margin="-16,0,0,0">
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="ArrowLeft" />
-            <TextBlock Text="Back" VerticalAlignment="Center" />
+            <TextBlock Text="Back" />
           </StackPanel>
         </Button>
         <TextBlock Grid.Column="1" Text="Modrinth  ›  Creator" Classes="muted caption" VerticalAlignment="Center" Margin="8,0,0,0" />
         <Button Grid.Column="2" Classes="ghost" Command="{Binding OpenOnModrinthCommand}" Margin="0,0,-16,0">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Open on Modrinth" VerticalAlignment="Center" />
-            <ui:LucideIcon Kind="ExternalLink" Size="16" />
+          <StackPanel Classes="label">
+            <TextBlock Text="Open on Modrinth" />
+            <ui:LucideIcon Kind="ExternalLink" />
           </StackPanel>
         </Button>
       </Grid>
@@ -73,13 +73,13 @@
       <ui:SquircleBorder Classes="card" Padding="24" CornerRadius="16" ClipToBounds="True" IsVisible="{Binding ShowContent}">
         <Panel>
           <!-- A soft accent glow behind the avatar -->
-          <ui:SquircleBorder Margin="-24" IsHitTestVisible="False">
-            <ui:SquircleBorder.Background>
+          <ui:SquircleBorder Margin="-24" IsHitTestVisible="False" Background="{DynamicResource ModalAccentBrush}">
+            <ui:SquircleBorder.OpacityMask>
               <RadialGradientBrush Center="10%,30%" GradientOrigin="10%,30%" RadiusX="60%" RadiusY="160%">
-                <GradientStop Offset="0" Color="#285CC8FF" />
-                <GradientStop Offset="1" Color="#005CC8FF" />
+                <GradientStop Offset="0" Color="#28000000" />
+                <GradientStop Offset="1" Color="#00000000" />
               </RadialGradientBrush>
-            </ui:SquircleBorder.Background>
+            </ui:SquircleBorder.OpacityMask>
           </ui:SquircleBorder>
 
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">

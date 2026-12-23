@@ -75,14 +75,30 @@ public sealed class TextFile
         }
     }
 
+    /// <summary>
+    /// The file isn't UTF-8 (Notepad's "ANSI", a Latin-1 server.properties), so it's read and written back as Latin-1.
+    /// Read as UTF-8, every accented letter would turn into "�", and saving would write that over all of them.
+    /// </summary>
+    public bool IsLatin1 { get; init; }
+
     public static TextFile Read(string root, string path)
     {
         // A plain file under the root, at most MaxSize as read (not as claimed), never through a link or from a pipe.
         var bytes = Util.SafeFiles.ReadAllBytes(root, path, MaxSize)
             ?? throw new IOException("It's reached through a link or isn't a plain file.");
         var bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-        var text = new UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
-        return new TextFile { Path = path, Root = root, Text = text, HasBom = bom, Newline = text.Contains("\r\n") ? "\r\n" : "\n" };
+        string text;
+        var latin1 = false;
+        try
+        {
+            text = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
+        }
+        catch (DecoderFallbackException)
+        {
+            text = Encoding.Latin1.GetString(bytes);
+            latin1 = true;
+        }
+        return new TextFile { Path = path, Root = root, Text = text, HasBom = bom, IsLatin1 = latin1, Newline = text.Contains("\r\n") ? "\r\n" : "\n" };
     }
 
     /// <summary>
@@ -93,7 +109,9 @@ public sealed class TextFile
     {
         var normalized = text.Replace("\r\n", "\n");
         if (Newline == "\r\n") normalized = normalized.Replace("\n", "\r\n");
+        // Latin-1 has no room for letters typed beyond it: then the file becomes UTF-8 rather than lose them.
+        Encoding encoding = IsLatin1 && normalized.All(c => c <= 'ÿ') ? Encoding.Latin1 : new UTF8Encoding(HasBom);
         // A new file of its own, then renamed over this one: never written through a link the game left here.
-        Util.SafeFiles.WriteAllText(Root, Path, normalized, new UTF8Encoding(HasBom));
+        Util.SafeFiles.WriteAllText(Root, Path, normalized, encoding);
     }
 }

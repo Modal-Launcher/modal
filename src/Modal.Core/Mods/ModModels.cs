@@ -27,6 +27,9 @@ public enum ContentType
 
     /// <summary>A whole instance's worth of content; installing one creates a new instance.</summary>
     Modpack,
+
+    /// <summary>A Bukkit/Spigot/Paper plugin. Goes into a server's plugins folder, never into an instance.</summary>
+    Plugin,
 }
 
 public static class ContentTypes
@@ -39,6 +42,7 @@ public static class ContentTypes
         ContentType.Shader => "Shaders",
         ContentType.World => "Worlds",
         ContentType.Modpack => "Modpacks",
+        ContentType.Plugin => "Plugins",
         _ => type.ToString(),
     };
 
@@ -56,11 +60,16 @@ public static class ContentTypes
         (ContentType.World, true) => "world",
         (ContentType.Modpack, true) => "modpack",
         (ContentType.Modpack, false) => "modpacks",
+        (ContentType.Plugin, true) => "plugin",
+        (ContentType.Plugin, false) => "plugins",
         _ => "worlds",
     };
 
-    /// <summary>Only mods depend on a mod loader; packs, shaders and worlds work in any instance.</summary>
-    public static bool NeedsLoader(ContentType type) => type == ContentType.Mod;
+    /// <summary>
+    /// Mods need a mod loader, and so do shaders (Iris or OptiFine, a mod, is what loads them): neither is offered for a
+    /// vanilla instance. Packs and worlds work in any.
+    /// </summary>
+    public static bool NeedsLoader(ContentType type) => type is ContentType.Mod or ContentType.Shader;
 
     /// <summary>Folder inside the game directory the content goes into (data packs go inside a world).</summary>
     public static string Folder(ContentType type) => type switch
@@ -70,6 +79,7 @@ public static class ContentTypes
         ContentType.Shader => "shaderpacks",
         ContentType.World => "saves",
         ContentType.DataPack => "datapacks",
+        ContentType.Plugin => "plugins",
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 }
@@ -77,8 +87,9 @@ public static class ContentTypes
 /// <param name="GameVersion">Minecraft version to filter by, or null to browse everything.</param>
 /// <param name="Loader">Mod loader to filter mods by, or null for any.</param>
 /// <param name="Filters">What the player picked in Discover's filters (null: nothing).</param>
+/// <param name="Platforms">Plugins: the server software a file has to be made for (Modrinth's loader names, "paper"…).</param>
 public sealed record ModSearchQuery(string Text, string? GameVersion, LoaderType? Loader, ModSort Sort, int Offset, int Limit,
-    ContentType Type = ContentType.Mod, SearchFilters? Filters = null);
+    ContentType Type = ContentType.Mod, SearchFilters? Filters = null, IReadOnlyList<string>? Platforms = null);
 
 /// <summary>
 /// Tags of one filter group: results need any of them, or every one with <paramref name="MatchAll"/>. Values are the
@@ -133,7 +144,7 @@ public sealed record ModSearchHit(
     ContentType Type = ContentType.Mod);
 
 /// <summary>A CurseForge file looked up by id. <paramref name="DownloadUrl"/> is null when only CurseForge's site may serve it.</summary>
-public sealed record CurseForgeFile(string ProjectId, string FileId, string FileName, string? DownloadUrl, string? Sha1, long Size);
+public sealed record CurseForgeFile(string ProjectId, string FileId, string FileName, string? DownloadUrl, string? Sha1, long Size, string? DisplayName = null);
 
 /// <param name="Scanned">
 /// How many of the platform's results this page went through, when some were left out (Modrinth: a modpack among mods,
@@ -166,7 +177,10 @@ public sealed record ProjectLink(string Label, string Url);
 public sealed record GalleryImage(string Url, string ThumbnailUrl, string? Title, string? Description);
 
 /// <param name="UserId">Modrinth's user id (its profile can be opened); null on CurseForge.</param>
-public sealed record ProjectMember(string Name, string Role, string? AvatarUrl, string? UserId = null);
+public sealed record ProjectMember(string Name, string Role, string? AvatarUrl, string? UserId = null)
+{
+    public string ProfileTip => $"Open {Name}'s profile";
+}
 
 /// <summary>A Modrinth account, as shown on its profile page.</summary>
 public sealed record ModrinthUser(
@@ -196,7 +210,11 @@ public sealed record BrowsedProject(
 
 /// <summary>A project on a creator's profile.</summary>
 /// <param name="ProjectType">Modrinth's type: mod, resourcepack, shader, datapack, modpack, plugin…</param>
-public sealed record CreatorProject(ModSearchHit Hit, long Followers, string ProjectType);
+public sealed record CreatorProject(ModSearchHit Hit, long Followers, string ProjectType)
+{
+    /// <summary>It has files for server software too, besides a mod loader's (TAB: Paper and Fabric).</summary>
+    public bool RunsAsPlugin { get; init; }
+}
 
 public enum DependencyKind
 {

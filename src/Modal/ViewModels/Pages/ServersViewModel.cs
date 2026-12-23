@@ -16,46 +16,35 @@ public sealed partial class ServersViewModel : PageViewModel
     public ServersViewModel(AppServices services)
     {
         _services = services;
-        services.Servers.All.CollectionChanged += (_, e) =>
-        {
-            if (e.NewItems is not null) foreach (ServerViewModel s in e.NewItems) s.PropertyChanged += OnServerChanged;
-            Filter();
-        };
-        foreach (var s in services.Servers.All) s.PropertyChanged += OnServerChanged;
+        services.Servers.All.CollectionChanged += (_, _) => Filter();
         Filter();
+        // The empty and no-match screens wait for the skeleton to finish: never both at once.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(IsWarmingUp)) return;
+            OnPropertyChanged(nameof(ShowEmpty));
+            OnPropertyChanged(nameof(ShowNoMatches));
+        };
     }
 
     public ObservableCollection<ServerViewModel> Items { get; } = new();
 
     [ObservableProperty] private string _search = "";
-    [ObservableProperty] private bool _isEmpty;
-    [ObservableProperty] private bool _hasNoMatches;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowEmpty))] private bool _isEmpty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoMatches))] private bool _hasNoMatches;
+
+    /// <summary>"No servers yet", once the page has loaded (not under its skeleton).</summary>
+    public bool ShowEmpty => IsEmpty && !IsWarmingUp;
+
+    public bool ShowNoMatches => HasNoMatches && !IsWarmingUp;
 
     public IReadOnlyList<int> SkeletonCards => Enumerable.Range(0, Math.Clamp(Items.Count, 1, 6)).ToList();
-
-    /// <summary>"2 running · 5 servers".</summary>
-    public string Summary
-    {
-        get
-        {
-            var all = _services.Servers.All;
-            var running = all.Count(s => s.IsOnline);
-            var count = all.Count == 1 ? "1 server" : $"{all.Count} servers";
-            return running > 0 ? $"{running} running · {count}" : count;
-        }
-    }
 
     partial void OnSearchChanged(string value) => Filter();
 
     public override void OnNavigatedTo()
     {
         foreach (var s in _services.Servers.All) s.Refresh();
-        OnPropertyChanged(nameof(Summary));
-    }
-
-    private void OnServerChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ServerViewModel.State)) OnPropertyChanged(nameof(Summary));
     }
 
     private void Filter()
@@ -74,7 +63,6 @@ public sealed partial class ServersViewModel : PageViewModel
         IsEmpty = all.Count == 0;
         HasNoMatches = !IsEmpty && Items.Count == 0;
         OnPropertyChanged(nameof(SkeletonCards));
-        OnPropertyChanged(nameof(Summary));
     }
 
     [RelayCommand]

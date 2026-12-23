@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Modal.Core;
 using Modal.Core.Auth;
 using Modal.Core.Instances;
@@ -60,6 +60,7 @@ public sealed class AppServices
         Downloader.CurseForgeApiKey = () => Settings.CurseForgeApiKey;
         ModInstaller = new ModInstaller(new IModProvider[] { Modrinth, CurseForge });
         ModUpdates = new ModUpdates(Modrinth, CurseForge);
+        Modgrade = new Core.Security.ModgradeList(Paths);
 
         Toasts = new ToastService();
         Dialogs = new DialogService();
@@ -71,15 +72,20 @@ public sealed class AppServices
         Taste = new TasteService(Paths, Settings);
         RecommendationPool = new CandidatePool(Modrinth, Paths.Cache);
         InstanceStore = new InstanceStore(this);
+        Categories = new InstanceCategoryStore(this);
         Modpacks = new ModpackService(this);
         Sessions = new GameSessionManager(this);
         Sync = new SyncService(this);
         Presence = new DiscordPresence(this);
         VersionPicker = new InstanceVersionService(this);
+        LoaderSwitch = new LoaderSwitchService(this);
         ServerManager = new ServerManager(Paths);
         ServerInstaller = new ServerInstaller(Paths, Manifest, Versions, Java);
         Servers = new ServerStore(this);
         Banners = new WorldBannerStore(Paths);
+        ScreenshotCategories = new ScreenshotCategories(Paths);
+        ModChanges = new ModChanges(this);
+        SharedMods = new SharedMods(this);
         Modules = new ModuleHost(this);
     }
 
@@ -112,6 +118,7 @@ public sealed class AppServices
         CurseForge = real.CurseForge;
         ModInstaller = real.ModInstaller;
         ModUpdates = real.ModUpdates;
+        Modgrade = real.Modgrade;
         Images = real.Images;
         LiveCounts = real.LiveCounts;
         RecommendationPool = real.RecommendationPool;
@@ -126,15 +133,20 @@ public sealed class AppServices
         Lightbox = new LightboxViewModel();
         Taste = new TasteService(Paths, Settings);
         InstanceStore = new InstanceStore(this);
+        Categories = new InstanceCategoryStore(this);
         Modpacks = new ModpackService(this);
         Sessions = new GameSessionManager(this);
         Sync = new SyncService(this);
         Presence = real.Presence; // the tour's pretend games don't show on Discord (only real ones call it)
         VersionPicker = new InstanceVersionService(this);
+        LoaderSwitch = new LoaderSwitchService(this);
         ServerManager = new ServerManager(Paths);
         ServerInstaller = new ServerInstaller(Paths, Manifest, Versions, Java);
         Servers = new ServerStore(this);
         Banners = new WorldBannerStore(Paths);
+        ScreenshotCategories = new ScreenshotCategories(Paths);
+        ModChanges = new ModChanges(this);
+        SharedMods = new SharedMods(this); // (it sends and looks up nothing here)
         Modules = real.Modules; // the tour's pretend games don't reach modules (only real ones call them)
     }
 
@@ -187,6 +199,9 @@ public sealed class AppServices
     public JavaRuntimeService Java { get; }
     public IReadOnlyList<ILoaderProvider> Loaders { get; }
     public GameLauncher Launcher { get; }
+
+    /// <summary>Modgrade's malware list, kept on this PC and checked before every start.</summary>
+    public Core.Security.ModgradeList Modgrade { get; }
     public InstanceManager Instances { get; }
     public MicrosoftAuthService Auth { get; }
     public AccountStore Accounts { get; }
@@ -204,6 +219,9 @@ public sealed class AppServices
 
     /// <summary>An instance's versions, picked beside Play (switching, downloading a pack's, migrating).</summary>
     public InstanceVersionService VersionPicker { get; }
+
+    /// <summary>Moves instances to another mod loader.</summary>
+    public LoaderSwitchService LoaderSwitch { get; }
 
     public ModrinthClient Modrinth { get; }
     public CurseForgeClient CurseForge { get; }
@@ -228,12 +246,21 @@ public sealed class AppServices
 
     public InstanceStore InstanceStore { get; }
 
+    /// <summary>The Instances page's categories, and which instance is in which.</summary>
+    public InstanceCategoryStore Categories { get; }
+
     /// <summary>Installs modpacks as new instances.</summary>
     public ModpackService Modpacks { get; }
     public GameSessionManager Sessions { get; }
 
     /// <summary>Settings › Sync: what instances share with the one picked.</summary>
     public SyncService Sync { get; }
+
+    /// <summary>Changes a whole list of an instance's mods in one go.</summary>
+    public ModChanges ModChanges { get; }
+
+    /// <summary>Playing with the same mods as a friend.</summary>
+    public SharedMods SharedMods { get; }
 
     /// <summary>Settings › Modules: the modules added, running in their sandboxes.</summary>
     public ModuleHost Modules { get; }
@@ -245,6 +272,9 @@ public sealed class AppServices
 
     /// <summary>Pictures set as worlds' banners.</summary>
     public WorldBannerStore Banners { get; }
+
+    /// <summary>The Screenshots page's categories, and which screenshot is in which.</summary>
+    public ScreenshotCategories ScreenshotCategories { get; }
 
     /// <summary>Set once the main window exists (used for clipboard, pickers and minimize-on-launch).</summary>
     public Window? MainWindow { get; set; }
@@ -273,6 +303,7 @@ public sealed class AppServices
                 Sandbox = sandbox,
                 SandboxHelper = sandbox ? Modal.Core.Launch.GameSandbox.FindHelper() : null,
                 SandboxLocalNetwork = s.SandboxLocalNetwork,
+                Linux = s.Linux,
                 SandboxSharedFolders = sandbox && instance is not null ? Sync.SandboxSharedFolders(instance) : Array.Empty<string>(),
             };
         }

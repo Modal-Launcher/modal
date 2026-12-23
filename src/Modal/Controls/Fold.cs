@@ -20,11 +20,6 @@ public sealed class Fold : Decorator
     private TimeSpan? _start;
     private bool _frameRequested;
 
-    public Fold()
-    {
-        ClipToBounds = true;
-    }
-
     public bool IsOpen
     {
         get => GetValue(IsOpenProperty);
@@ -65,6 +60,8 @@ public sealed class Fold : Decorator
 
     private void Apply()
     {
+        // Only on its way: open, what glides in from outside (a screenshot put somewhere else) must not be cut off
+        ClipToBounds = _progress < 1;
         if (Child is { } child)
         {
             child.Opacity = Math.Clamp(_progress * 1.6 - 0.4, 0, 1);

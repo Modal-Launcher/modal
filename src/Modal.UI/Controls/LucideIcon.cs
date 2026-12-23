@@ -131,6 +131,17 @@ public class LucideIcon : Control
         }
     }
 
+    /// <summary>The icon drawn into something else's drawing, <paramref name="size"/> wide from the top left corner.</summary>
+    public static void Draw(DrawingContext context, LucideIconKind kind, double size, IBrush brush)
+    {
+        using (context.PushTransform(Matrix.CreateScale(size / GridSize, size / GridSize)))
+        {
+            if (GetGeometry(kind) is { } lines)
+                context.DrawGeometry(null, new Pen(brush, ModalIconData.Stroke, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), lines);
+            if (GetFill(kind) is { } solid) context.DrawGeometry(brush, null, solid);
+        }
+    }
+
     private void RequestNextFrame()
     {
         Hidden.Remove(this); // being drawn: the frame loop carries it

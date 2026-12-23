@@ -1,0 +1,74 @@
+# Modal's texts that a Mac says differently (Services/MacWords.cs): the text as it's written in the code, a tab, and the Mac's.
+# {0} is anything.
+A Modrinth .mrpack on this PC	A Modrinth .mrpack on this Mac
+Ctrl+S	⌘S
+A flaw called minecraft2shell let a server's resource pack run programs on your PC, through a specially made font. It's in Minecraft itself, so it affected every launcher.	A flaw called minecraft2shell let a server's resource pack run programs on your Mac, through a specially made font. It's in Minecraft itself, so it affected every launcher.
+A mod from {0}, with the mods it needs. Mods run as programs on your PC whenever the game starts.	A mod from {0}, with the mods it needs. Mods run as programs on your Mac whenever the game starts.
+A plugin from Modrinth, with the plugins it needs. Plugins run as programs on your PC whenever the server is on.	A plugin from Modrinth, with the plugins it needs. Plugins run as programs on your Mac whenever the server is on.
+A skin image (.png) on this PC	A skin image (.png) on this Mac
+Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your Mac. Modal asks you each time.
+Address on this PC	Address on this Mac
+Another program has “{0}” open (Minecraft, a picture viewer or a File Explorer window, maybe). Close it and try again. Nothing was changed.	Another program has “{0}” open (Minecraft, a picture viewer or a Finder window, maybe). Close it and try again. Nothing was changed.
+Another program has “{0}” open (Minecraft, a picture viewer or a File Explorer window, maybe). Close it and try again: what already moved goes back first.	Another program has “{0}” open (Minecraft, a picture viewer or a Finder window, maybe). Close it and try again: what already moved goes back first.
+Any font installed on this PC. Logs and codes keep their fixed-width font.	Any font installed on this Mac. Logs and codes keep their fixed-width font.
+Any picture on your PC	Any picture on your Mac
+Bigger (Ctrl + +)	Bigger (⌘+)
+Checked as soon as it's in. Kept encrypted on this PC, and only ever sent to CurseForge.	Checked as soon as it's in. Kept on this Mac in a file only you can read, and only ever sent to CurseForge.
+Chunks sent to players (3–32). Lower is lighter on the PC.	Chunks sent to players (3–32). Lower is lighter on the Mac.
+Ctrl+Shift+	⇧⌘
+Ctrl+click or Shift+click picks several screenshots, to move them together.	⌘-click or Shift+click picks several screenshots, to move them together.
+Dark is the default. System follows your Windows setting.	Dark is the default. System follows your Mac's setting.
+Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this PC; nothing is uploaded.	Drop a resource pack, modpack or mod anywhere here, or choose one. It's checked on this Mac; nothing is uploaded.
+Find {0} in the Recycle Bin.	Find {0} in the Trash.
+Free on this PC	Free on this Mac
+Home learns from what you install, open and search, and works out its picks on this PC. What it learns stays in a file here and is never sent anywhere. Off: popular picks for your versions.	Home learns from what you install, open and search, and works out its picks on this Mac. What it learns stays in a file here and is never sent anywhere. Off: popular picks for your versions.
+If the link doesn't open Modal, copy it and press Ctrl+V in Modal, or pick Join a friend in the New menu on the Instances page.	If the link doesn't open Modal, copy it and press ⌘V in Modal, or pick Join a friend in the New menu on the Instances page.
+Install a Modrinth modpack (.mrpack) from this PC. You can also drop one on this page.	Install a Modrinth modpack (.mrpack) from this Mac. You can also drop one on this page.
+It fixes a security problem that could let someone run programs on your PC. Modal stays locked until you have it, so nobody is caught out by an old version.	It fixes a security problem that could let someone run programs on your Mac. Modal stays locked until you have it, so nobody is caught out by an old version.
+It moves to the Recycle Bin, so you can still restore it from there.	It moves to the Trash, so you can still restore it from there.
+It wouldn't fit: this PC doesn't have that much free.	It wouldn't fit: this Mac doesn't have that much free.
+It's bigger than 10 GB, and this PC has less than 250% of that free.	It's bigger than 10 GB, and this Mac has less than 250% of that free.
+Know your PC	Know your Mac
+Modal learns from what you do, on this PC only.	Modal learns from what you do, on this Mac only.
+Modal's own, one of twelve made to fit Modal, or a font file from your PC.	Modal's own, one of twelve made to fit Modal, or a font file from your Mac.
+Mods are programs that run on your PC. Only add them if you trust {0}.	Mods are programs that run on your Mac. Only add them if you trust {0}.
+Mods run as programs on your PC whenever the game starts. Only go on if you trust whoever made this list.	Mods run as programs on your Mac whenever the game starts. Only go on if you trust whoever made this list.
+Nothing else: no programs, nothing on your PC outside Modal.	Nothing else: no programs, nothing on your Mac outside Modal.
+Offline play isn't unlocked on this PC yet.	Offline play isn't unlocked on this Mac yet.
+On this PC	On this Mac
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Only when you click one of its buttons, and only the file you pick in your Mac's own window. Text files only.
+Picked on this PC from what you play, install and look at. Nothing about you leaves it.	Picked on this Mac from what you play, install and look at. Nothing about you leaves it.
+Ping from this PC	Ping from this Mac
+Redo (Ctrl+Y)	Redo (⇧⌘Z)
+Rows in the menus of instances and screenshots, with its name on them, and Ctrl+Shift shortcuts while Modal is in front.	Rows in the menus of instances and screenshots, with its name on them, and ⇧⌘ shortcuts while Modal is in front.
+Save (Ctrl + S)	Save (⌘S)
+Scales everything in Modal. Ctrl + scroll works too.	Scales everything in Modal. ⌘ + scroll works too.
+Show in File Explorer	Show in Finder
+Show in folder	Show in Finder
+Smaller (Ctrl + −)	Smaller (⌘−)
+Something else on this PC is using port {0}.	Something else on this Mac is using port {0}.
+That isn't a file on this PC.	That isn't a file on this Mac.
+The red one can run programs on your PC, outside Modal's protection. Modal asks you each time it's used, but only leave it on if you completely trust who made this.	The red one can run programs on your Mac, outside Modal's protection. Modal asks you each time it's used, but only leave it on if you completely trust who made this.
+The red one can run programs on your PC, outside Modal's protection. Modal asks you each time it's used, but only turn it on if you completely trust who made this.	The red one can run programs on your Mac, outside Modal's protection. Modal asks you each time it's used, but only turn it on if you completely trust who made this.
+The world moves to the Recycle Bin, so you can still restore it from there.	The world moves to the Trash, so you can still restore it from there.
+The {0} moves to the Recycle Bin.	The {0} moves to the Trash.
+There isn't room for a backup ({0}) on this PC.	There isn't room for a backup ({0}) on this Mac.
+There isn't room for a backup on this PC.	There isn't room for a backup on this Mac.
+There isn't room for a copy ({0}) on this PC.	There isn't room for a copy ({0}) on this Mac.
+There isn't room for a snapshot ({0}) on this PC.	There isn't room for a snapshot ({0}) on this Mac.
+There isn't room for this ({0}) on this PC.	There isn't room for this ({0}) on this Mac.
+There isn't room on this PC for a backup of its worlds ({0}). Nothing was changed.	There isn't room on this Mac for a backup of its worlds ({0}). Nothing was changed.
+They go to the Recycle Bin, so they can still be put back.	They go to the Trash, so they can still be put back.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	This Mac's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.
+This can run programs on your PC, outside Modal's protection. Only allow it if you completely trust who made this module.	This can run programs on your Mac, outside Modal's protection. Only allow it if you completely trust who made this module.
+Undo (Ctrl+Z)	Undo (⌘Z)
+Use a font file (.ttf or .otf) from your PC	Use a font file (.ttf or .otf) from your Mac
+Writes down which screens you use and what you click, to find problems later. It stays on this PC: nothing is sent anywhere.	Writes down which screens you use and what you click, to find problems later. It stays on this Mac: nothing is sent anywhere.
+Your Discord profile shows the game you're in and for how long. Modal only tells the Discord app on this PC; Discord shares it with others.	Your Discord profile shows the game you're in and for how long. Modal only tells the Discord app on this Mac; Discord shares it with others.
+Your PC has {0} · recommended {1}	Your Mac has {0} · recommended {1}
+Your PC is on a network, but {0} isn't answering.	Your Mac is on a network, but {0} isn't answering.
+Your PC isn't connected	Your Mac isn't connected
+Your PC's clock is wrong. Set the right date and time, then try again.	Your Mac's clock is wrong. Set the right date and time, then try again.
+Your PC's clock. It can run past midnight (22:00 to 02:00).	Your Mac's clock. It can run past midnight (22:00 to 02:00).
+Your key is saved on this PC. Change it any time in Settings › Mod platforms.	Your key is saved on this Mac. Change it any time in Settings › Mod platforms.
+{0} comes from {1}, not from Modal. It connects to {2} straight from this PC, so they see your IP address and what you look for there. Modal doesn't check what they send back.	{0} comes from {1}, not from Modal. It connects to {2} straight from this Mac, so they see your IP address and what you look for there. Modal doesn't check what they send back.

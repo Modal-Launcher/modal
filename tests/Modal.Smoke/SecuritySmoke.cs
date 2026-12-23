@@ -22,6 +22,7 @@ internal static class SecuritySmoke
             Versions(temp);
             Backups(temp);
             Downloads(temp).GetAwaiter().GetResult();
+            OfflineAccounts(temp).GetAwaiter().GetResult();
             Sandbox(temp);
         }
         finally
@@ -29,6 +30,66 @@ internal static class SecuritySmoke
             Directory.Delete(temp, recursive: true);
         }
         return _failures;
+    }
+
+    /// <summary>Offline accounts only with a Microsoft account proven (by Mojang's signature) to own the game.</summary>
+    private static async Task OfflineAccounts(string temp)
+    {
+        Check(Modal.Core.Auth.AccountStore.OfflineUuid("Notch") == "b50ad385829d3141a2167e7d7539ba7f", "an offline account's UUID is the one Minecraft gives it");
+        Check(Modal.Core.Auth.AccountStore.IsValidOfflineName("Steve_1") && !Modal.Core.Auth.AccountStore.IsValidOfflineName("no")
+              && !Modal.Core.Auth.AccountStore.IsValidOfflineName("bad name"), "offline names are 3 to 16 letters, digits or underscores");
+
+        var root = Path.Combine(temp, "accounts");
+        Directory.CreateDirectory(root);
+        var paths = new Modal.Core.ModalPaths(root);
+        var store = new Modal.Core.Auth.AccountStore(paths, new Modal.Core.Auth.MicrosoftAuthService(() => null));
+        Check(!(await store.CheckOwnershipAsync(CancellationToken.None)).Owned, "no Microsoft account: offline accounts aren't allowed");
+        Check(await ThrowsAsync<Modal.Core.Auth.AuthException>(() => store.AddOfflineAsync("Steve", CancellationToken.None)), "...and none can be added");
+        var steve = new Modal.Core.Auth.MinecraftAccount { Offline = true, Uuid = Modal.Core.Auth.AccountStore.OfflineUuid("Steve"), Username = "Steve" };
+        Check(await ThrowsAsync<Modal.Core.Auth.AuthException>(() => store.GetOfflineLaunchAccountAsync(steve, CancellationToken.None)), "...or played");
+
+        // A made-up Microsoft account and a proof signed with a key that isn't Mojang's.
+        var uuid = Guid.NewGuid().ToString("N");
+        var token = Modal.Core.Security.SecretProtector.Protect("x");
+        File.WriteAllText(paths.AccountsFile,
+            "{\"activeUuid\":\"" + uuid + "\",\"accounts\":[{\"uuid\":\"" + uuid + "\",\"username\":\"Fake\",\"refreshTokenProtected\":\"" + token + "\"}]}");
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var spki = rsa.ExportSubjectPublicKeyInfo();
+        var expires = DateTimeOffset.UtcNow.AddHours(40);
+        var millis = new byte[8];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(millis, expires.ToUnixTimeMilliseconds());
+        var payload = Convert.FromHexString(uuid).Concat(millis).Concat(spki).ToArray();
+        var forged = new Modal.Core.Auth.OwnershipProof(uuid, expires, Convert.ToBase64String(spki),
+            Convert.ToBase64String(rsa.SignData(payload, System.Security.Cryptography.HashAlgorithmName.SHA1, System.Security.Cryptography.RSASignaturePadding.Pkcs1)));
+        Check(!forged.IsSignedByMojang(), "a proof signed with any key but Mojang's is refused");
+        Modal.Core.Auth.OwnershipProof.TrustLiveKeys(new[] { Convert.ToBase64String(spki) });
+        Check(forged.IsSignedByMojang(), "...and the check itself works (with that key trusted for the test)");
+        Modal.Core.Auth.OwnershipProof.TrustLiveKeys(Array.Empty<string>());
+        new Modal.Core.Auth.OwnershipProofs { Proofs = { forged } }.Save(paths.OwnershipFile);
+        var faked = new Modal.Core.Auth.AccountStore(paths, new Modal.Core.Auth.MicrosoftAuthService(() => null));
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var status = await faked.CheckOwnershipAsync(limit.Token);
+        Check(!status.Owned, "a made-up Microsoft account with a forged proof doesn't allow offline accounts");
+        if (await Modal.Core.Net.Connectivity.IsOnlineAsync(limit.Token))
+            Check(status.Why?.Contains("Offline accounts are only for when there's no internet") == true, "online, offline accounts can't be added or played");
+
+        // Offline names are never the account in use, nor in the account menu: only Play's offline picker lists them.
+        File.WriteAllText(paths.AccountsFile,
+            "{\"activeUuid\":\"" + steve.Uuid + "\",\"accounts\":[{\"uuid\":\"" + steve.Uuid + "\",\"username\":\"Steve\",\"offline\":true},"
+            + "{\"uuid\":\"" + uuid + "\",\"username\":\"Fake\",\"refreshTokenProtected\":\"" + token + "\"}]}");
+        var mixed = new Modal.Core.Auth.AccountStore(paths, new Modal.Core.Auth.MicrosoftAuthService(() => null));
+        Check(mixed.Active?.Username == "Fake", "an offline name saved as in use isn't: the Microsoft account is");
+        Check(mixed.Accounts.Count == 1 && mixed.Accounts[0].Username == "Fake", "the account menu lists only Microsoft accounts");
+        Check(mixed.OfflineAccounts.Count == 1 && mixed.OfflineAccounts[0].Username == "Steve", "the offline picker lists the offline name");
+        mixed.SetActive(mixed.OfflineAccounts[0]);
+        Check(mixed.Active?.Username == "Fake", "an offline name can't be made the account in use");
+    }
+
+    private static async Task<bool> ThrowsAsync<T>(Func<Task> action) where T : Exception
+    {
+        try { await action(); return false; }
+        catch (T) { return true; }
+        catch { return false; }
     }
 
     private static void Check(bool ok, string what)

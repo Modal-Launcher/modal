@@ -8,6 +8,12 @@ namespace Modal.Core.Mods;
 /// </summary>
 public sealed partial record ProjectAddress(ModSource Source, string Project, ContentType? Type)
 {
+    /// <summary>
+    /// A Modrinth plugin's address (modrinth.com/plugin/…). <see cref="Type"/> says mod for it, which is what Modrinth
+    /// files plugins as and how an instance takes one; Discover shows it on its Plugins tab instead.
+    /// </summary>
+    public bool SaysPlugin { get; init; }
+
     // modrinth.com/mod/sodium, modrinth.com/modpack/fabulously-optimized/versions, modrinth.com/project/AANobbMI
     [GeneratedRegex(@"^(?:https?://)?(?:www\.)?modrinth\.com/(mod|modpack|resourcepack|shader|datapack|plugin|project)/([A-Za-z0-9_.\-]{1,64})(?:[/?#].*)?$", RegexOptions.IgnoreCase)]
     private static partial Regex Modrinth();
@@ -34,7 +40,7 @@ public sealed partial record ProjectAddress(ModSource Source, string Project, Co
                 "shader" => ContentType.Shader,
                 "datapack" => ContentType.DataPack,
                 _ => null,
-            });
+            }) { SaysPlugin = m.Groups[1].Value.Equals("plugin", StringComparison.OrdinalIgnoreCase) };
         if (CurseForge().Match(t) is { Success: true } c)
             return new ProjectAddress(ModSource.CurseForge, c.Groups[2].Value, c.Groups[1].Value.ToLowerInvariant() switch
             {

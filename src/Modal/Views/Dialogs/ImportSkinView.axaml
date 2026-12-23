@@ -4,19 +4,14 @@
              xmlns:ui="using:Modal.UI.Controls"
              x:Class="Modal.Views.Dialogs.ImportSkinView"
              x:DataType="dialogs:ImportSkinViewModel"
-             Width="440">
+             Classes="dialog small">
 
-  <StackPanel Margin="32,24,32,24" Spacing="16">
-    <Grid ColumnDefinitions="Auto,*">
-      <ui:SquircleBorder Classes="tile" Width="44" Height="44" VerticalAlignment="Top" Background="{DynamicResource ModalAccentSoftBrush}">
-        <ui:LucideIcon Kind="AtSign" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </ui:SquircleBorder>
-      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-        <TextBlock Text="Copy a player's skin" Classes="h2 wrap" />
-        <TextBlock Text="Enter a Minecraft username. Their current skin is added to your library, where you can wear or edit it."
-                   Classes="secondary wrap" FontSize="13" />
-      </StackPanel>
-    </Grid>
+  <StackPanel Classes="dialog-frame">
+    <StackPanel Classes="dialog-head">
+      <TextBlock Text="Copy a player's skin" Classes="dialog-title" />
+      <TextBlock Text="Enter a Minecraft username. Their current skin is added to your library, where you can wear or edit it."
+                 Classes="dialog-text" />
+    </StackPanel>
 
     <TextBox x:Name="UsernameBox" PlaceholderText="Username" Text="{Binding Username}" MaxLength="16" IsEnabled="{Binding !IsBusy}">
       <TextBox.KeyBindings>
@@ -25,17 +20,17 @@
     </TextBox>
 
     <ui:SquircleBorder Classes="notice danger" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <TextBlock Text="{Binding Error}" Classes="wrap" FontSize="13" />
+      <TextBlock Text="{Binding Error}" Classes="wrap" />
     </ui:SquircleBorder>
 
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+    <ui:DialogButtons>
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
       <Button Classes="accent" Command="{Binding ImportCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="LoaderCircle" Classes="spin" Size="16" IsVisible="{Binding IsBusy}" />
-          <TextBlock Text="Add skin" VerticalAlignment="Center" />
+        <StackPanel Classes="label">
+          <ui:LucideIcon Kind="LoaderCircle" Classes="spin" IsVisible="{Binding IsBusy}" />
+          <TextBlock Text="Add skin" />
         </StackPanel>
       </Button>
-    </StackPanel>
+    </ui:DialogButtons>
   </StackPanel>
 </UserControl>

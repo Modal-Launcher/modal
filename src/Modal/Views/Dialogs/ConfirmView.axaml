@@ -2,29 +2,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Modal.ViewModels.Dialogs"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
              x:Class="Modal.Views.Dialogs.ConfirmView"
              x:DataType="dialogs:ConfirmViewModel"
-             Width="440">
+             Classes="dialog small">
 
-  <StackPanel Margin="32,24,32,24" Spacing="16">
-    <Grid ColumnDefinitions="Auto,*">
-      <Panel Width="44" Height="44" VerticalAlignment="Top">
-        <ui:SquircleBorder Classes="tile" Background="{DynamicResource ModalDangerSoftBrush}" IsVisible="{Binding IsDanger}">
-          <ui:LucideIcon Kind="{Binding Icon}" Foreground="{DynamicResource ModalDangerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </ui:SquircleBorder>
-        <ui:SquircleBorder Classes="tile" Background="{DynamicResource ModalAccentSoftBrush}" IsVisible="{Binding IsNotDanger}">
-          <ui:LucideIcon Kind="{Binding Icon}" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </ui:SquircleBorder>
-      </Panel>
-      <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="8">
-        <TextBlock Text="{Binding Title}" Classes="h2 wrap" />
-        <TextBlock Text="{Binding Message}" Classes="secondary wrap" FontSize="13" />
+  <DockPanel Classes="dialog-frame open-top">
+    <ui:DialogButtons DockPanel.Dock="Bottom">
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+      <Button x:Name="Go" Classes.danger="{Binding IsDanger}" Classes.accent="{Binding IsNotDanger}" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" />
+    </ui:DialogButtons>
+
+    <!-- All but the buttons scrolls, picture and all -->
+    <ui:DialogBody IsUnderTitle="False">
+      <StackPanel Spacing="24">
+        <scenes:ConfirmScene Picture="{Binding Picture}" IsDone="{Binding IsDone}" ArmedBy="{Binding #Go}" IsVisible="{Binding HasPicture}" />
+
+        <StackPanel Classes="dialog-head">
+          <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+          <TextBlock Text="{Binding Message}" Classes="dialog-text" />
+        </StackPanel>
       </StackPanel>
-    </Grid>
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
-      <Button Classes="danger" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsVisible="{Binding IsDanger}" />
-      <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsVisible="{Binding IsNotDanger}" />
-    </StackPanel>
-  </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
 </UserControl>

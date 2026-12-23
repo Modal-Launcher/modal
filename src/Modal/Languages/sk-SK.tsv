@@ -89,7 +89,7 @@ Unknown author	Neznámy autor
 Know when a game starts and stops	Vedieť, kedy sa hra začne a skončí
 Which instance, its Minecraft version, how long you played and whether it crashed.	Ktorá inštancia, jej verzia Minecraftu, ako dlho si hral a či spadla.
 Show notifications	Zobrazovať oznámenia
-Small notes in the corner, with its name on them.	Krátke správy v rohu, s jeho menom.
+Small notes in the corner, with its name on them. At most 3 a minute.	Krátke správy v rohu, s jeho menom. Najviac 3 za minútu.
 Keep a little data of its own	Uchovávať trochu vlastných údajov
 Up to 64 KB, only its own. Deleted with the module.	Až 64 KB, len vlastné. Zmažú sa s modulom.
 Add a card to Home	Pridať kartu na Domov
@@ -149,7 +149,7 @@ Connect to the internet	Pripojiť sa na internet
 Only {0}. Those sites see your IP address and what it sends them.	Len {0}. Tieto stránky vidia tvoju IP adresu a čo im posiela.
 The sites it reaches see your IP address and what it sends them.	Stránky, ktoré osloví, vidia tvoju IP adresu a čo im posiela.
 See your instances	Vidieť tvoje inštancie
-Their names, versions, loaders, mods and memory.	Ich názvy, verzie, loadery, mody a pamäť.
+Their names, versions, loaders, memory, mods and other content.	Ich názvy, verzie, loadery, pamäť, mody a ďalší obsah.
 Read and edit instance files	Čítať a upravovať súbory inštancií
 Text files like configs and options. Never mods or programs, but a bad change can break an instance.	Textové súbory ako konfigurácie a možnosti. Nikdy mody ani programy, ale zlá zmena môže inštanciu pokaziť.
 Start games and change memory	Spúšťať hry a meniť pamäť
@@ -162,7 +162,7 @@ Deny	Odmietnuť
 Allow all	Povoliť všetko
 Allow selected	Povoliť vybrané
 Add without them	Pridať bez nich
-The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it.	Žlté siahajú ďalej: na tvoje inštancie alebo internet. Vypni ich, ak autorovi neveríš.
+The ones in yellow reach further: your instances, your worlds or the internet. Turn them off unless you trust who made it.	Tie žlté siahajú ďalej: na tvoje inštancie, tvoje svety alebo internet. Vypni ich, ak autorovi nedôveruješ.
 Nothing else: no programs, nothing on your PC outside Modal.	Nič ďalšie: žiadne programy, nič na tvojom PC mimo Modalu.
 From {0}	Od {0}
 A page from {0}, not part of Modal	Stránka od {0}, nie je súčasťou Modalu
@@ -270,9 +270,9 @@ Add modpacks from Modrinth and CurseForge to your Instances page. Modal asks you
 Delete instances	Mazať inštancie
 Modal asks you each time. A deleted instance can't be brought back.	Modal sa zakaždým opýta. Zmazanú inštanciu nemožno obnoviť.
 Access logs	Prístup k záznamom
-Your instances' logs and crash reports, past ones too. They can include your username and folder names.	Záznamy a hlásenia o pádoch tvojich inštancií, aj staršie. Môžu obsahovať tvoje používateľské meno a názvy priečinkov.
+Your instances' logs and crash reports, past ones too, and what a game logs while it runs. They can include your username and folder names.	Logy a hlásenia o pádoch tvojich inštancií, aj staršie, a čo hra zapisuje, kým beží. Môžu obsahovať tvoje používateľské meno a názvy priečinkov.
 Access console	Prístup ku konzole
-What your servers' consoles say, including players' names and addresses. It can't type in them.	Čo hovoria konzoly tvojich serverov, vrátane mien a adries hráčov. Nemôže do nich písať.
+What your servers' consoles say, including players' names and addresses.	Čo vypisujú konzoly tvojich serverov, vrátane mien a adries hráčov.
 Add and manage instances from files	Pridávať a spravovať inštancie zo súborov
 Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	Pridávať súbory JAR a inštancie odkiaľkoľvek a meniť argumenty Javy a Javu. To môže spúšťať programy v tvojom počítači. Modal sa zakaždým opýta.
 Edit the sidebar	Upraviť bočný panel
@@ -342,7 +342,7 @@ Seasonal events	Sezónne udalosti
 Modal dresses up for times of the year, like Halloween. Open the list to choose which.	Modal sa v istých obdobiach roka prezlečie, napríklad na Halloween. Otvor zoznam a vyber ktoré.
 Choose which events	Vybrať udalosti
 Halloween	Halloween
-31 October: pumpkin colours, a moon and bats, and a different game while you're offline.	31. októbra: tekvicové farby, mesiac a netopiere a iná hra, keď si offline.
+31 October: pumpkin colors, a moon and bats, and a different game while you're offline.	31. októbra: tekvicové farby, mesiac a netopiere a iná hra, keď si offline.
 Float the ghost through the graveyard while you wait to get back online. Candy in a row scores more, and golden pumpkins are worth five.	Preveď ducha cintorínom, kým sa vráti pripojenie. Cukríky za sebou dávajú viac bodov a zlaté tekvice majú päť.
 Click or press Space to float	Klikni alebo stlač medzerník a vznášaj sa
 Boo! Click or press Space to haunt again	Bú! Klikni alebo stlač medzerník a straš znova
@@ -546,6 +546,97 @@ Modal {0} is out	Vyšiel Modal {0}
 Results, and picks on Home	Výsledky a tipy na Domov
 Recommendations	Odporúčania
 For safety, updates install once they've been out for a day.	Z bezpečnostných dôvodov sa aktualizácie inštalujú až deň po vydaní.
+Skip Fabric's error window	Preskočiť chybové okno Fabricu
+When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	Keď Modal vie, čo sa pokazilo, ukáže ti to aj s opravou a Fabric to už neukazuje znova.
+Checking for malware	Hľadanie malvéru
+Malware found	Našiel sa malvér
+Modgrade found malware in these files, so Minecraft didn't start. Remove them before you play.	Modgrade v týchto súboroch našiel malvér, takže sa Minecraft nespustil. Pred hraním ich odstráň.
+Don't play	Nehrať
+Remove and play	Odstrániť a hrať
+Removed 1 file with malware	Odstránený 1 súbor s malvérom
+Removed {0:n} files with malware	Odstránené súbory s malvérom: {0}
+
+# Module API 4: permissions, instance tabs, launch checks and world backups
+Add a tab to instances	Pridať kartu k inštanciám
+"{0}" on every instance's page, with its own text and buttons.	„{0}“ na stránke každej inštancie, s vlastným textom a tlačidlami.
+A tab on every instance's page, with its own text and buttons.	Karta na stránke každej inštancie, s vlastným textom a tlačidlami.
+Know what happens in Modal	Vedieť, čo sa deje v Modale
+When a game starts and stops (which instance, for how long, whether it crashed), instances are added or deleted, and servers start or stop.	Kedy sa hra spustí a skončí (ktorá inštancia, ako dlho, či spadla), kedy sa inštancie pridajú alebo zmažú a kedy sa servery spustia alebo zastavia.
+Check games before they start	Kontrolovať hry pred spustením
+It can ask you to wait before a game starts, saying why. You can always play anyway.	Môže ťa pred spustením hry požiadať, aby si počkal, a povedať prečo. Vždy môžeš hrať aj tak.
+Look things up on Modrinth and CurseForge	Vyhľadávať na Modrinthe a CurseForge
+Search projects and see their versions, through Modal. It can't add anything with this.	Hľadať projekty a vidieť ich verzie, cez Modal. Nemôže tým nič pridať.
+Copy text	Kopírovať text
+Only when you click one of its buttons. It can't read what you copied.	Len keď klikneš na niektoré z jeho tlačidiel. Nemôže čítať, čo si skopíroval.
+Open web pages	Otvárať webové stránky
+In your browser, only when you click one of its buttons.	V tvojom prehliadači, len keď klikneš na niektoré z jeho tlačidiel.
+Save and open files you choose	Ukladať a otvárať súbory, ktoré vyberieš
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Len keď klikneš na niektoré z jeho tlačidiel, a len súbor, ktorý vyberieš vo vlastnom okne svojho počítača. Len textové súbory.
+Know your Minecraft name	Poznať tvoje meno v Minecrafte
+Your player name and UUID. Never your password or sign-in.	Tvoje herné meno a UUID. Nikdy tvoje heslo ani prihlásenie.
+Change instances	Meniť inštancie
+Add mods from Modrinth and CurseForge (Modal asks you first), update mods and modpacks, rename instances, change their icons, memory and game window.	Pridávať mody z Modrinthu a CurseForge (Modal sa ťa najprv opýta), aktualizovať mody a modpacky, premenúvať inštancie, meniť ich ikony, pamäť a okno hry.
+Start and stop games	Spúšťať a zastavovať hry
+It can start an instance, and stop a game when you click one of its buttons. Modal tells you each time. Never Java arguments.	Môže spustiť inštanciu a zastaviť hru, keď klikneš na niektoré z jeho tlačidiel. Modal ti to zakaždým povie. Nikdy argumenty Javy.
+New instances, and modpacks from Modrinth and CurseForge. Modal asks you each time, showing the size.	Nové inštancie a modpacky z Modrinthu a CurseForge. Modal sa zakaždým opýta a ukáže veľkosť.
+Back up and restore worlds	Zálohovať a obnovovať svety
+See your worlds and keep backups of them. Putting a backup back asks you first, and backs up the world as it is.	Vidí tvoje svety a uchováva ich zálohy. Pred vrátením zálohy sa opýta a zazálohuje svet, ako je teraz.
+See your screenshots	Vidieť tvoje snímky obrazovky
+Their names and dates, and show them on its pages. The pictures themselves never reach it.	Ich názvy a dátumy, a zobraziť ich na svojich stránkach. Samotné obrázky sa k nemu nikdy nedostanú.
+Run your servers	Spravovať tvoje servery
+Start and stop your servers and type commands in their consoles, like an operator.	Spúšťať a zastavovať tvoje servery a písať príkazy do ich konzol, ako operátor.
+Last used at {0}	Naposledy použité o {0}
+It can see things about you and reach the internet, so it could send what it sees to {0}.	Môže vidieť veci o tebe a dostať sa na internet, takže by mohol to, čo vidí, poslať na {0}.
+This tab comes from a module made by Modal.	Táto karta pochádza z modulu od Modalu.
+Everything in this tab comes from {0}, not from Modal.	Všetko na tejto karte pochádza od {0}, nie od Modalu.
+Play anyway	Aj tak hrať
+{0} asks you to wait	{0} ťa žiada, aby si počkal
+Put {0} back as it was?	Vrátiť {0} do pôvodného stavu?
+The world is replaced with this backup. The world as it is now is backed up first, so this can be undone.	Svet sa nahradí touto zálohou. Svet, ako je teraz, sa najprv zazálohuje, takže sa to dá vrátiť.
+The world is added back to the instance from this backup.	Svet sa z tejto zálohy vráti do inštancie.
+Backup from	Záloha z
+Put it back	Vrátiť
+A new instance on your Instances page. Modal downloads the game from Mojang, and the loader from its makers.	Nová inštancia na stránke Inštancie. Modal stiahne hru od Mojangu a loader od jeho tvorcov.
+{0} stopped {1}	{0} zastavil {1}
+{0} is stopping {1}	{0} zastavuje {1}
+{0} put {1} back	{0} vrátil {1}
+The world as it was is kept as a backup too.	Svet v pôvodnom stave zostáva tiež ako záloha.
+Save a file from {0}	Uložiť súbor z {0}
+Open a file for {0}	Otvoriť súbor pre {0}
+Text files	Textové súbory
+
+# Module API 4: modules' parts in Modal's own screens
+Add to Modal's screens	Pridávať do obrazoviek Modalu
+Parts of its own, with its name on them, on: {0}. You can hide each one where it shows.	Vlastné časti s jeho menom na: {0}. Každú môžeš skryť tam, kde sa zobrazuje.
+an instance's Content tab	karte Content inštancie
+an instance's Logs tab	karte Logy inštancie
+an instance's Settings tab	karte Nastavenia inštancie
+a server's page	stránke servera
+a project's page in Discover	stránke projektu v Objavovať
+Hide here	Skryť tu
+Show it again in Settings › Modules	Znova zobrazíš v Nastaveniach › Moduly
+Show it again in Settings › Modules.	Znova zobrazíš v Nastaveniach › Moduly.
+{0} is hidden from {1}	{0} je skrytý na {1}
+Hidden from {0}	Skryté na: {0}
+Name (3 to 16 letters, digits or _)	Meno (3 až 16 písmen, číslic alebo _)
+Pick an account to keep playing.	Vyberte účet a hrajte ďalej.
+Offline play isn't unlocked on this PC yet.	Hranie offline zatiaľ na tomto PC nie je odomknuté.
+Your Microsoft account name	Meno vášho účtu Microsoft
+Add offline name	Pridať offline meno
+Try connecting again	Skúsiť sa znova pripojiť
+Play as {0}	Hrať ako {0}
+Don't own it yet?	Ešte hru nemáte?
+Get Minecraft	Získať Minecraft
+Still no connection.	Stále žiadne pripojenie.
+Sign in once with a Microsoft account that owns Minecraft: Java Edition. After that, you can play offline whenever Modal has been online in the last two weeks.	Raz sa prihláste účtom Microsoft, ktorý vlastní Minecraft: Java Edition. Potom môžete hrať offline, ak bol Modal za posledné dva týždne online.
+Modal hasn't checked in the last two weeks that your Microsoft account owns Minecraft: Java Edition. Connect to the internet and open Modal once, and you can play offline again.	Modal za posledné dva týždne neoveril, že váš účet Microsoft vlastní Minecraft: Java Edition. Pripojte sa na internet a raz otvorte Modal, potom budete môcť znova hrať offline.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	Hodiny tohto PC idú pozadu, takže Modal nevie zistiť, ako dávno overil, že váš účet Microsoft vlastní Minecraft: Java Edition. Nastavte správny čas a skúste to znova.
+You're online, so play with your Microsoft account. Offline accounts are only for when there's no internet.	Ste online, tak hrajte so svojím účtom Microsoft. Offline účty sú len pre chvíle bez internetu.
+A name is 3 to 16 letters, digits or underscores.	Meno má 3 až 16 písmen, číslic alebo podčiarkovníkov.
+That's your Microsoft account's name, which is already in the list.	To je meno vášho účtu Microsoft, ktoré už v zozname je.
+This account isn't in Modal any more.	Tento účet už v Modale nie je.
+You're offline	Ste offline
+Try again	Skúsiť znova
 Sandbox the game	Hra v sandboxe
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Módy môžu meniť iba svoju inštanciu a nemôžu čítať vaše ostatné súbory ani prihlásenie. Niektoré módy, ktoré používajú súbory inde, nemusia fungovať.
 Let it reach your local network	Povoliť prístup do lokálnej siete
@@ -571,3 +662,27 @@ This instance shares folders with {0} (Settings › Sync), which runs without th
 Modal is locked while the game runs	Modal je počas hry zamknutý
 The game runs in the sandbox, but it shares this X11 display with Modal, and X11 lets any program click and type in other windows. So that a mod can't use Modal to get out, Modal unlocks when the game closes.	Hra beží v sandboxe, ale zdieľa s Modalom tento displej X11 a X11 dovoľuje každému programu klikať a písať do iných okien. Aby mód nemohol Modal použiť na únik, Modal sa odomkne, keď sa hra zavrie.
 Stop the game	Ukončiť hru
+# Modal 2.0: buttons
+Close	Zavrieť
+
+# Modal 2.0: instance categories
+New category	Nová kategória
+Category options	Možnosti kategórie
+Rename	Premenovať
+Move up	Posunúť nahor
+Move down	Posunúť nadol
+Delete category	Odstrániť kategóriu
+Its instances stay: they move out of the category.	Jej inštancie zostanú: len sa z kategórie vyberú.
+Drag instances here to file them in this category.	Presuň sem inštancie, aby si ich zaradil do tejto kategórie.
+Move to	Presunúť do
+No category	Bez kategórie
+New	Nový
+Any version, modded or not	Akákoľvek verzia, s modmi aj bez
+Category	Kategória
+A group to drag instances into	Skupina, do ktorej presuniete inštancie
+A Modrinth .mrpack on this PC	Modrinth .mrpack v tomto počítači
+Rename category	Premenovať kategóriu
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Presuňte do nej inštancie, aby boli pokope. Dá sa otvoriť aj zavrieť, takže neprekážajú, kým ich nepotrebujete.
+Its instances stay in it.	Jej inštancie v nej zostanú.
+Create category	Vytvoriť kategóriu
+Category name	Názov kategórie

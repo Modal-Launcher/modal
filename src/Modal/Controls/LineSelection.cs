@@ -67,9 +67,9 @@ public static class LineSelection
             list.PropertyChanged += (_, e) => { if (e.Property == ItemsControl.ItemsSourceProperty) Watch(); };
             Watch();
 
-            var copy = new MenuItem { Header = "Copy", InputGesture = new KeyGesture(Key.C, KeyModifiers.Control) };
+            var copy = new MenuItem { Header = "Copy", InputGesture = Modal.UI.Controls.CommandKey.Copy };
             copy.Click += (_, _) => Copy();
-            var selectAll = new MenuItem { Header = "Select all", InputGesture = new KeyGesture(Key.A, KeyModifiers.Control) };
+            var selectAll = new MenuItem { Header = "Select all", InputGesture = Modal.UI.Controls.CommandKey.SelectAll };
             selectAll.Click += (_, _) => SelectAll();
             _menu = new MenuFlyout { Items = { copy, selectAll } };
             _menu.Opening += (_, _) => copy.IsEnabled = HasSelection;
@@ -210,7 +210,7 @@ public static class LineSelection
 
         private void OnKeyDown(object? sender, KeyEventArgs e)
         {
-            if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+            if (!Modal.UI.Controls.CommandKey.IsHeld(e.KeyModifiers)) return;
             if (e.Key == Key.A)
             {
                 SelectAll();

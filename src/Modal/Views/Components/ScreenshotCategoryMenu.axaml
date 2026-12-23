@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             x:Class="Modal.Views.Components.ScreenshotCategoryMenu"
+             x:DataType="pages:ScreenshotCategoryViewModel">
+  <!--
+    A screenshots category's menu (its … button, or a right-click on its name): everything dragging it does, for the
+    keyboard too. Deleting it keeps its screenshots: they go back under their days.
+  -->
+  <StackPanel Width="230" Spacing="4" controls:MenuRows.ClosesOnClick="True">
+    <Button Classes="menu-row" Command="{Binding RenameCommand}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="Pencil" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Rename" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Border Classes="divider" Margin="8,4" />
+    <Button Classes="menu-row" Command="{Binding MoveUpCommand}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="ChevronUp" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Move up" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Button Classes="menu-row" Command="{Binding MoveDownCommand}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="ChevronDown" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Move down" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Button Classes="menu-row" Command="{Binding StandBesideCommand}" IsVisible="{Binding CanStandBeside}">
+      <Grid ColumnDefinitions="16,*" ColumnSpacing="16">
+        <ui:LucideIcon Kind="ChevronRight" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Grid.Column="1" Text="{Binding BesideText}" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+      </Grid>
+    </Button>
+    <!-- How much of its row it takes, when it shares it -->
+    <Button Classes="menu-row" Command="{Binding WidenCommand}" IsVisible="{Binding SharesLine}" IsEnabled="{Binding CanWiden}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="Plus" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Wider" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Button Classes="menu-row" Command="{Binding NarrowCommand}" IsVisible="{Binding SharesLine}" IsEnabled="{Binding CanNarrow}">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="Minus" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+        <TextBlock Text="Narrower" Foreground="{DynamicResource ModalTextBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <Border Classes="divider" Margin="8,4" />
+    <Button Classes="menu-row" Command="{Binding DeleteCommand}"
+            ToolTip.Tip="Its screenshots stay: they go back under their days.">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <ui:LucideIcon Kind="Trash2" Size="16" Foreground="{DynamicResource ModalDangerBrush}" />
+        <TextBlock Text="Delete category" Foreground="{DynamicResource ModalDangerBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+  </StackPanel>
+</UserControl>

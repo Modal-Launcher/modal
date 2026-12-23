@@ -6,7 +6,7 @@
         x:DataType="local:InstallerViewModel"
         Title="Modal Setup"
         Icon="/Assets/modal.ico"
-        Width="800" Height="500" CanResize="False"
+        Width="824" Height="500" CanResize="False"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
         WindowDecorations="BorderOnly"
@@ -121,12 +121,21 @@
         <Panel Classes="step" Classes.active="{Binding IsWelcome}" IsEnabled="{Binding IsWelcome}">
           <DockPanel Margin="40,8,40,32">
             <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto">
-              <TextBlock Text="{Binding SizeText}" Classes="muted caption" VerticalAlignment="Center" />
-              <Button Grid.Column="1" Classes="ghost" Content="Cancel" Margin="0,0,8,0" Command="{Binding CancelCommand}" />
+              <!-- What Modal takes up; when the drive has less room than that, how much it has, in red -->
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <ui:LucideIcon Kind="HardDrive" Size="16" Foreground="{DynamicResource ModalTextBrush}" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="caption" Foreground="{DynamicResource ModalTextBrush}">
+                    <Run Text="Modal will use on disk:" /><Run Text=" " /><Run Text="{Binding SizeText, Mode=OneWay}" Foreground="{DynamicResource ModalTextMutedBrush}" />
+                  </TextBlock>
+                  <TextBlock Classes="caption" Text="{Binding FreeSpaceText}" IsVisible="{Binding IsLowOnSpace}" Foreground="{DynamicResource ModalDangerBrush}" />
+                </StackPanel>
+              </StackPanel>
+              <Button Grid.Column="1" Classes="ghost large" Content="Cancel" Margin="0,0,8,0" Command="{Binding CancelCommand}" />
               <Button Grid.Column="2" Classes="accent large" MinWidth="140" Command="{Binding InstallCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Download" />
-                  <TextBlock Text="{Binding ActionText}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding ActionText}" />
                 </StackPanel>
               </Button>
             </Grid>
@@ -188,10 +197,10 @@
           <DockPanel Margin="40,8,40,32">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
               <Button Classes="accent large" MinWidth="160" Command="{Binding FinishCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Play" IsVisible="{Binding LaunchWhenDone}" />
-                  <TextBlock Text="Launch Modal" VerticalAlignment="Center" IsVisible="{Binding LaunchWhenDone}" />
-                  <TextBlock Text="Finish" VerticalAlignment="Center" IsVisible="{Binding !LaunchWhenDone}" />
+                  <TextBlock Text="Launch Modal" IsVisible="{Binding LaunchWhenDone}" />
+                  <TextBlock Text="Finish" IsVisible="{Binding !LaunchWhenDone}" />
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -214,24 +223,24 @@
         <Panel Classes="step" Classes.active="{Binding IsError}" IsEnabled="{Binding IsError}">
           <DockPanel Margin="40,8,40,32">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-              <Button Classes="ghost" Content="Close" Command="{Binding CancelCommand}" />
-              <Button Classes="accent" Command="{Binding RetryCommand}" IsVisible="{Binding !IsWaitingForModal}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="ghost large" Content="Close" Command="{Binding CancelCommand}" />
+              <Button Classes="accent large" Command="{Binding RetryCommand}" IsVisible="{Binding !IsWaitingForModal}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="RotateCcw" />
-                  <TextBlock Text="Try again" VerticalAlignment="Center" />
+                  <TextBlock Text="Try again" />
                 </StackPanel>
               </Button>
               <!-- Modal is open: setup waits, and carries on as soon as it's closed (by the user or by this button) -->
-              <Button Classes="accent" Command="{Binding CloseModalCommand}" IsVisible="{Binding IsModalOpen}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="accent large" Command="{Binding CloseModalCommand}" IsVisible="{Binding IsModalOpen}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="X" />
-                  <TextBlock Text="Close Modal" VerticalAlignment="Center" />
+                  <TextBlock Text="Close Modal" />
                 </StackPanel>
               </Button>
-              <Button Classes="danger" Command="{Binding EndModalCommand}" IsVisible="{Binding IsModalStuck}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="danger large" Command="{Binding EndModalCommand}" IsVisible="{Binding IsModalStuck}">
+                <StackPanel Classes="label">
                   <ui:LucideIcon Kind="Power" />
-                  <TextBlock Text="End Modal" VerticalAlignment="Center" />
+                  <TextBlock Text="End Modal" />
                 </StackPanel>
               </Button>
             </StackPanel>

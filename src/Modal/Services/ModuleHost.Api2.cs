@@ -27,16 +27,18 @@ public sealed partial class ModuleHost
     /// </summary>
     internal IReadOnlyCollection<string> GrantsOf(ModuleViewModel vm)
     {
-        if (vm.IsDev) return vm.Manifest.Permissions;
-        if (Settings.ModuleGrants.TryGetValue(vm.Id, out var granted)) return granted;
-        return vm.Manifest.Permissions.Where(p => !ModuleManifest.WarningPermissions.Contains(p) && !ModuleManifest.DangerPermissions.Contains(p)).ToList();
+        // A folder being written: everything it asks for, and of what's "optional", what was said yes to
+        if (vm.IsDev) return vm.Manifest.Permissions.Concat(vm.Manifest.Optional.Where(p => Settings.ModuleGrants.TryGetValue(vm.Id, out var yes) && yes.Contains(p))).ToList();
+        // (Saved before API 4, some under their old names)
+        if (Settings.ModuleGrants.TryGetValue(vm.Id, out var granted)) return granted.Select(ModuleManifest.Current).OfType<string>().Distinct().ToList();
+        return vm.Manifest.Permissions.Where(p => !ModuleConsent.IsRisky(p)).ToList();
     }
 
     /// <summary>A switch in its row: saved, and it starts again with that.</summary>
     internal void SetGrant(ModuleViewModel vm, string permission, bool on)
     {
         if (vm.IsDev) return;
-        if (!Settings.ModuleGrants.TryGetValue(vm.Id, out var granted)) Settings.ModuleGrants[vm.Id] = granted = GrantsOf(vm).ToList();
+        var granted = Settings.ModuleGrants[vm.Id] = GrantsOf(vm).ToList();
         if (on == granted.Contains(permission)) return;
         if (on) granted.Add(permission);
         else granted.Remove(permission);
@@ -80,7 +82,9 @@ public sealed partial class ModuleHost
                 var replaced = Find(source.Manifest.Id)?.Version;
                 var vm = Add(source, grants);
                 if (replaced is not null) Toasts.Success($"{vm.Name} updated to {vm.Version}");
-                else if (vm.IsSupported) Toasts.Success($"{vm.Name} added", "It's on. Turn it off in Settings › Modules any time.");
+                else if (vm.IsSupported) Toasts.Success($"{vm.Name} added", vm.Manifest.Permissions.All(vm.Has)
+                    ? "It's on. Turn it off in Settings › Modules any time."
+                    : "It's on, without the permissions you left off. Change them in Settings › Modules any time.");
                 else Toasts.Info($"{vm.Name} added", "It stays off until Modal can run it.");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -133,22 +137,38 @@ public sealed partial class ModuleHost
         ShowNextPopup();
     }
 
+    private readonly List<ModulePopupViewModel> _openPopups = new();
+
+    /// <summary>A pop-up that's open (or waiting its turn), as its module has it now; null closes it.</summary>
+    internal void RedrawPopup(ModuleViewModel vm, int id, ModulePopup? popup)
+    {
+        if (_openPopups.Concat(_popupQueue).FirstOrDefault(p => ReferenceEquals(p.Module, vm) && p.Id == id) is not { } open) return;
+        if (popup is not null) open.Show(popup);
+        else if (ReferenceEquals(_services.Dialogs.Current, open)) open.Dismiss();
+        else open.IsDropped = true;
+    }
+
     private void ShowNextPopup()
     {
         if (_services.Dialogs.Current is not null) return;
         while (_popupQueue.TryDequeue(out var next))
         {
             if (!next.Module.IsRunning) continue;
-            _ = ShowAsync(next);
+            if (next.IsDropped) { next.Module.PopupClosed(next.Id); continue; }
+            _ = ShowPopupAsync(next);
             return;
         }
+    }
 
-        async Task ShowAsync(ModulePopupViewModel popup)
-        {
-            popup.Module.AddLog("pop-up: " + popup.Title);
-            await _services.Dialogs.ShowAsync(popup);
-            popup.Module.PopupClosed(popup.Id);
-        }
+    private async Task ShowPopupAsync(ModulePopupViewModel popup)
+    {
+        if (!popup.WasShown) popup.Module.AddLog("pop-up: " + popup.Title);
+        popup.WasShown = true;
+        if (!_openPopups.Contains(popup)) _openPopups.Add(popup);
+        await _services.Dialogs.ShowAsync(popup);
+        if (popup.IsAside) return; // (Modal is asking something, and it comes back)
+        _openPopups.Remove(popup);
+        popup.Module.PopupClosed(popup.Id);
     }
 
     // ------------------------------------------------------------ the internet
@@ -162,7 +182,9 @@ public sealed partial class ModuleHost
     /// another site), and every connection checked to be to the public internet (a site's name can point at this PC or
     /// the router, and change between looking up and connecting).
     /// </summary>
-    private static readonly HttpClient Client = new(new SocketsHttpHandler
+    private static readonly HttpClient Client = new(NewHandler()) { Timeout = TimeSpan.FromSeconds(15) };
+
+    private static SocketsHttpHandler NewHandler() => new()
     {
         AllowAutoRedirect = false,
         UseProxy = false,
@@ -186,8 +208,7 @@ public sealed partial class ModuleHost
                 throw;
             }
         },
-    })
-    { Timeout = TimeSpan.FromSeconds(15) };
+    };
 
     private static readonly HashSet<string> AllowedHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -197,6 +218,7 @@ public sealed partial class ModuleHost
     /// <summary>A request from a module: checked now (what fails here, it hears at once), sent and answered later.</summary>
     internal void Http(ModuleViewModel vm, int id, string method, string url, string headersJson, string? body)
     {
+        vm.Used("network");
         if (!vm.Has("network")) throw new ModuleException("It wasn't allowed to connect to the internet.");
         if (!IsNetworkAgreed(vm.Id))
             throw new ModuleException($"You haven't agreed to its sites yet: open its {(vm.Manifest.Discover is not null ? "tab in Discover" : "page")} first.");
@@ -204,7 +226,7 @@ public sealed partial class ModuleHost
             throw new ModuleException($"\"{ModuleViewModel.Clip(url, 80)}\" isn't an https:// address.");
         if (!vm.Manifest.Network.Contains(uri.IdnHost, StringComparer.OrdinalIgnoreCase))
             throw new ModuleException($"{uri.IdnHost} isn't one of the sites in its module.json ({vm.Hosts}).");
-        if (method is not ("GET" or "POST")) throw new ModuleException("Only GET and POST requests are allowed.");
+        if (method is not ("GET" or "POST" or "PUT" or "PATCH" or "DELETE")) throw new ModuleException("Only GET, POST, PUT, PATCH and DELETE requests are allowed.");
         if (body is not null && Encoding.UTF8.GetByteCount(body) > MaxRequestBytes) throw new ModuleException("That request is bigger than 256 KB.");
         lock (_requestLimits)
         {
@@ -222,6 +244,9 @@ public sealed partial class ModuleHost
         }
         _ = SendAsync(vm, id, method, uri, headers ?? new(), body);
     }
+
+    /// <summary>An address's path for the module's activity: long parts are often keys (a webhook's is), so they aren't written down.</summary>
+    private static string PathForLog(Uri uri) => string.Join('/', uri.AbsolutePath.Split('/').Select(part => part.Length > 32 ? "…" : part));
 
     private static async Task SendAsync(ModuleViewModel vm, int id, string method, Uri uri, Dictionary<string, string> headers, string? body)
     {
@@ -249,13 +274,13 @@ public sealed partial class ModuleHost
                 if (buffer.Length > MaxResponseBytes) throw new HttpRequestException("The answer was bigger than 2 MB.");
             }
             var text = Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
-            Dispatcher.UIThread.Post(() => vm.AddLog($"{method} {uri.IdnHost}{uri.AbsolutePath} → {(int)response.StatusCode}"));
+            Dispatcher.UIThread.Post(() => vm.AddLog($"{method} {uri.IdnHost}{PathForLog(uri)} → {(int)response.StatusCode}"));
             vm.CompleteHttp(id, true, JsonSerializer.Serialize(new { status = (int)response.StatusCode, text }));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or SocketException)
         {
             var why = ex is TaskCanceledException ? "It took longer than 15 seconds." : ex.Message;
-            Dispatcher.UIThread.Post(() => vm.AddLog($"{method} {uri.IdnHost}{uri.AbsolutePath} failed: {why}"));
+            Dispatcher.UIThread.Post(() => vm.AddLog($"{method} {uri.IdnHost}{PathForLog(uri)} failed: {why}"));
             vm.CompleteHttp(id, false, why);
         }
     }
@@ -263,6 +288,7 @@ public sealed partial class ModuleHost
     private static readonly Dictionary<string, Avalonia.Media.Imaging.Bitmap> Images = new();
     private static readonly Queue<string> ImageOrder = new();
     private const int MaxImageBytes = 5 * 1024 * 1024;
+    private const int MaxImages = 200; // (a list of an instance's mods, each with its picture, fits)
 
     /// <summary>
     /// A picture a module shows (its page, its results): only from its own sites, once agreed, through the same client as
@@ -270,8 +296,17 @@ public sealed partial class ModuleHost
     /// </summary>
     internal static async Task<Avalonia.Media.Imaging.Bitmap?> LoadImageAsync(ModuleViewModel vm, string url, int width)
     {
-        if (!vm.Has("network") || vm.NeedsNetworkAgreement || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
-            || !vm.Manifest.Network.Contains(uri.IdnHost, StringComparer.OrdinalIgnoreCase)) return null;
+        // A screenshot or a world's icon on this PC: Modal shows it, the module only ever had its name
+        if (url.StartsWith("screenshot:", StringComparison.Ordinal) || url.StartsWith("world:", StringComparison.Ordinal)
+            || url.StartsWith("skin:", StringComparison.Ordinal))
+            return AppServices.Current?.Modules.LocalImagePath(vm, url) is { } local ? await LocalImageAsync(local, width) : null;
+        // A picture it brought with it
+        if (url.StartsWith("asset:", StringComparison.Ordinal)) return await AssetImageAsync(vm, url["asset:".Length..], width);
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort) return null;
+        // Its own sites once agreed; with "platforms", the pictures Modrinth and CurseForge show for what it looked up
+        var own = vm.Has("network") && !vm.NeedsNetworkAgreement && vm.Manifest.Network.Contains(uri.IdnHost, StringComparer.OrdinalIgnoreCase);
+        var platform = vm.Has("platforms") && PlatformImageHosts.Contains(uri.IdnHost);
+        if (!own && !platform) return null;
         var key = $"{url}|{width}";
         if (Images.TryGetValue(key, out var cached)) return cached;
         try
@@ -283,10 +318,57 @@ public sealed partial class ModuleHost
             var bitmap = await Task.Run(() => Avalonia.Media.Imaging.Bitmap.DecodeToWidth(new MemoryStream(bytes), Math.Clamp(width, 16, 1600)));
             Images[key] = bitmap;
             ImageOrder.Enqueue(key);
-            while (ImageOrder.Count > 48 && ImageOrder.TryDequeue(out var old)) Images.Remove(old);
+            while (ImageOrder.Count > MaxImages && ImageOrder.TryDequeue(out var old)) Images.Remove(old);
             return bitmap;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or SocketException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static readonly HashSet<string> PlatformImageHosts = new(StringComparer.OrdinalIgnoreCase) { "cdn.modrinth.com", "media.forgecdn.net" };
+
+    private static async Task<Avalonia.Media.Imaging.Bitmap?> AssetImageAsync(ModuleViewModel vm, string name, int width)
+    {
+        if (vm.Source.File(name) is not { } bytes) return null;
+        var key = $"asset:{vm.Id}/{name}|{width}|{bytes.Length}|{vm.Version}";
+        if (!vm.IsDev && Images.TryGetValue(key, out var cached)) return cached;
+        try
+        {
+            var bitmap = await Task.Run(() => Avalonia.Media.Imaging.Bitmap.DecodeToWidth(new MemoryStream(bytes), Math.Clamp(width, 16, 1600)));
+            if (!vm.IsDev)
+            {
+                Images[key] = bitmap;
+                ImageOrder.Enqueue(key);
+                while (ImageOrder.Count > MaxImages && ImageOrder.TryDequeue(out var old)) Images.Remove(old);
+            }
+            return bitmap;
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static async Task<Avalonia.Media.Imaging.Bitmap?> LocalImageAsync(string path, int width)
+    {
+        var key = $"{path}|{width}|{File.GetLastWriteTimeUtc(path).Ticks}";
+        if (Images.TryGetValue(key, out var cached)) return cached;
+        try
+        {
+            if (new FileInfo(path).Length > 32 * 1024 * 1024) return null;
+            var bitmap = await Task.Run(() =>
+            {
+                using var file = File.OpenRead(path);
+                return Avalonia.Media.Imaging.Bitmap.DecodeToWidth(file, Math.Clamp(width, 16, 1600));
+            });
+            Images[key] = bitmap;
+            ImageOrder.Enqueue(key);
+            while (ImageOrder.Count > MaxImages && ImageOrder.TryDequeue(out var old)) Images.Remove(old);
+            return bitmap;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             return null;
         }
@@ -311,34 +393,39 @@ public sealed partial class ModuleHost
     // ------------------------------------------------------------ instances
 
     private sealed record InstanceInfo(string Id, string Name, string Version, string Loader, string? LoaderVersion, int MemoryMb,
-        double PlaytimeMinutes, DateTimeOffset? LastPlayed, string GameDirectory, int? WindowWidth, int? WindowHeight, string? ModpackProject);
+        double PlaytimeMinutes, DateTimeOffset? LastPlayed, string GameDirectory, int? WindowWidth, int? WindowHeight, string? ModpackProject, bool Running);
 
     /// <summary>The instances as they were last on screen (made on the UI thread, read from the sandboxes').</summary>
     private volatile IReadOnlyList<InstanceInfo> _instances = Array.Empty<InstanceInfo>();
 
     private void WatchInstances()
     {
-        void Snap() => Dispatcher.UIThread.Post(() =>
+        _services.InstanceStore.All.CollectionChanged += (_, _) => SnapInstances();
+        _services.InstanceStore.Changed += SnapInstances;
+        _services.InstanceStore.Changed += ModsMayHaveChanged;
+        SnapInstances();
+    }
+
+    /// <summary>Takes the instances as they are now (a game started or stopped, one was added or changed).</summary>
+    private void SnapInstances() => Dispatcher.UIThread.Post(() =>
         {
             _instances = _services.InstanceStore.All.Select(i => new InstanceInfo(i.Id, i.Name, i.GameVersion, i.LoaderName,
                 i.Model.Config.LoaderVersion, i.Model.Config.MemoryMb ?? Settings.MemoryMb, i.Model.Config.PlaytimeSeconds / 60.0,
-                i.Model.Config.LastPlayed, i.Model.GameDirectory, i.Model.Config.WindowWidth, i.Model.Config.WindowHeight, i.Model.Config.ModpackProjectId)).ToList();
+                i.Model.Config.LastPlayed, i.Model.GameDirectory, i.Model.Config.WindowWidth, i.Model.Config.WindowHeight, i.Model.Config.ModpackProjectId, i.IsRunning)).ToList();
         });
-        _services.InstanceStore.All.CollectionChanged += (_, _) => Snap();
-        _services.InstanceStore.Changed += Snap;
-        Snap();
-    }
 
-    private InstanceInfo InstanceFor(ModuleViewModel vm, string id, string permission)
+    private InstanceInfo InstanceFor(ModuleViewModel vm, string id, params string[] permissions)
     {
-        if (!vm.Has(permission)) throw new ModuleException($"It wasn't allowed \"{permission}\".");
-        return _instances.FirstOrDefault(i => i.Id == id) ?? throw new ModuleException($"There's no instance \"{ModuleViewModel.Clip(id, 40)}\".");
+        var permission = permissions.FirstOrDefault(vm.Has) ?? throw new ModuleException($"It wasn't allowed \"{permissions[0]}\".");
+        vm.Used(permission);
+        return _instances.FirstOrDefault(i => i.Id == id && vm.Sees(id)) ?? throw new ModuleException($"There's no instance \"{ModuleViewModel.Clip(id, 40)}\".");
     }
 
     internal string InstancesJson(ModuleViewModel vm)
     {
         if (!vm.Has("instances.read")) throw new ModuleException("It wasn't allowed to see your instances.");
-        return JsonSerializer.Serialize(_instances.Select(i => new
+        vm.Used("instances.read");
+        return JsonSerializer.Serialize(_instances.Where(i => vm.Sees(i.Id)).Select(i => new
         {
             id = i.Id,
             name = i.Name,
@@ -352,6 +439,7 @@ public sealed partial class ModuleHost
             windowWidth = i.WindowWidth,
             windowHeight = i.WindowHeight,
             modpack = i.ModpackProject,
+            running = i.Running,
         }));
 
         static IEnumerable<string> Mods(string game)
@@ -380,7 +468,7 @@ public sealed partial class ModuleHost
     /// <summary>Starts an instance as Play does, saying so (a module never starts a game quietly), at most once in 30 seconds.</summary>
     internal void Launch(ModuleViewModel vm, string id)
     {
-        var instance = InstanceFor(vm, id, "instances.launch");
+        var instance = InstanceFor(vm, id, "instances.play");
         lock (_launchLimits)
         {
             if (!_launchLimits.TryGetValue(vm.Id, out var limit)) _launchLimits[vm.Id] = limit = new ModuleViewModel.Limiter(1, TimeSpan.FromSeconds(30));
@@ -397,7 +485,7 @@ public sealed partial class ModuleHost
 
     internal void SetMemory(ModuleViewModel vm, string id, double megabytes)
     {
-        var instance = InstanceFor(vm, id, "instances.launch");
+        var instance = InstanceFor(vm, id, "instances.edit", "instances.play");
         if (!double.IsFinite(megabytes)) throw new ModuleException("Memory is a number of megabytes.");
         var mb = (int)Math.Clamp(Math.Round(megabytes / 256) * 256, 512, Math.Max(1024, OsInfo.TotalMemoryMb - 1024));
         Dispatcher.UIThread.Post(() =>

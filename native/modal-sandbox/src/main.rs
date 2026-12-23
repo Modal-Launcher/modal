@@ -85,6 +85,10 @@ struct Launch {
     /// Let the game reach servers on this computer and the local network (Windows; Linux always can).
     #[serde(default)]
     allow_local_network: bool,
+    /// Variables for the game beside the ones the sandbox passes on by itself (Linux: the graphics card, overlays and
+    /// what the player set). Those that lead to a server or socket are still the sandbox's own to set.
+    #[serde(default)]
+    environment: BTreeMap<String, String>,
     /// Files the game may never be given, not even by the player picking them in a file dialog (Modal's own logins
     /// and settings).
     #[serde(default)]
@@ -107,6 +111,18 @@ const ACCESS_NOT_REVOKED: u8 = 90;
 /// The sandbox declined to start the game because of something on this computer a game could reach, or could have
 /// set up itself (see `modrinth_sandbox::Refused`): turning the sandbox off isn't the way out of that.
 const SANDBOX_REFUSED: u8 = 91;
+
+/// Variables the sandbox sets for the game itself, whatever the launch says.
+const KEPT_BY_THE_SANDBOX: &[&str] = &[
+    "DBUS_SESSION_BUS_ADDRESS",
+    "DBUS_SYSTEM_BUS_ADDRESS",
+    "DISPLAY",
+    "PIPEWIRE_REMOTE",
+    "PULSE_SERVER",
+    "WAYLAND_DISPLAY",
+    "XAUTHORITY",
+    "XDG_RUNTIME_DIR",
+];
 
 struct Failure(u8, anyhow::Error);
 
@@ -236,7 +252,14 @@ async fn run() -> Result<i32, Failure> {
         .into_iter()
         .map(|a| SandboxArg::from(a.replace(&launch.token_placeholder, &stand_in)))
         .collect();
-    command.extra_environment = BTreeMap::from([("INSIDE_MODAL_SANDBOX".into(), "1".into())]);
+    command.extra_environment = launch
+        .environment
+        .into_iter()
+        // Never the way out of the sandbox a variable can be: its own bus, sound and display addresses stay.
+        .filter(|(name, _)| !KEPT_BY_THE_SANDBOX.contains(&name.as_str()))
+        .map(|(name, value)| (name.into(), value.into()))
+        .chain([("INSIDE_MODAL_SANDBOX".into(), "1".into())])
+        .collect();
     command.stdin = SandboxStdio::Null;
     command.stdout = SandboxStdio::Pipe;
     command.stderr = SandboxStdio::Pipe;

@@ -117,7 +117,7 @@ public static class InstanceContentService
     }
 
     /// <summary>
-    /// Removes the content. On Windows it goes to the Recycle Bin, so a world deleted by mistake can be restored.
+    /// Removes the content. On Windows it goes to the Recycle Bin and on a Mac to the Trash, so a world deleted by mistake can be restored.
     /// </summary>
     public static void Delete(Instance instance, InstalledContent content)
     {
@@ -129,6 +129,10 @@ public static class InstanceContentService
             else
                 Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(content.Path,
                     Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            Mac.MacTrash.Move(content.Path);
         }
         else if (content.IsFolder)
         {

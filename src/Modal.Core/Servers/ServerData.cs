@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json.Nodes;
+using Modal.Core.Files;
 using Modal.Core.Net;
 using Modal.Core.Security;
 
@@ -89,7 +90,7 @@ public static class ServerData
             entry["reason"] = "Banned by an operator.";
         }
         array.Add(entry);
-        await File.WriteAllTextAsync(path, array.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), ct);
+        await AtomicFile.WriteAllBytesAsync(path, ListBytes(array), ct);
     }
 
     public static void RemoveFromList(ManagedServer server, PlayerList list, string name)
@@ -99,8 +100,12 @@ public static class ServerData
         var array = JsonNode.Parse(File.ReadAllText(path))?.AsArray() ?? new JsonArray();
         foreach (var node in array.Where(n => string.Equals(n?["name"]?.GetValue<string>(), name, StringComparison.OrdinalIgnoreCase)).ToList())
             array.Remove(node);
-        File.WriteAllText(path, array.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        AtomicFile.WriteAllBytes(path, ListBytes(array));
     }
+
+    // Written whole or not at all: a list cut off halfway is one the server can't read, and it starts over empty.
+    private static byte[] ListBytes(JsonArray array) =>
+        System.Text.Encoding.UTF8.GetBytes(array.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
 
     // ---------------------------------------------------------------- worlds
 
@@ -150,7 +155,11 @@ public static class ServerData
             .ToList();
     }
 
-    /// <summary>Zips the worlds (main, Nether, End) into backups/. Tell a running server to save first.</summary>
+    /// <summary>
+    /// Zips the worlds (main, Nether, End) into backups/. Tell a running server to save first. The zip is made under
+    /// another name and only becomes a backup once it's complete: one cut short (a file that couldn't be read, a full
+    /// disk) would otherwise sit in the list looking like a good backup, and restoring it would lose the rest.
+    /// </summary>
     public static ServerBackup CreateBackup(ManagedServer server)
     {
         Directory.CreateDirectory(server.BackupsDirectory);
@@ -158,19 +167,34 @@ public static class ServerData
         var path = Path.Combine(server.BackupsDirectory, name + ".zip");
         var folders = WorldFolders(server).ToList();
         if (folders.Count == 0) throw new InvalidOperationException("There's no world yet. Start the server once to create it.");
-        using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+        if (File.Exists(path)) throw new IOException($"There's already a backup called {name}.");
+        var partial = path + ".partial";
+        try
         {
-            foreach (var folder in folders)
+            using (var file = new FileStream(partial, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
             {
-                foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                using (var zip = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: true))
                 {
-                    if (Path.GetFileName(file) == "session.lock") continue; // held open by a running server
-                    var entry = Path.GetRelativePath(server.Directory, file).Replace('\\', '/');
-                    using var source = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                    using var target = zip.CreateEntry(entry, CompressionLevel.Fastest).Open();
-                    source.CopyTo(target);
+                    foreach (var folder in folders)
+                    {
+                        foreach (var item in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                        {
+                            if (Path.GetFileName(item) == "session.lock") continue; // held open by a running server
+                            var entry = Path.GetRelativePath(server.Directory, item).Replace('\\', '/');
+                            using var source = new FileStream(item, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                            using var target = zip.CreateEntry(entry, CompressionLevel.Fastest).Open();
+                            source.CopyTo(target);
+                        }
+                    }
                 }
+                file.Flush(flushToDisk: true);
             }
+            File.Move(partial, path);
+        }
+        catch
+        {
+            try { File.Delete(partial); } catch { /* left over; never listed as a backup */ }
+            throw;
         }
         var info = new FileInfo(path);
         return new ServerBackup(name, path, info.Length, info.CreationTime);
@@ -180,6 +204,8 @@ public static class ServerData
     /// Replaces the worlds with the ones in the backup (the server must be stopped). Each top folder in the backup is
     /// a world, and only that: any zip can sit in backups/, so one whose entries aren't all inside plain folders
     /// ("../", "/", "C:", files at the top) is refused before anything is deleted.
+    /// The backup is unpacked in full first, and the worlds swapped only then: a damaged backup (or a full disk) found
+    /// halfway leaves the current worlds as they are, instead of deleted with only part of the backup in their place.
     /// </summary>
     public static void RestoreBackup(ManagedServer server, ServerBackup backup)
     {
@@ -192,22 +218,106 @@ public static class ServerData
         var worlds = entries.Select(e => e.Name.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (worlds.Any(w => !entries.Any(e => e.Name.Equals(w + "/level.dat", StringComparison.OrdinalIgnoreCase))))
             throw new InvalidDataException("This backup has folders that aren't worlds, so Modal won't restore it.");
+        // Replacing the folder the backups are in would delete every other backup with it.
+        if (worlds.Any(w => w.Equals(Path.GetFileName(server.BackupsDirectory), StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException("This backup would replace the backups folder, so Modal won't restore it.");
 
-        foreach (var world in worlds)
+        var id = Guid.NewGuid().ToString("N")[..8];
+        var staging = Path.Combine(root, ".modal-restore-" + id);
+        var aside = Path.Combine(root, ".modal-replaced-" + id);
+        try
         {
-            var dir = Path.Combine(root, world);
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
-        }
-        foreach (var (entry, name) in entries)
-        {
-            var target = Path.GetFullPath(Path.Combine(root, name));
-            if (name.EndsWith('/'))
+            foreach (var (entry, name) in entries)
             {
-                Directory.CreateDirectory(target);
-                continue;
+                var target = Path.GetFullPath(Path.Combine(staging, name));
+                if (name.EndsWith('/'))
+                {
+                    Directory.CreateDirectory(target);
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                entry.ExtractToFile(target, overwrite: true);
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            entry.ExtractToFile(target, overwrite: true);
+        }
+        catch
+        {
+            TryDeleteFolder(staging);
+            throw;
+        }
+
+        // Each world in turn: the current one moved aside, the restored one moved in. A folder that can't be moved
+        // (a file in it open in another program) puts back everything done so far.
+        var done = new List<(string Live, string? Old)>();
+        try
+        {
+            foreach (var world in worlds)
+            {
+                var live = Path.Combine(root, world);
+                string? old = null;
+                if (Directory.Exists(live))
+                {
+                    Directory.CreateDirectory(aside);
+                    old = Path.Combine(aside, world);
+                    Directory.Move(live, old);
+                }
+                done.Add((live, old));
+                Directory.Move(Path.Combine(staging, world), live);
+            }
+        }
+        catch
+        {
+            foreach (var (live, old) in Enumerable.Reverse(done))
+            {
+                try
+                {
+                    if (old is null || !Directory.Exists(old)) continue;
+                    if (Directory.Exists(live)) Directory.Delete(live, recursive: true);
+                    Directory.Move(old, live);
+                }
+                catch
+                {
+                    // still in the .modal-replaced folder, not lost
+                }
+            }
+            TryDeleteFolder(staging);
+            if (Directory.Exists(aside) && !Directory.EnumerateFileSystemEntries(aside).Any()) TryDeleteFolder(aside);
+            throw;
+        }
+        TryDeleteFolder(staging);
+        TryDeleteFolder(aside);
+    }
+
+    /// <summary>
+    /// Deletes a folder (a server, a world) and what's in it, but only the links in it: a world or folder linked in
+    /// from elsewhere (a junction, a symbolic link) loses its link, never its files. Windows refuses to delete a
+    /// junction partway through a recursive delete, which left the folder half deleted with an error.
+    /// </summary>
+    public static void DeleteFolder(string path)
+    {
+        var info = new DirectoryInfo(path);
+        if (!info.Exists) return;
+        if (info.LinkTarget is not null)
+        {
+            info.Delete();
+            return;
+        }
+        foreach (var sub in info.EnumerateDirectories())
+        {
+            if (sub.LinkTarget is not null) sub.Delete(); // the link only
+            else DeleteFolder(sub.FullName);
+        }
+        info.Delete(recursive: true);
+    }
+
+    private static void TryDeleteFolder(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path)) DeleteFolder(path);
+        }
+        catch
+        {
+            // a hidden leftover in the server's folder, harmless
         }
     }
 
@@ -258,7 +368,7 @@ public static class ServerData
             .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .Select(d => new ServerFileEntry(d.Name, d.FullName, true, 0, d.LastWriteTime));
         var files = new DirectoryInfo(folder).GetFiles()
-            .Where(f => f.Name != ManagedServer.ConfigFileName)
+            .Where(f => f.Name != ManagedServer.ConfigFileName && f.Name != ServerPlugins.IndexFileName)
             .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
             .Select(f => new ServerFileEntry(f.Name, f.FullName, false, f.Length, f.LastWriteTime));
         return dirs.Concat(files).ToList();

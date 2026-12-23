@@ -18,6 +18,10 @@ public partial class LibraryView : UserControl
         DragDrop.AddDragOverHandler(this, OnDragOver);
         DragDrop.AddDragLeaveHandler(this, (_, _) => SetDropTarget(false));
         DragDrop.AddDropHandler(this, OnDrop);
+
+        // Instances dragged between categories (Lines)
+        InstanceDrag.Attach(this.FindControl<Grid>("LinesArea")!, this.FindControl<ScrollViewer>("GroupScroller")!,
+            this.FindControl<ItemsControl>("GroupList")!, this.FindControl<Canvas>("DragLayer")!, () => DataContext as LibraryViewModel);
     }
 
     private static List<string> Modpacks(DragEventArgs e) =>

@@ -11,11 +11,11 @@
     A project in Discover's side panel: everything the full page has, arranged for one narrow column.
     What the search result already knows (picture, name, summary, numbers) shows at once; the rest loads behind skeletons.
 
-    Spacing, everywhere in the panel:
-      20  the panel's sides, and between blocks (identity, summary, actions, tabs, each tab's groups)
-      12  inside a block (a heading and its content, rows of a list)
-       8  small gaps (chips, a label and its value, icon and text)
-    Groups below the description are separated by a divider with 20 on each side, never by nested cards.
+    Spacing, everywhere in the panel: 24 between blocks (identity, summary, actions, tabs, each tab's groups), 16 inside
+    a block (a heading and its content, rows of a list), 8 for small gaps (chips, a label and its value, icon and text).
+    Groups below the description are separated by a divider, never by nested cards.
+
+    Anything from Modrinth or CurseForge can be missing, one letter, or as long as they allow.
   -->
 
   <UserControl.Styles>
@@ -44,12 +44,26 @@
       <Setter Property="BorderBrush" Value="#59F43F5E" />
       <Setter Property="Foreground" Value="#F43F5E" />
     </Style>
-    <!-- The creator under the title: lights up when it opens a profile -->
-    <Style Selector="Button.byline TextBlock.name">
+    <!-- The creators under the title: each face and name opens that person's profile, "and 3 more" lists everyone -->
+    <Style Selector="Button.byline">
       <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
     </Style>
-    <Style Selector="Button.byline:pointerover TextBlock.name">
+    <Style Selector="Button.byline.more">
+      <Setter Property="Foreground" Value="{DynamicResource ModalTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.byline:pointerover, Button.byline:focus-visible, Button.byline:flyout-open">
       <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+    </Style>
+    <Style Selector="Button.byline:pointerover TextBlock">
+      <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="Button.face ui|SquircleBorder.ring">
+      <Setter Property="BorderBrush" Value="{DynamicResource ModalAccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.face:pointerover ui|SquircleBorder.ring, Button.face:focus-visible ui|SquircleBorder.ring">
+      <Setter Property="Opacity" Value="1" />
     </Style>
     <!-- Rows in Links and Creators: full-width, a soft squircle on hover, an arrow that slides in -->
     <Style Selector="Button.row">
@@ -114,9 +128,9 @@
     <DataTemplate x:Key="MemberAvatar" x:DataType="core:ProjectMember">
       <ui:SquircleBorder Classes="tile" Width="36" Height="36" CornerRadius="11" ClipToBounds="True" Background="{DynamicResource ModalAccentSoftBrush}">
         <Panel>
-          <ui:LucideIcon Kind="User" Size="17" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         IsVisible="{Binding AvatarUrl, Converter={x:Static ObjectConverters.IsNull}}" />
-          <Image controls:RemoteImage.Url="{Binding AvatarUrl}" controls:RemoteImage.DecodeWidth="96" Stretch="UniformToFill" />
+          <ui:LucideIcon Kind="UserRound" Size="17" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsVisible="{Binding #Face.(controls:RemoteImage.IsMissing)}" />
+          <Image x:Name="Face" controls:RemoteImage.Url="{Binding AvatarUrl}" controls:RemoteImage.DecodeWidth="96" Stretch="UniformToFill" />
         </Panel>
       </ui:SquircleBorder>
     </DataTemplate>
@@ -154,12 +168,13 @@
                    VerticalAlignment="Center" ToolTip.Tip="{Binding TipText}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6"
                    Background="Transparent" />
         <Button Grid.Column="2" Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                IsVisible="{Binding IsLink}" ToolTip.Tip="{Binding Url}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6"
+                IsVisible="{Binding IsLink}" ToolTip.Tip="{Binding LinkTip}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6"
                 Command="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding Url}">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="{Binding Value}" FontSize="13" FontWeight="Medium" TextDecorations="Underline" />
+          <!-- A long name (some licenses') ends in "…", with the arrow still there -->
+          <controls:ShrinkRow Spacing="4">
+            <TextBlock Text="{Binding Value}" FontSize="13" FontWeight="Medium" TextDecorations="Underline" TextTrimming="CharacterEllipsis" />
             <ui:LucideIcon Kind="ArrowUpRight" Size="13" />
-          </StackPanel>
+          </controls:ShrinkRow>
         </Button>
       </Grid>
     </DataTemplate>
@@ -221,52 +236,96 @@
             <Binding Path="!IsWarmingUp" />
           </MultiBinding>
         </StackPanel.IsVisible>
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+      <!-- The name goes under the picture when the buttons pinned beside it leave too little room (the code behind) -->
+      <Grid x:Name="Identity" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16">
         <ui:SquircleBorder Classes="tile" Width="72" Height="72" CornerRadius="18" VerticalAlignment="Top"
                            Background="{DynamicResource ModalSubtleFillHoverBrush}" ClipToBounds="True">
           <Panel>
-            <Image controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" controls:RemoteImage.DecodeWidth="192" />
-            <ui:LucideIcon Kind="{Binding PlaceholderIcon}" Size="30" StrokeThickness="1.5" Classes="muted" IsVisible="{Binding HasNoIcon}"
+            <Image x:Name="ProjectIcon" controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" controls:RemoteImage.DecodeWidth="192" />
+            <ui:LucideIcon Kind="{Binding PlaceholderIcon}" Size="30" StrokeThickness="1.5" Classes="muted"
+                           IsVisible="{Binding #ProjectIcon.(controls:RemoteImage.IsMissing)}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
             <ui:SquircleBorder Classes="icon-edge" CornerRadius="{Binding $parent[ui:SquircleBorder].CornerRadius}" />
           </Panel>
         </ui:SquircleBorder>
-        <!-- Its right margin leaves room for the panel's buttons, pinned beside the name (see TitleInset) -->
         <StackPanel x:Name="TitleBlock" Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-          <!-- A very long name is cut short here (the panel's narrow); the whole of it is in the tooltip and on the full page -->
-          <SelectableTextBlock Text="{Binding PanelTitle}" FontSize="20" FontWeight="Bold" LetterSpacing="-0.3" TextWrapping="Wrap"
+          <!-- A very long name is cut short here (the panel's narrow); the whole of it is in the tooltip and on the full page.
+               Its right margin leaves room for the panel's buttons, pinned beside it (see TitleInset) -->
+          <SelectableTextBlock x:Name="TitleText" Text="{Binding PanelTitle}" FontSize="20" FontWeight="Bold" LetterSpacing="-0.3" TextWrapping="Wrap"
                                SelectionBrush="{DynamicResource ModalSelectionBrush}" ToolTip.Tip="{Binding PanelTitleTip}" />
-          <!-- By whom: opens their Modrinth profile -->
-          <Button Theme="{StaticResource ModalCardButton}" Classes="byline" HorizontalAlignment="Left" IsVisible="{Binding HasCreators}"
-                  Command="{Binding OpenCreatorCommand}" IsHitTestVisible="{Binding IsModrinth}" ToolTip.Tip="See their profile">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <ItemsControl ItemsSource="{Binding CreatorAvatars}" IsVisible="{Binding HasCreatorAvatars}" VerticalAlignment="Center">
+          <!-- By whom. What's clicked is who opens: a face or the name, that person's Modrinth profile; "and 3 more", the
+               list of everyone. (CurseForge has no profiles to open: there the names are only text.) -->
+          <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding HasCreators}">
+            <Panel Margin="0,0,8,0" VerticalAlignment="Center">
+              <ItemsControl ItemsSource="{Binding CreatorAvatars}" IsVisible="{Binding HasCreatorAvatars}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="-8" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="core:ProjectMember">
-                    <ui:SquircleBorder Width="20" Height="20" CornerRadius="6" ClipToBounds="True" BorderThickness="2"
-                                       BorderBrush="{DynamicResource ModalSurfaceBrush}" Background="{DynamicResource ModalSubtleFillHoverBrush}">
-                      <Image controls:RemoteImage.Url="{Binding AvatarUrl}" controls:RemoteImage.DecodeWidth="48" Stretch="UniformToFill" />
-                    </ui:SquircleBorder>
+                    <Button Theme="{StaticResource ModalCardButton}" Classes="face" Width="20" Height="20" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((pages:ProjectDetailViewModel)DataContext).OpenCreatorCommand}"
+                            ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                      <ui:SquircleBorder CornerRadius="6" ClipToBounds="True" Background="{DynamicResource ModalSubtleFillHoverBrush}">
+                        <Panel>
+                          <ui:LucideIcon Kind="UserRound" Size="12" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         IsVisible="{Binding #Face.(controls:RemoteImage.IsMissing)}" />
+                          <Image x:Name="Face" controls:RemoteImage.Url="{Binding AvatarUrl}" controls:RemoteImage.DecodeWidth="48" Stretch="UniformToFill" />
+                          <ui:SquircleBorder Classes="ring" CornerRadius="6" />
+                        </Panel>
+                      </ui:SquircleBorder>
+                    </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <ui:LucideIcon Kind="UserRound" Size="15" Classes="muted" IsVisible="{Binding !HasCreatorAvatars}" VerticalAlignment="Center" />
-              <TextBlock FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                <Run Text="by " Foreground="{DynamicResource ModalTextSecondaryBrush}" /><Run Classes="name" Text="{Binding CreatorName}" FontWeight="SemiBold" />
-              </TextBlock>
-              <TextBlock Text="{Binding MoreCreatorsText}" Classes="muted" FontSize="13" VerticalAlignment="Center" IsVisible="{Binding HasMoreCreators}" />
-            </StackPanel>
-          </Button>
+              <ui:LucideIcon Kind="UserRound" Size="15" Classes="muted" IsVisible="{Binding !HasCreatorAvatars}" />
+            </Panel>
+            <TextBlock Grid.Column="1" Text="by" FontSize="13" Classes="secondary" Margin="0,0,4,0" VerticalAlignment="Center" />
+            <controls:ShrinkRow Grid.Column="2" Spacing="4" HorizontalAlignment="Left" VerticalAlignment="Center">
+              <Button Theme="{StaticResource ModalCardButton}" Classes="byline" Command="{Binding OpenCreatorCommand}"
+                      IsHitTestVisible="{Binding IsModrinth}" Focusable="{Binding IsModrinth}" ToolTip.Tip="{Binding CreatorTip}">
+                <TextBlock Text="{Binding CreatorName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              </Button>
+              <Button x:Name="MoreCreators" Theme="{StaticResource ModalCardButton}" Classes="byline more" IsVisible="{Binding HasMoreCreators}"
+                      ToolTip.Tip="Everyone who made it">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{Binding MoreCreatorsText}" FontSize="13" />
+                  <ui:LucideIcon Kind="ChevronDown" Size="12" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="menu" VerticalOffset="4">
+                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl ItemsSource="{Binding Creators}" Width="248">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="core:ProjectMember">
+                            <Button Classes="menu-row" CommandParameter="{Binding}"
+                                    Command="{Binding $parent[ItemsControl].((pages:ProjectDetailViewModel)DataContext).OpenCreatorCommand}"
+                                    IsHitTestVisible="{Binding $parent[ItemsControl].((pages:ProjectDetailViewModel)DataContext).IsModrinth}">
+                              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MemberAvatar}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                  <TextBlock Text="{Binding Role}" Classes="muted caption" TextTrimming="CharacterEllipsis"
+                                             IsVisible="{Binding Role, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{Binding Role}" />
+                                </StackPanel>
+                              </Grid>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </controls:ShrinkRow>
+          </Grid>
         </StackPanel>
       </Grid>
 
       <SelectableTextBlock Text="{Binding Summary}" Foreground="{DynamicResource ModalTextSecondaryBrush}" TextWrapping="Wrap"
-                           FontSize="14" LineHeight="21" SelectionBrush="{DynamicResource ModalSelectionBrush}" />
+                           FontSize="14" LineHeight="21" SelectionBrush="{DynamicResource ModalSelectionBrush}" IsVisible="{Binding HasSummary}" />
 
       <!-- Numbers -->
       <WrapPanel ItemSpacing="24" LineSpacing="8" Margin="0,-8,0,0">
@@ -281,7 +340,7 @@
           <ui:LucideIcon Kind="Heart" Size="15" Classes="muted" />
           <TextBlock Text="{Binding FollowersText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
         </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding UpdatedTip}">
+        <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding UpdatedTip}" IsVisible="{Binding HasUpdated}">
           <ui:LucideIcon Kind="History" Size="15" Classes="muted" />
           <TextBlock FontSize="13" Foreground="{DynamicResource ModalTextSecondaryBrush}" VerticalAlignment="Center">
             <Run Text="Updated " /><Run Text="{Binding UpdatedText}" />
@@ -293,39 +352,43 @@
       <StackPanel Spacing="8">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
           <Panel DataContext="{Binding Result}" x:DataType="pages:ModResultViewModel">
-            <Button Classes="accent" Height="44" MinHeight="0" CornerRadius="12" HorizontalAlignment="Stretch" FontSize="14"
+            <Button controls:Part.Id="project.install" Classes="accent large" HorizontalAlignment="Stretch"
                     Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="Download" />
-                <TextBlock Text="Install" VerticalAlignment="Center" />
+                <TextBlock Text="Install" />
               </StackPanel>
             </Button>
-            <Button Classes="soft" Height="44" MinHeight="0" CornerRadius="12" HorizontalAlignment="Stretch" FontSize="14"
+            <Button Classes="soft large" HorizontalAlignment="Stretch"
                     IsVisible="{Binding IsInstalling}" IsHitTestVisible="False">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="LoaderCircle" Classes="spin" />
-                <TextBlock Text="{Binding InstallStatus, FallbackValue=Installing, TargetNullValue=Installing}" VerticalAlignment="Center"
+                <TextBlock Text="{Binding InstallStatus, FallbackValue=Installing, TargetNullValue=Installing}"
                            TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </Button>
-            <Button Classes="soft" Height="44" MinHeight="0" CornerRadius="12" HorizontalAlignment="Stretch" FontSize="14"
+            <Button Classes="soft large" HorizontalAlignment="Stretch"
                     IsVisible="{Binding IsInstalled}" IsHitTestVisible="False">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="Check" />
-                <TextBlock Text="Installed" VerticalAlignment="Center" />
+                <TextBlock Text="Installed" />
               </StackPanel>
             </Button>
           </Panel>
-          <Button Grid.Column="1" Classes="like" Classes.liked="{Binding IsLiked}" Width="44" Height="44" MinHeight="0" Padding="0" CornerRadius="12"
-                  Command="{Binding ToggleLikeCommand}" ToolTip.Tip="{Binding LikeTip}">
-            <ui:LucideIcon Kind="Heart" Size="19" />
-          </Button>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <controls:ModulePieces Slot="project.buttons" About="{Binding}" Large="True" />
+            <Button controls:Part.Id="project.like" Classes="like" Classes.liked="{Binding IsLiked}" Width="44" Height="44" MinHeight="0" Padding="0" CornerRadius="12"
+                    Command="{Binding ToggleLikeCommand}" ToolTip.Tip="{Binding LikeTip}">
+              <ui:LucideIcon Kind="Heart" Size="19" />
+            </Button>
+          </StackPanel>
         </Grid>
         <!-- Where it goes, when that's decided (with no instance picked, Install simply asks) -->
-        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding HasInstallHint}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" HorizontalAlignment="Center" IsVisible="{Binding HasInstallHint}">
           <ui:LucideIcon Kind="{Binding InstallHintIcon}" Size="13" Classes="muted" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding InstallHint}" Classes="muted caption" VerticalAlignment="Center" />
-        </StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding InstallHint}" Classes="muted caption" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding InstallHint}" />
+        </Grid>
       </StackPanel>
 
       <!-- Its categories (what kind of project it is, the tab already says) -->
@@ -387,8 +450,8 @@
         <controls:HtmlView Markdown="{Binding PanelBodyMarkdown}" Html="{Binding PanelBodyHtml}" />
 
         <!-- Compatibility: the chips filter the Versions tab -->
-        <Border Classes="divider" />
-        <StackPanel Spacing="16">
+        <Border controls:Part.With="project.compatibility" Classes="divider" />
+        <StackPanel controls:Part.Id="project.compatibility" Spacing="16">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="Compatibility" Classes="group" VerticalAlignment="Center" />
             <Button Grid.Column="1" Theme="{StaticResource ModalLinkButton}" Content="Clear" FontSize="12.5"
@@ -414,20 +477,20 @@
         </StackPanel>
 
         <!-- Links -->
-        <Border Classes="divider" IsVisible="{Binding HasLinks}" />
-        <StackPanel Spacing="16" IsVisible="{Binding HasLinks}">
+        <Border controls:Part.With="project.links" Classes="divider" IsVisible="{Binding HasLinks}" />
+        <StackPanel controls:Part.Id="project.links" Spacing="16" IsVisible="{Binding HasLinks}">
           <TextBlock Text="Links" Classes="group" />
           <!-- The rows reach 8 past the text on both sides, so their hover is a squircle around them -->
           <ItemsControl ItemsSource="{Binding Links}" Margin="-8,-4">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="pages:LinkRow">
-                <Button Classes="ghost row" ToolTip.Tip="{Binding Url}" CommandParameter="{Binding Url}"
+                <Button Classes="ghost row" ToolTip.Tip="{Binding Tip}" CommandParameter="{Binding Url}"
                         Command="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).OpenLinkCommand}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
                     <ui:SquircleBorder Classes="tile" Width="32" Height="32" CornerRadius="10" Background="{DynamicResource ModalAccentSoftBrush}">
                       <ui:LucideIcon Kind="{Binding Icon}" Size="15" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </ui:SquircleBorder>
-                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" FontSize="13.5" />
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" FontSize="13.5" TextTrimming="CharacterEllipsis" />
                     <ui:LucideIcon Grid.Column="2" Kind="ArrowUpRight" Size="15" Classes="chevron muted" VerticalAlignment="Center" />
                   </Grid>
                 </Button>
@@ -437,8 +500,8 @@
         </StackPanel>
 
         <!-- Creators -->
-        <Border Classes="divider" IsVisible="{Binding HasMembers}" />
-        <StackPanel Spacing="16" IsVisible="{Binding HasMembers}">
+        <Border controls:Part.With="project.creators" Classes="divider" IsVisible="{Binding HasMembers}" />
+        <StackPanel controls:Part.Id="project.creators" Spacing="16" IsVisible="{Binding HasMembers}">
           <TextBlock Text="Creators" Classes="group" />
           <ItemsControl ItemsSource="{Binding Members}" Margin="-8,-4">
             <ItemsControl.ItemTemplate>
@@ -446,12 +509,13 @@
                 <Button Classes="ghost row" CommandParameter="{Binding}"
                         Command="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).OpenCreatorCommand}"
                         IsHitTestVisible="{Binding $parent[UserControl].((pages:ProjectDetailViewModel)DataContext).IsModrinth}"
-                        ToolTip.Tip="See their profile">
+                        ToolTip.Tip="{Binding ProfileTip}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MemberAvatar}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Role}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Role}" Classes="muted caption" TextTrimming="CharacterEllipsis"
+                                 IsVisible="{Binding Role, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <ui:LucideIcon Grid.Column="2" Kind="ChevronRight" Size="16" Classes="chevron muted" VerticalAlignment="Center" />
                   </Grid>
@@ -459,11 +523,13 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Button Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Left" Content="{Binding ShowAllMembersText}" FontSize="12.5"
+                  Command="{Binding ShowAllMembersCommand}" IsVisible="{Binding HasHiddenMembers}" />
         </StackPanel>
 
         <!-- Details -->
-        <Border Classes="divider" />
-        <StackPanel Spacing="16">
+        <Border controls:Part.With="project.details" Classes="divider" />
+        <StackPanel controls:Part.Id="project.details" Spacing="16">
           <TextBlock Text="Details" Classes="group" />
           <ItemsControl ItemsSource="{Binding Info}" ItemsPanel="{StaticResource Stack12}">
             <ItemsControl.ItemTemplate>
@@ -513,7 +579,7 @@
                              Stretch="UniformToFill" />
                     </Panel>
                   </controls:AspectBox>
-                  <StackPanel Margin="16" Spacing="4" IsVisible="{Binding HasCaption}">
+                  <StackPanel Margin="16" Spacing="4" IsVisible="{Binding HasCaption}" ToolTip.Tip="{Binding Caption}">
                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis"
                                IsVisible="{Binding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Text="{Binding Description}" Classes="secondary caption" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
@@ -528,6 +594,8 @@
 
       <!-- ============================================================ Versions -->
       <StackPanel IsVisible="{Binding IsVersions}" Spacing="16">
+        <!-- (A project with no versions has nothing to search or narrow) -->
+        <StackPanel Spacing="16" IsVisible="{Binding CanFilterVersions}">
         <TextBox Text="{Binding VersionSearch}" PlaceholderText="{Binding SearchPlaceholder}">
           <TextBox.InnerLeftContent>
             <ui:LucideIcon Kind="Search" Classes="muted" Margin="16,0,0,0" />
@@ -552,6 +620,7 @@
           <Button Grid.Column="1" Theme="{StaticResource ModalLinkButton}" Content="Clear filters" FontSize="12.5"
                   Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasActiveFilters}" />
         </Grid>
+        </StackPanel>
 
         <ui:SquircleBorder Classes="notice danger" IsVisible="{Binding VersionsError, Converter={x:Static ObjectConverters.IsNotNull}}">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
@@ -624,9 +693,9 @@
                              Foreground="{DynamicResource ModalAccentTextBrush}" /><Run Text="{Binding SnippetAfter}" />
                       </TextBlock>
                     </StackPanel>
-                    <Button Grid.Column="2" Classes="soft icon" Width="36" Height="36" MinHeight="0" Padding="0" CornerRadius="10"
+                    <Button Grid.Column="2" Classes="soft icon"
                             Command="{Binding InstallCommand}" VerticalAlignment="Center" ToolTip.Tip="Install this version">
-                      <ui:LucideIcon Kind="Download" Size="16" />
+                      <ui:LucideIcon Kind="Download" />
                     </Button>
                   </Grid>
                 </ui:SquircleBorder>
@@ -657,13 +726,15 @@
               <ContentControl Content="{Binding Row}" ContentTemplate="{StaticResource ChannelTile}" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Row.SupportText}" Classes="secondary caption" TextWrapping="Wrap" />
+                <!-- All of them are under Details below -->
+                <TextBlock Text="{Binding Row.SupportText}" Classes="secondary caption" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Row.SupportTip}" />
               </StackPanel>
             </Grid>
-            <Button Classes="soft" Height="40" MinHeight="0" CornerRadius="12" HorizontalAlignment="Stretch" Command="{Binding InstallCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="soft large" HorizontalAlignment="Stretch" Command="{Binding InstallCommand}">
+              <StackPanel Classes="label">
                 <ui:LucideIcon Kind="Download" />
-                <TextBlock Text="Install this version" VerticalAlignment="Center" />
+                <TextBlock Text="Install this version" />
               </StackPanel>
             </Button>
           </StackPanel>
@@ -716,14 +787,14 @@
                       <ui:SquircleBorder Classes="tile" Width="36" Height="36" CornerRadius="11" ClipToBounds="True"
                                          Background="{DynamicResource ModalSubtleFillHoverBrush}">
                         <Panel>
-                          <Image controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" />
-                          <ui:LucideIcon Kind="{Binding PlaceholderIcon}" Size="16" Classes="muted" IsVisible="{Binding HasNoIcon}"
+                          <Image x:Name="DependencyIcon" controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" />
+                          <ui:LucideIcon Kind="{Binding PlaceholderIcon}" Size="16" Classes="muted" IsVisible="{Binding #DependencyIcon.(controls:RemoteImage.IsMissing)}"
                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
                           <ui:SquircleBorder Classes="icon-edge" CornerRadius="{Binding $parent[ui:SquircleBorder].CornerRadius}" />
                         </Panel>
                       </ui:SquircleBorder>
                       <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis" />
+                                 TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
                       <Panel Grid.Column="2" VerticalAlignment="Center">
                         <ui:SquircleBorder Classes="badge accent" IsVisible="{Binding IsRequired}">
                           <TextBlock Text="{Binding KindText}" />

@@ -5,6 +5,7 @@ using System.Text;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Servers;
 using Modal.Services;
 using Modal.UI.Icons;
@@ -264,6 +265,7 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         // Once up, the server has written the settings it is using (edits made outside Modal included).
         else if (Server.State == ServerState.Running && IsProperties && _pendingProperties is null) LoadProperties();
         OnPropertyChanged(nameof(PropertiesNote));
+        OnPropertyChanged(nameof(ListIconText));
     }
 
     /// <summary>The overview's console preview follows the output (once per batch of lines, not per line).</summary>
@@ -705,7 +707,7 @@ public sealed partial class ServerDetailViewModel : PageViewModel
     internal async Task BanAsync(string name)
     {
         var ok = await ConfirmViewModel.ShowAsync(_services, $"Ban {name}?", "They're kicked now and can't join again until you pardon them (Players → Banned).",
-            "Ban", danger: true);
+            "Ban", danger: true, picture: new(ConfirmAct.Kick, BlockArt.Head(null, name)));
         if (ok) Server.Send($"ban {name}");
     }
 
@@ -747,11 +749,12 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         }
         var ok = await ConfirmViewModel.ShowAsync(_services, $"Delete {row.Name}?",
             row.IsMain ? "This is the main world: a new one is generated the next time the server starts. Make a backup first if you might want it back."
-                : "The world folder is deleted. Make a backup first if you might want it back.", "Delete world", danger: true);
+                : "The world folder is deleted. Make a backup first if you might want it back.", "Delete world", danger: true,
+            picture: new(ConfirmAct.Break, BlockArt.World(row.World.Dimension)));
         if (!ok) return;
         try
         {
-            await Task.Run(() => Directory.Delete(row.World.Path, recursive: true));
+            await Task.Run(() => ServerData.DeleteFolder(row.World.Path));
             LoadWorlds();
             _services.Toasts.Success($"Deleted {row.Name}");
         }
@@ -799,6 +802,11 @@ public sealed partial class ServerDetailViewModel : PageViewModel
     public bool HasNoAddons => Addons.Count == 0;
     public string AddonsSummary => Addons.Count == 0 ? "" : $"{Addons.Count} {Server.AddonsTitle.ToLowerInvariant()} · {Addons.Count(a => a.IsEnabled)} enabled";
     public string AddonsNoun => Server.HasPlugins ? "plugin" : "mod";
+
+    /// <summary>Plugins are found in Discover; server mods on Modrinth's site.</summary>
+    public string BrowseAddonsText => Server.HasPlugins ? "Find plugins" : "Browse Modrinth";
+
+    public LucideIconKind BrowseAddonsIcon => Server.HasPlugins ? LucideIconKind.Compass : LucideIconKind.ExternalLink;
     public string AddonsEmptyText => Server.HasPlugins
         ? "Plugins add commands, protection, economies, minigames and more. Drop .jar files in or add them here."
         : "Mods must match the server's loader and Minecraft version. Players need the same mods (except server-only ones).";
@@ -871,10 +879,18 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         if (ServerSoftwares.AddonsFolder(Server.Software) is { } folder) Platform.OpenFolder(Path.Combine(Server.Model.Directory, folder));
     }
 
-    /// <summary>Modrinth lists plugins and server mods for the right loader and version.</summary>
+    /// <summary>
+    /// Plugins: Discover's Plugins tab for this server (Install puts them straight in). Server mods: Modrinth's list of
+    /// them for the right loader and version.
+    /// </summary>
     [RelayCommand]
     private void BrowseAddons()
     {
+        if (Server.HasPlugins && _services.Navigator is { } navigator)
+        {
+            navigator.OpenDiscoverPlugins(Server);
+            return;
+        }
         var version = Uri.EscapeDataString(Server.Config.GameVersion);
         var url = Server.Software switch
         {
@@ -888,7 +904,8 @@ public sealed partial class ServerDetailViewModel : PageViewModel
 
     internal async Task DeleteAddonAsync(AddonRowViewModel row)
     {
-        var ok = await ConfirmViewModel.ShowAsync(_services, $"Remove {row.Name}?", $"The {AddonsNoun} file is deleted from the server.", "Remove", danger: true);
+        var ok = await ConfirmViewModel.ShowAsync(_services, $"Remove {row.Name}?", $"The {AddonsNoun} file is deleted from the server.", "Remove", danger: true,
+            picture: new(ConfirmAct.Break, BlockArt.For(row.Name)));
         if (!ok) return;
         try
         {
@@ -957,7 +974,7 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         }
         var ok = await ConfirmViewModel.ShowAsync(_services, $"Restore {row.Name}?",
             "The worlds in this backup replace the current ones. Anything built since the backup is lost unless you back it up first.",
-            "Restore", danger: true);
+            "Restore", danger: true, picture: new(ConfirmAct.Swap, BlockArt.World(), BlockArt.For(row.Backup)));
         if (!ok) return;
         try
         {
@@ -973,7 +990,8 @@ public sealed partial class ServerDetailViewModel : PageViewModel
 
     internal async Task DeleteBackupAsync(BackupRowViewModel row)
     {
-        var ok = await ConfirmViewModel.ShowAsync(_services, $"Delete {row.Name}?", "The backup file is deleted.", "Delete", danger: true);
+        var ok = await ConfirmViewModel.ShowAsync(_services, $"Delete {row.Name}?", "The backup file is deleted.", "Delete", danger: true,
+            picture: new(ConfirmAct.Break, BlockArt.For(row.Backup)));
         if (!ok) return;
         try
         {
@@ -1040,6 +1058,7 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         JvmArguments = c.JvmArguments;
         RestartOnCrash = c.RestartOnCrash;
         _loadingSettings = false;
+        LoadListIcon();
     }
 
     private void ScheduleSettings()
@@ -1069,6 +1088,126 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         _services.Servers.Save(Server);
         Server.Refresh();
         _ = FlashAsync(v => ShowSaved = v);
+    }
+
+    // ---- the icon: a picture, or the server's letter
+
+    /// <summary>A picture is being dragged over the icon (it says it takes it).</summary>
+    [ObservableProperty] private bool _isIconDropTarget;
+
+    /// <summary>The picture is beside the message of the day too (Minecraft's server-icon.png).</summary>
+    [ObservableProperty] private bool _showsListIcon;
+
+    private bool _loadingListIcon;
+
+    public string ListIconText
+    {
+        get
+        {
+            if (!Server.HasIconImage) return "Players see it beside the message of the day. Choose a picture first.";
+            var text = "Players see it beside the message of the day, made into a 64 × 64 PNG.";
+            if (ServerIcon.HasOther(Server.Model))
+                text += ShowsListIcon ? " The server-icon.png that was there comes back when you turn this off." : " It takes the place of the server-icon.png this server has now.";
+            return Server.IsOnline ? text + " Changes show after the server restarts." : text;
+        }
+    }
+
+    private void LoadListIcon()
+    {
+        _loadingListIcon = true;
+        ShowsListIcon = ServerIcon.IsListed(Server.Model);
+        _loadingListIcon = false;
+        OnPropertyChanged(nameof(ListIconText));
+    }
+
+    partial void OnShowsListIconChanged(bool value)
+    {
+        if (_loadingListIcon) return;
+        try
+        {
+            if (value) WriteListIcon();
+            else ServerIcon.ClearListIcon(Server.Model);
+            _services.Servers.Save(Server);
+        }
+        catch (Exception ex)
+        {
+            _services.Toasts.Error("Couldn't change the server list icon", ex.Message);
+        }
+        // What's really on disk, on the next turn: a switch changed back while it's still changing keeps its old look
+        Avalonia.Threading.Dispatcher.UIThread.Post(LoadListIcon);
+    }
+
+    private void WriteListIcon()
+    {
+        if (ServerIcon.PathOf(Server.Model) is not { } path) return;
+        var png = ServerIconPicture.ForServerList(File.ReadAllBytes(path)) ?? throw new InvalidDataException("The picture couldn't be read.");
+        ServerIcon.SetListIcon(Server.Model, png);
+    }
+
+    /// <summary>Any picture as the server's icon (PNG, JPEG, WebP, GIF, BMP), copied into the server's folder.</summary>
+    [RelayCommand]
+    private async Task ChooseIconAsync()
+    {
+        if (_services.MainWindow?.StorageProvider is not { } storage) return;
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose a picture for " + Server.Name,
+            AllowMultiple = false,
+            FileTypeFilter = new[] { new FilePickerFileType("Pictures") { Patterns = InstanceDetailViewModel.PictureTypes.Select(t => "*" + t).ToArray() } },
+        });
+        if (files.Count == 0) return;
+        try
+        {
+            await using var stream = await files[0].OpenReadAsync();
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            UseIconPicture(ms.ToArray(), Path.GetExtension(files[0].Name));
+        }
+        catch (Exception)
+        {
+            _services.Toasts.Error("Couldn't use that picture", "Pick a PNG, JPEG, WebP, GIF or BMP image.");
+        }
+    }
+
+    /// <summary>A picture dropped on the icon.</summary>
+    public async Task DropIconAsync(string path)
+    {
+        try
+        {
+            UseIconPicture(await File.ReadAllBytesAsync(path), Path.GetExtension(path));
+        }
+        catch (Exception)
+        {
+            _services.Toasts.Error("Couldn't use that picture", "Pick a PNG, JPEG, WebP, GIF or BMP image.");
+        }
+    }
+
+    private void UseIconPicture(byte[] bytes, string extension)
+    {
+        using (var check = new MemoryStream(bytes)) Avalonia.Media.Imaging.Bitmap.DecodeToWidth(check, 64).Dispose(); // can it be shown?
+        ServerIcon.Set(Server.Model, bytes, extension);
+        if (ShowsListIcon) WriteListIcon(); // the switch is on: players get the new one too
+        _services.Servers.Save(Server);
+        Server.ReloadIcon();
+        LoadListIcon();
+    }
+
+    /// <summary>Back to the server's letter; players see what they saw before the picture.</summary>
+    [RelayCommand]
+    private void UseLetterIcon()
+    {
+        try
+        {
+            if (ShowsListIcon) ServerIcon.ClearListIcon(Server.Model);
+        }
+        catch (Exception ex)
+        {
+            _services.Toasts.Error("Couldn't change the server list icon", ex.Message);
+        }
+        ServerIcon.Clear(Server.Model);
+        _services.Servers.Save(Server);
+        Server.ReloadIcon();
+        LoadListIcon();
     }
 
     [RelayCommand]
@@ -1119,7 +1258,8 @@ public sealed partial class ServerDetailViewModel : PageViewModel
             older
                 ? "Going back to an older version can break or corrupt worlds made in a newer one. Make a backup first."
                 : "Worlds are upgraded the first time the new version loads them, and can't be opened by older versions after that. A backup first is a good idea.",
-            $"Switch to {target}", danger: older);
+            $"Switch to {target}", danger: older,
+            picture: new(ConfirmAct.Swap, BlockArt.Version(Server.Config.GameVersion, isNew: false), BlockArt.Version(target, isNew: true)));
         if (!ok) return;
         var previous = Server.Config.GameVersion;
         Server.Config.GameVersion = target; // the right Java for it is picked on the next start
@@ -1159,7 +1299,7 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         }
         var ok = await ConfirmViewModel.ShowAsync(_services, $"Delete {Server.Name}?",
             "This permanently deletes the server folder, including its worlds, plugins, configs and backups. This can't be undone.",
-            "Delete server", danger: true);
+            "Delete server", danger: true, picture: new(ConfirmAct.Break, BlockArt.For(Server)));
         if (!ok) return;
         try
         {

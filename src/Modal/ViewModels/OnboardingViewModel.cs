@@ -130,7 +130,8 @@ public sealed partial class OnboardingViewModel : ObservableObject
                 .Watch(_services.Modules, nameof(_services.Modules.SurfacesUpdated))
                 .Watch(_services.Modules, nameof(_services.Modules.SidebarLabelsChanged))
                 .Watch(_services.Modules.Items, nameof(_services.Modules.Items.CollectionChanged))
-                .Watch(Halloween.Current, nameof(Halloween.Current.PropertyChanged));
+                .Watch(Halloween.Current, nameof(Halloween.Current.PropertyChanged))
+                .Watch(Christmas.Current, nameof(Christmas.Current.PropertyChanged));
             _demoServices = AppServices.CreateDemo(_services);
             Demo = new MainWindowViewModel(_demoServices);
             ShowStepInDemo();
@@ -535,17 +536,11 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     private void RefreshAccount() => Account = _services.Accounts.Active;
 
-    /// <summary>Whether this computer can open Microsoft's page in the system browser (Azure app ids only).</summary>
-    public bool CanUseSystemBrowser => !_services.Auth.UsesLegacyApp;
-
     [RelayCommand]
     private Task SignInAsync() => StartSignInAsync(login => login.SignInCommand.Execute(null));
 
     [RelayCommand]
     private Task UseDeviceCodeAsync() => StartSignInAsync(login => login.UseDeviceCodeCommand.Execute(null));
-
-    [RelayCommand]
-    private Task UseBrowserAsync() => StartSignInAsync(login => login.SignInWithBrowserCommand.Execute(null));
 
     private async Task StartSignInAsync(Action<LoginViewModel> start)
     {

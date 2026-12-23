@@ -92,6 +92,12 @@ public sealed partial class CriticalUpdateViewModel : DialogViewModel
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
     }
 
+    /// <summary>There's something to say about the fix, so "What's fixed" is there.</summary>
+    public bool HasNotes => Release.Notes.Length > 0;
+
+    /// <summary>"What's fixed" is open.</summary>
+    [ObservableProperty] private bool _showsNotes;
+
     [RelayCommand]
-    private void LearnMore() => Platform.OpenUrl(Release.Url);
+    private void ToggleNotes() => ShowsNotes = !ShowsNotes;
 }

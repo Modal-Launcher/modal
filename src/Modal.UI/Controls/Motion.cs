@@ -13,7 +13,8 @@ public static class Motion
     /// <summary>False (Reduce motion) jumps straight to the end of every change.</summary>
     public static bool IsEnabled { get; set; } = true;
 
-    internal static double Now => Clock.Elapsed.TotalSeconds;
+    /// <summary>Seconds, for how far along an animation is.</summary>
+    public static double Now => Clock.Elapsed.TotalSeconds;
 
     internal static Color Mix(Color a, Color b, double t)
     {
@@ -74,7 +75,7 @@ public static class Motion
 }
 
 /// <summary>Easing curves (t from 0 to 1).</summary>
-internal static class Ease
+public static class Ease
 {
     public static double OutCubic(double t) => 1 - Math.Pow(1 - t, 3);
 

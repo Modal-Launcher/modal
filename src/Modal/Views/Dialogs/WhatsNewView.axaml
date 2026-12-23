@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:svc="using:Modal.Services"
+             xmlns:sys="using:System"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
+             x:Class="Modal.Views.Dialogs.WhatsNewView"
+             x:DataType="dialogs:WhatsNewViewModel"
+             Classes="dialog" Width="720" Height="680">
+
+  <!--
+    A version's name and day, a line, Description or Changelog, a line, and that text. One height for both, so switching
+    doesn't make the pop-up jump. The text scrolls under the second line, down to the pop-up's edge.
+  -->
+  <DockPanel Classes="dialog-frame open-bottom">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head" VerticalAlignment="Center">
+        <TextBlock Text="{Binding Notes.Name}" Classes="dialog-title big" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ui:LucideIcon Kind="Clock" Size="16" Classes="muted" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Released}" Classes="secondary" FontSize="13" VerticalAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+      <!-- The version's number, built from blocks -->
+      <scenes:VersionScene Grid.Column="1" Version="{Binding Number}" Width="256" Height="120" />
+      <Button Grid.Column="2" Classes="ghost icon dialog-close" Command="{Binding DoneCommand}" ToolTip.Tip="Close">
+        <ui:LucideIcon Kind="X" />
+      </Button>
+    </Grid>
+
+    <Border DockPanel.Dock="Top" Classes="divider" Margin="-32,24,-32,16" />
+    <ListBox x:Name="Switch" DockPanel.Dock="Top" Theme="{StaticResource ModalSegmented}" HorizontalAlignment="Left"
+             ItemsSource="{Binding Views}" SelectedItem="{Binding SelectedView}" />
+    <Border DockPanel.Dock="Top" Classes="divider" Margin="-32,16,-32,0" />
+
+    <ui:DialogBody x:Name="Text" IsUnderTitle="False" IsOverButtons="False">
+      <Panel>
+        <ItemsControl ItemsSource="{Binding Notes.Description}" IsVisible="{Binding ShowDescription}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="16" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="sys:String">
+              <TextBlock Text="{Binding}" Classes="secondary wrap" FontSize="15" LineHeight="24" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl ItemsSource="{Binding Notes.Changes}" IsVisible="{Binding ShowChangelog}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="24" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="svc:ReleaseChanges">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Title}" Classes="h3" />
+                <ItemsControl ItemsSource="{Binding Items}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="sys:String">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <TextBlock Text="•" Classes="muted" FontSize="14" LineHeight="22" />
+                        <TextBlock Grid.Column="1" Text="{Binding}" Classes="secondary wrap" FontSize="14" LineHeight="22" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Panel>
+    </ui:DialogBody>
+  </DockPanel>
+</UserControl>

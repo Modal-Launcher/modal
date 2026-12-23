@@ -4,41 +4,49 @@
              xmlns:comp="using:Modal.Views.Components"
              xmlns:pages="using:Modal.ViewModels.Pages"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:art="using:Modal.Controls.InstanceIcons"
              xmlns:controls="using:Modal.Controls"
              x:Class="Modal.Views.Pages.ServersView"
              x:DataType="pages:ServersViewModel">
 
   <DockPanel Classes="page">
     <!-- Header -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,24">
+    <Grid x:Name="Head" Classes="servers-head" DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Height="40" Margin="{DynamicResource Layout.PageHead}">
       <StackPanel Spacing="4" VerticalAlignment="Center">
         <TextBlock Text="My servers" Classes="h1" />
       </StackPanel>
-      <TextBox Grid.Column="1" Width="240" Margin="0,0,16,0" VerticalAlignment="Center"
+      <!-- Modules' buttons, before Modal's own so those stay where they are -->
+      <controls:ModulePieces Slot="servers.buttons" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <TextBox controls:Part.Id="servers.search" Grid.Column="1" Classes="search" Margin="0,0,16,0" VerticalAlignment="Center"
                PlaceholderText="Search servers" Text="{Binding Search}" IsVisible="{Binding !IsEmpty}">
         <TextBox.InnerLeftContent>
           <ui:LucideIcon Kind="Search" Classes="muted" Margin="16,0,0,0" />
         </TextBox.InnerLeftContent>
       </TextBox>
-      <Button Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding ImportCommand}"
+      <Button controls:Part.Id="servers.import" Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding ImportCommand}"
               ToolTip.Tip="Bring in a server folder from somewhere else (it's copied)">
-        <StackPanel Orientation="Horizontal" Spacing="8">
+        <StackPanel Classes="label">
           <ui:LucideIcon Kind="FolderInput" />
-          <TextBlock Text="Import" VerticalAlignment="Center" />
+          <TextBlock Classes="import-label" Text="Import" />
         </StackPanel>
       </Button>
-      <Button Grid.Column="3" Classes="accent" VerticalAlignment="Center" Command="{Binding NewServerCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button controls:Part.Id="servers.new" Grid.Column="3" Classes="accent" VerticalAlignment="Center" Command="{Binding NewServerCommand}">
+        <StackPanel Classes="label">
           <ui:LucideIcon Kind="Plus" />
-          <TextBlock Text="New server" VerticalAlignment="Center" />
+          <TextBlock Text="New server" />
         </StackPanel>
       </Button>
     </Grid>
 
-    <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" Classes="muted caption" Margin="4,-16,0,16" IsVisible="{Binding !IsEmpty}" />
-
     <!-- Lines: the list's region starts under a frame line, edge to edge -->
     <Border DockPanel.Dock="Top" Classes="hline lines-only bleed" />
+
+    <!-- Modules' parts here ("screens"), each in Modal's frame with its name; nothing takes no room. Under the line, so
+         they never move it; with one, a second line starts the list's region -->
+    <controls:ModuleSlotView x:Name="ModuleParts" DockPanel.Dock="Top" Slot="servers" Margin="{DynamicResource Layout.PageParts}" />
+    <Panel DockPanel.Dock="Top" Classes="lines-only">
+      <Border Classes="hline bleed" IsVisible="{Binding #ModuleParts.IsVisible}" />
+    </Panel>
 
     <Panel>
       <!-- Lines: one row per server -->
@@ -49,11 +57,14 @@
             <DataTemplate x:DataType="vm:ServerViewModel">
               <Button Theme="{StaticResource ModalCardButton}" Classes="row-host" Command="{Binding OpenCommand}">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
-                  <ui:SquircleBorder Classes="tile" Width="40" Height="40" CornerRadius="11" Background="{Binding SoftBrush}">
-                    <ui:LucideIcon Kind="{Binding Icon}" Size="18" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <ui:SquircleBorder Classes="tile" Width="40" Height="40" CornerRadius="11" ClipToBounds="True">
+                    <art:ServerIconView Server="{Binding}" />
                   </ui:SquircleBorder>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                    <controls:NameRow>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                      <controls:ModulePieces Slot="server.row" />
+                    </controls:NameRow>
                     <TextBlock Text="{Binding VersionText}" Classes="secondary caption" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <!-- Players and the address it listens on -->
@@ -75,16 +86,16 @@
                     </StackPanel>
                   </ui:SquircleBorder>
                   <Panel Grid.Column="4" VerticalAlignment="Center" MinWidth="84">
-                    <Button Classes="soft" Padding="16,8" MinHeight="32" HorizontalAlignment="Right" Command="{Binding StartCommand}" IsVisible="{Binding CanStart}">
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ui:LucideIcon Kind="Play" Size="15" />
-                        <TextBlock Text="Start" VerticalAlignment="Center" />
+                    <Button controls:Part.Id="servers.start" Classes="soft small" HorizontalAlignment="Right" Command="{Binding StartCommand}" IsVisible="{Binding CanStart}">
+                      <StackPanel Classes="label">
+                        <ui:LucideIcon Kind="Play" />
+                        <TextBlock Text="Start" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="danger" Padding="16,8" MinHeight="32" HorizontalAlignment="Right" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ui:LucideIcon Kind="Square" Size="14" />
-                        <TextBlock Text="Stop" VerticalAlignment="Center" />
+                    <Button Classes="danger small" HorizontalAlignment="Right" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
+                      <StackPanel Classes="label">
+                        <ui:LucideIcon Kind="Square" />
+                        <TextBlock Text="Stop" />
                       </StackPanel>
                     </Button>
                     <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" HorizontalAlignment="Right" Margin="0,0,8,0" IsVisible="{Binding IsBusy}" />
@@ -94,11 +105,20 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <!-- Briefly after the page opens (and until it has loaded): rows in a server's shape -->
+        <ListBox Classes="lines bleed card-rows" ItemContainerTheme="{StaticResource LinesRowTheme}" ItemsSource="{Binding SkeletonCards}"
+                 IsVisible="{Binding IsWarmingUp}" IsHitTestVisible="False" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="x:Int32">
+              <comp:ServerRowSkeleton />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
       </Panel>
 
       <!-- Cards: a grid of cards -->
       <Panel Classes="cards-only">
-      <ScrollViewer Classes="tiles-scroller lines" IsVisible="{Binding !IsEmpty}">
+      <ScrollViewer Classes="tiles-scroller lines" IsVisible="{Binding !ShowEmpty}">
         <Panel Classes="tiles-body">
           <ItemsControl ItemsSource="{Binding Items}" controls:Reveal.Stagger="True" IsVisible="{Binding !IsWarmingUp}">
             <ItemsControl.ItemsPanel>
@@ -132,13 +152,13 @@
       </Panel>
 
       <!-- No search matches -->
-      <StackPanel IsVisible="{Binding HasNoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+      <StackPanel IsVisible="{Binding ShowNoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
         <ui:LucideIcon Kind="Search" Size="32" StrokeThickness="1.5" Classes="muted" HorizontalAlignment="Center" />
         <TextBlock Text="No servers match your search" Classes="h3" HorizontalAlignment="Center" />
       </StackPanel>
 
       <!-- Nothing yet -->
-      <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="420">
+      <StackPanel IsVisible="{Binding ShowEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="420">
         <ui:SquircleBorder Classes="tile" Width="64" Height="64" CornerRadius="18" Background="{DynamicResource ModalAccentSoftBrush}" HorizontalAlignment="Center">
           <ui:LucideIcon Kind="Server" Size="30" StrokeThickness="1.75" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </ui:SquircleBorder>
@@ -147,15 +167,15 @@
                    Text="Make one to play with friends: pick Vanilla, Paper, Purpur, Fabric, Forge or NeoForge and a Minecraft version. Modal downloads the server and the right Java." />
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
           <Button Command="{Binding ImportCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="FolderInput" />
-              <TextBlock Text="Import" VerticalAlignment="Center" />
+              <TextBlock Text="Import" />
             </StackPanel>
           </Button>
           <Button Classes="accent" Command="{Binding NewServerCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="label">
               <ui:LucideIcon Kind="Plus" />
-              <TextBlock Text="New server" VerticalAlignment="Center" />
+              <TextBlock Text="New server" />
             </StackPanel>
           </Button>
         </StackPanel>

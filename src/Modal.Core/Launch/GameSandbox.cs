@@ -188,8 +188,9 @@ public static class GameSandbox
     /// desktop through XWayland). X11 lets any program see keys pressed in other X11 windows and type into them, which
     /// no sandbox can stop; on a Wayland desktop that's the X11 apps (Modal among them), on an X11 desktop all of them.
     /// </summary>
-    public static bool SharesX11Desktop() =>
-        OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"));
+    public static bool SharesX11Desktop(Linux.LinuxOptions? options = null) =>
+        OperatingSystem.IsLinux() && Linux.LinuxHost.Current is { HasX11: true } host
+        && !(options?.Display == Linux.LinuxDisplay.Wayland && host.HasWayland);
 
     /// <summary>Where the helper keeps the files it runs the game with; the game can't write here.</summary>
     public static string LauncherFilesDirectory(ModalPaths paths) => Path.Combine(paths.Root, "sandbox", "launcher");
@@ -224,6 +225,9 @@ public static class GameSandbox
 
         /// <summary>Other devices on the local network can be reached, and connections accepted (Windows; Linux always can).</summary>
         public bool AllowLocalNetwork { get; init; }
+
+        /// <summary>Variables for the game beside the ones the sandbox passes on by itself (Linux).</summary>
+        public Dictionary<string, string> Environment { get; init; } = new();
 
         /// <summary>Files the game may never be handed, not even through a file dialog: Modal's logins and settings.</summary>
         public required List<string> Blocked { get; init; }

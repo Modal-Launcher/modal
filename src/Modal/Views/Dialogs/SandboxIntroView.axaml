@@ -5,7 +5,7 @@
              xmlns:ui="using:Modal.UI.Controls"
              x:Class="Modal.Views.Dialogs.SandboxIntroView"
              x:DataType="dialogs:SandboxIntroViewModel"
-             Width="456">
+             Classes="dialog small">
 
   <UserControl.Styles>
     <!--
@@ -79,7 +79,7 @@
     settles back into the middle of the window. Turned back off, all of it unfolds again.
   -->
   <Panel>
-    <StackPanel Margin="32,32,32,28">
+    <StackPanel Classes="dialog-frame picture">
       <controls:SandboxScene x:Name="Scene" Height="168" CanPress="{Binding !IsSealing}" />
 
       <Panel Margin="0,24,0,0">
@@ -87,22 +87,22 @@
           <!-- The fold sets its child's own opacity as it opens and closes: the question's fade sits a level in -->
           <Panel>
             <StackPanel Classes="words" Classes.hidden="{Binding IsSealed}" Spacing="8">
-              <TextBlock Text="Turn on the sandbox?" Classes="h2 wrap" />
+              <TextBlock Text="Turn on the sandbox?" Classes="dialog-title" />
               <TextBlock Text="The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings."
-                         Classes="secondary wrap" FontSize="13" LineHeight="19" />
+                         Classes="dialog-text" />
             </StackPanel>
           </Panel>
         </controls:Fold>
         <StackPanel Classes="words" Classes.hidden="{Binding !IsSealed}" Spacing="8" VerticalAlignment="Top">
-          <TextBlock Text="The sandbox is on" Classes="h2 wrap" />
+          <TextBlock Text="The sandbox is on" Classes="dialog-title" />
           <TextBlock Text="Minecraft now starts in the sandbox, so mods can change only their own instance."
-                     Classes="secondary wrap" FontSize="13" LineHeight="19" />
+                     Classes="dialog-text" />
         </StackPanel>
       </Panel>
 
       <!-- Padding on top of the card widens the hit area above it without moving the card itself -->
       <Button x:Name="SwitchRow" Theme="{StaticResource ModalCardButton}" Classes="switch-row" Cursor="Arrow"
-              Margin="0,12,0,0" Padding="0,12,0,0" Command="{Binding ToggleCommand}">
+              Margin="0,8,0,0" Padding="0,16,0,0" Command="{Binding ToggleCommand}">
         <ui:SquircleBorder Classes="card" CornerRadius="12" Padding="18,0,14,0" MinHeight="56">
           <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
             <TextBlock Text="Sandboxing" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
@@ -122,14 +122,13 @@
       </Button>
 
       <controls:Fold IsOpen="{Binding !IsSealing}">
-        <Button Classes="quiet large" Margin="0,12,0,0" MinHeight="48" HorizontalAlignment="Stretch"
+        <Button Classes="quiet large" Margin="0,8,0,0" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" Content="Cancel" Command="{Binding CancelCommand}" />
       </controls:Fold>
     </StackPanel>
 
-    <Button Classes="ghost icon close" Classes.gone="{Binding IsSealing}" IsHitTestVisible="{Binding !IsSealing}"
-            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0" ZIndex="1"
-            Command="{Binding CancelCommand}">
+    <Button Classes="ghost icon dialog-close over close" Classes.gone="{Binding IsSealing}" IsHitTestVisible="{Binding !IsSealing}"
+            Command="{Binding CancelCommand}" ToolTip.Tip="Close">
       <ui:LucideIcon Kind="X" />
     </Button>
   </Panel>

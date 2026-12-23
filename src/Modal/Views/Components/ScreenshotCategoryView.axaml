@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:Modal.ViewModels.Pages"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:comp="using:Modal.Views.Components"
+             x:Class="Modal.Views.Components.ScreenshotCategoryView"
+             x:DataType="pages:ScreenshotCategoryViewModel"
+             ClipToBounds="False"
+             Classes.open="{Binding IsOpen}"
+             Classes.drop="{Binding IsDropTarget}"
+             Classes.lifted="{Binding IsLifted}">
+
+  <!--
+    A category's block on the Screenshots page: its name, which folds it and moves it when dragged, and its screenshots
+    in the same grid as the days. One beside it on the line has a line between them, which can be dragged to share the
+    columns out differently.
+  -->
+  <UserControl.Styles>
+    <!-- The chevron points at the name when closed, and down at the screenshots when open -->
+    <Style Selector="ui|LucideIcon#Chevron">
+      <Setter Property="Foreground" Value="{DynamicResource ModalTextSecondaryBrush}" />
+      <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="{StaticResource ModalEaseOut}" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(UserControl).open ui|LucideIcon#Chevron">
+      <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="Panel#Head:pointerover ui|LucideIcon#Chevron">
+      <Setter Property="Foreground" Value="{DynamicResource ModalTextBrush}" />
+    </Style>
+
+    <!-- Something dragged would land in it -->
+    <Style Selector=":is(UserControl).drop ui|LucideIcon#Chevron, :is(UserControl).drop Panel#Head:pointerover ui|LucideIcon#Chevron">
+      <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+    </Style>
+    <Style Selector=":is(UserControl).drop TextBlock#Title">
+      <Setter Property="Foreground" Value="{DynamicResource ModalAccentTextBrush}" />
+    </Style>
+
+    <!-- Carried elsewhere: faint where it stood -->
+    <Style Selector="StackPanel#Body">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(UserControl).lifted StackPanel#Body">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+
+    <!-- The … button shows with the block's hover (and while its menu is open) -->
+    <Style Selector="Button#More">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Panel#Root:pointerover Button#More, Button#More:focus-visible, Button#More.menu-open">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- The line to the one beside it, under the pointer or dragged -->
+    <Style Selector="Border#SplitLine">
+      <Setter Property="Background" Value="{DynamicResource ModalAccentBrush}" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#Split:pointerover Border#SplitLine, Border#Split.dragged Border#SplitLine">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel Name="Root" Background="Transparent">
+    <Panel Classes="lines-only">
+      <Border Classes="hline" VerticalAlignment="Top" Margin="{Binding LineAboveMargin}" IsVisible="{Binding HasAbove}" />
+      <Border Classes="vline" HorizontalAlignment="Left" Margin="-8,0,0,0" IsVisible="{Binding HasLeft}" />
+    </Panel>
+
+    <StackPanel Name="Body" Margin="{DynamicResource Layout.ShotsBlock}">
+      <Panel Name="Head" Height="20">
+        <controls:Boned ui:Glide.Key="{Binding HeaderKey}" BoneHeight="16" HorizontalAlignment="Left" Margin="0,-8,40,-8">
+          <Button Name="Host" Classes="category-host" Theme="{StaticResource ModalCardButton}" Command="{Binding ToggleCommand}">
+            <Button.ContextFlyout>
+              <Flyout FlyoutPresenterClasses="menu" Placement="Pointer">
+                <comp:ScreenshotCategoryMenu />
+              </Flyout>
+            </Button.ContextFlyout>
+            <controls:ShrinkRow Height="36" Spacing="8" Background="Transparent">
+              <TextBlock Name="Title" Text="{Binding Name}" Classes="h3" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding CountText}" Classes="muted caption" VerticalAlignment="Center" />
+              <ui:LucideIcon Name="Chevron" Kind="ChevronDown" Size="16" RenderTransformOrigin="50%,50%" VerticalAlignment="Center" />
+            </controls:ShrinkRow>
+          </Button>
+        </controls:Boned>
+        <Button Name="More" Classes="ghost icon small" Margin="0,-8" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Category options">
+          <ui:LucideIcon Kind="Ellipsis" />
+          <Button.Flyout>
+            <Flyout FlyoutPresenterClasses="menu" Placement="BottomEdgeAlignedRight">
+              <comp:ScreenshotCategoryMenu />
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </Panel>
+
+      <controls:Fold IsOpen="{Binding IsOpen}">
+        <StackPanel Margin="0,16,0,0" Spacing="16">
+          <Panel>
+            <!-- Nothing in it: how to fill it, in the first cell -->
+            <ui:TileGrid IsVisible="{Binding ShowEmptyHint}">
+              <Panel>
+                <Rectangle RadiusX="16" RadiusY="16" Stroke="{DynamicResource ModalBorderStrongBrush}" StrokeThickness="1.5" StrokeDashArray="4,4" />
+                <TextBlock Text="{Binding HintText}" Classes="muted caption wrap" TextAlignment="Center" Margin="16" VerticalAlignment="Center" />
+              </Panel>
+            </ui:TileGrid>
+            <ItemsControl ItemsSource="{Binding Items}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <ui:TileGrid Classes="tiles" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="pages:ScreenshotItemViewModel">
+                  <comp:ScreenshotTile />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Panel>
+          <Button Classes="ghost" HorizontalAlignment="Center" Command="{Binding ShowRowsCommand}" IsVisible="{Binding HasRowsButton}">
+            <StackPanel Classes="label">
+              <TextBlock Text="{Binding RowsText}" />
+              <ui:LucideIcon Kind="{Binding RowsIcon}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </controls:Fold>
+    </StackPanel>
+
+    <!-- Between it and the one to its left -->
+    <Border Name="Split" Classes="split" Width="16" Margin="-16,0,0,0" HorizontalAlignment="Left" Background="Transparent" Cursor="SizeWestEast"
+            IsVisible="{Binding HasLeft}">
+      <Border Name="SplitLine" Width="2" HorizontalAlignment="Center" CornerRadius="1" />
+    </Border>
+  </Panel>
+</UserControl>

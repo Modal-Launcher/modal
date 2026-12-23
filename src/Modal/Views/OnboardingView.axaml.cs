@@ -13,6 +13,9 @@ public partial class OnboardingView : UserControl
     /// <summary>Narrower than this, the picture steps aside and the words take the whole window.</summary>
     private const double PictureFrom = 980;
 
+    /// <summary>Lower than this, there's less space above and below the words.</summary>
+    private const double LowWindow = 640;
+
     /// <summary>
     /// The working Modal beside the words is laid out at least this wide (Modal's smallest window, so every page has
     /// the room it's made for) and scaled down to its frame; in a frame wider than that it's simply life size.
@@ -53,8 +56,12 @@ public partial class OnboardingView : UserControl
         Grid.SetColumnSpan(steps, narrow ? 2 : 1);
         steps.HorizontalAlignment = narrow ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Left;
         // The words start a fixed way down for the window's height (higher in a short window), the same on every step.
+        // In a low one everything around them moves closer, so the longest step still fits.
+        var low = e.NewSize.Height < LowWindow;
         if (this.FindControl<Control>("Words") is { } words)
-            words.Margin = new Thickness(64, Math.Clamp((e.NewSize.Height - 420) * 0.3, 40, 220), 56, 0);
+            words.Margin = new Thickness(64, low ? 24 : Math.Clamp((e.NewSize.Height - 420) * 0.3, 40, 220), 56, 0);
+        if (this.FindControl<Control>("Brand") is { } brand) brand.Margin = new Thickness(64, low ? 24 : 40, 0, 0);
+        if (this.FindControl<Control>("Ways") is { } ways) ways.Margin = new Thickness(48, low ? 8 : 0, 56, low ? 16 : 48);
     }
 
     private void OnKey(object? sender, KeyEventArgs e)

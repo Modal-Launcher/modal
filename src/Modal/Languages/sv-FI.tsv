@@ -91,7 +91,7 @@ Unknown author	Okänd skapare
 Know when a game starts and stops	Veta när ett spel startar och slutar
 Which instance, its Minecraft version, how long you played and whether it crashed.	Vilken instans, dess Minecraft-version, hur länge du spelade och om den kraschade.
 Show notifications	Visa aviseringar
-Small notes in the corner, with its name on them.	Små meddelanden i hörnet, med dess namn på.
+Small notes in the corner, with its name on them. At most 3 a minute.	Små meddelanden i hörnet, med dess namn på. Högst 3 i minuten.
 Keep a little data of its own	Spara lite egen data
 Up to 64 KB, only its own. Deleted with the module.	Upp till 64 KB, bara dess egen. Raderas med modulen.
 Add a card to Home	Lägga till ett kort på Hem
@@ -151,7 +151,7 @@ Connect to the internet	Ansluta till internet
 Only {0}. Those sites see your IP address and what it sends them.	Bara {0}. De sidorna ser din IP-adress och vad den skickar till dem.
 The sites it reaches see your IP address and what it sends them.	Sidorna den når ser din IP-adress och vad den skickar till dem.
 See your instances	Se dina instanser
-Their names, versions, loaders, mods and memory.	Deras namn, versioner, laddare, moddar och minne.
+Their names, versions, loaders, memory, mods and other content.	Deras namn, versioner, laddare, minne, moddar och annat innehåll.
 Read and edit instance files	Läsa och ändra instansfiler
 Text files like configs and options. Never mods or programs, but a bad change can break an instance.	Textfiler som konfigurationer och alternativ. Aldrig moddar eller program, men en dålig ändring kan förstöra en instans.
 Start games and change memory	Starta spel och ändra minne
@@ -164,7 +164,7 @@ Deny	Neka
 Allow all	Tillåt alla
 Allow selected	Tillåt valda
 Add without them	Lägg till utan dem
-The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it.	De gula når längre: dina instanser eller internet. Stäng av dem om du inte litar på den som gjorde den.
+The ones in yellow reach further: your instances, your worlds or the internet. Turn them off unless you trust who made it.	De gula når längre: dina instanser, dina världar eller internet. Stäng av dem om du inte litar på den som gjort den.
 Nothing else: no programs, nothing on your PC outside Modal.	Inget annat: inga program, inget på din dator utanför Modal.
 From {0}	Från {0}
 A page from {0}, not part of Modal	En sida från {0}, inte en del av Modal
@@ -272,9 +272,9 @@ Add modpacks from Modrinth and CurseForge to your Instances page. Modal asks you
 Delete instances	Ta bort instanser
 Modal asks you each time. A deleted instance can't be brought back.	Modal frågar dig varje gång. En borttagen instans går inte att få tillbaka.
 Access logs	Komma åt loggar
-Your instances' logs and crash reports, past ones too. They can include your username and folder names.	Dina instansers loggar och kraschrapporter, även gamla. De kan innehålla ditt användarnamn och mappnamn.
+Your instances' logs and crash reports, past ones too, and what a game logs while it runs. They can include your username and folder names.	Dina instansers loggar och kraschrapporter, även äldre, och vad ett spel loggar medan det körs. De kan innehålla ditt användarnamn och mappnamn.
 Access console	Komma åt konsolen
-What your servers' consoles say, including players' names and addresses. It can't type in them.	Vad dina servrars konsoler säger, inklusive spelares namn och adresser. Den kan inte skriva i dem.
+What your servers' consoles say, including players' names and addresses.	Vad dina servrars konsoler säger, även spelares namn och adresser.
 Add and manage instances from files	Lägga till och hantera instanser från filer
 Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	Lägga till JAR-filer och instanser varifrån som helst och ändra Java-argument och Java. Det kan köra program på din dator. Modal frågar dig varje gång.
 Edit the sidebar	Redigera sidofältet
@@ -344,7 +344,7 @@ Seasonal events	Säsongsevenemang
 Modal dresses up for times of the year, like Halloween. Open the list to choose which.	Modal klär ut sig vid vissa tider på året, som Halloween. Öppna listan för att välja vilka.
 Choose which events	Välj evenemang
 Halloween	Halloween
-31 October: pumpkin colours, a moon and bats, and a different game while you're offline.	31 oktober: pumpafärger, en måne med fladdermöss och ett annat spel när du är offline.
+31 October: pumpkin colors, a moon and bats, and a different game while you're offline.	31 oktober: pumpafärger, en måne med fladdermöss och ett annat spel när du är offline.
 Float the ghost through the graveyard while you wait to get back online. Candy in a row scores more, and golden pumpkins are worth five.	Låt spöket sväva genom kyrkogården medan du väntar på att komma online igen. Godis i rad ger mer, och gyllene pumpor är värda fem.
 Click or press Space to float	Klicka eller tryck på mellanslag för att sväva
 Boo! Click or press Space to haunt again	Bu! Klicka eller tryck på mellanslag för att spöka igen
@@ -548,6 +548,97 @@ Modal {0} is out	Modal {0} har släppts
 Results, and picks on Home	Resultat och förslag på Hem
 Recommendations	Rekommendationer
 For safety, updates install once they've been out for a day.	Av säkerhetsskäl installeras uppdateringar först ett dygn efter att de släppts.
+Skip Fabric's error window	Hoppa över Fabrics felfönster
+When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	När Modal vet vad som gick fel visar det dig det med en lösning, i stället för att Fabric också visar det.
+Checking for malware	Söker efter skadlig kod
+Malware found	Skadlig kod hittades
+Modgrade found malware in these files, so Minecraft didn't start. Remove them before you play.	Modgrade hittade skadlig kod i de här filerna, så Minecraft startades inte. Ta bort dem innan du spelar.
+Don't play	Spela inte
+Remove and play	Ta bort och spela
+Removed 1 file with malware	Tog bort 1 fil med skadlig kod
+Removed {0:n} files with malware	Tog bort {0} filer med skadlig kod
+
+# Module API 4: permissions, instance tabs, launch checks and world backups
+Add a tab to instances	Lägga till en flik i instanser
+"{0}" on every instance's page, with its own text and buttons.	”{0}” på varje instans sida, med egen text och egna knappar.
+A tab on every instance's page, with its own text and buttons.	En flik på varje instans sida, med egen text och egna knappar.
+Know what happens in Modal	Veta vad som händer i Modal
+When a game starts and stops (which instance, for how long, whether it crashed), instances are added or deleted, and servers start or stop.	När ett spel startar och slutar (vilken instans, hur länge, om det kraschade), när instanser läggs till eller tas bort och när servrar startar eller stoppas.
+Check games before they start	Kontrollera spel innan de startar
+It can ask you to wait before a game starts, saying why. You can always play anyway.	Den kan be dig vänta innan ett spel startar och säga varför. Du kan alltid spela ändå.
+Look things up on Modrinth and CurseForge	Slå upp saker på Modrinth och CurseForge
+Search projects and see their versions, through Modal. It can't add anything with this.	Söka efter projekt och se deras versioner, via Modal. Den kan inte lägga till något med det.
+Copy text	Kopiera text
+Only when you click one of its buttons. It can't read what you copied.	Bara när du klickar på någon av dess knappar. Den kan inte läsa vad du kopierat.
+Open web pages	Öppna webbsidor
+In your browser, only when you click one of its buttons.	I din webbläsare, bara när du klickar på någon av dess knappar.
+Save and open files you choose	Spara och öppna filer du väljer
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Bara när du klickar på någon av dess knappar, och bara filen du väljer i datorns eget fönster. Bara textfiler.
+Know your Minecraft name	Känna till ditt Minecraft-namn
+Your player name and UUID. Never your password or sign-in.	Ditt spelarnamn och UUID. Aldrig ditt lösenord eller din inloggning.
+Change instances	Ändra instanser
+Add mods from Modrinth and CurseForge (Modal asks you first), update mods and modpacks, rename instances, change their icons, memory and game window.	Lägga till moddar från Modrinth och CurseForge (Modal frågar dig först), uppdatera moddar och modpaket, byta namn på instanser, ändra deras ikoner, minne och spelfönster.
+Start and stop games	Starta och stoppa spel
+It can start an instance, and stop a game when you click one of its buttons. Modal tells you each time. Never Java arguments.	Den kan starta en instans, och stoppa ett spel när du klickar på någon av dess knappar. Modal säger till varje gång. Aldrig Java-argument.
+New instances, and modpacks from Modrinth and CurseForge. Modal asks you each time, showing the size.	Nya instanser, och modpaket från Modrinth och CurseForge. Modal frågar dig varje gång och visar storleken.
+Back up and restore worlds	Säkerhetskopiera och återställa världar
+See your worlds and keep backups of them. Putting a backup back asks you first, and backs up the world as it is.	Se dina världar och spara säkerhetskopior av dem. Att lägga tillbaka en kopia frågar dig först och säkerhetskopierar världen som den är.
+See your screenshots	Se dina skärmbilder
+Their names and dates, and show them on its pages. The pictures themselves never reach it.	Deras namn och datum, och visa dem på sina sidor. Själva bilderna når den aldrig.
+Run your servers	Sköta dina servrar
+Start and stop your servers and type commands in their consoles, like an operator.	Starta och stoppa dina servrar och skriva kommandon i deras konsoler, som en operatör.
+Last used at {0}	Senast använd {0}
+It can see things about you and reach the internet, so it could send what it sees to {0}.	Den kan se saker om dig och nå internet, så den skulle kunna skicka det den ser till {0}.
+This tab comes from a module made by Modal.	Den här fliken kommer från en modul som Modal gjort.
+Everything in this tab comes from {0}, not from Modal.	Allt i den här fliken kommer från {0}, inte från Modal.
+Play anyway	Spela ändå
+{0} asks you to wait	{0} ber dig vänta
+Put {0} back as it was?	Återställa {0} som den var?
+The world is replaced with this backup. The world as it is now is backed up first, so this can be undone.	Världen ersätts med den här kopian. Världen som den är nu säkerhetskopieras först, så det går att ångra.
+The world is added back to the instance from this backup.	Världen läggs tillbaka i instansen från den här kopian.
+Backup from	Kopia från
+Put it back	Återställ
+A new instance on your Instances page. Modal downloads the game from Mojang, and the loader from its makers.	En ny instans på sidan Instanser. Modal laddar ner spelet från Mojang och laddaren från dess skapare.
+{0} stopped {1}	{0} stoppade {1}
+{0} is stopping {1}	{0} stoppar {1}
+{0} put {1} back	{0} återställde {1}
+The world as it was is kept as a backup too.	Världen som den var sparas också som en kopia.
+Save a file from {0}	Spara en fil från {0}
+Open a file for {0}	Öppna en fil åt {0}
+Text files	Textfiler
+
+# Module API 4: modules' parts in Modal's own screens
+Add to Modal's screens	Lägga till i Modals skärmar
+Parts of its own, with its name on them, on: {0}. You can hide each one where it shows.	Egna delar, med dess namn på, på: {0}. Du kan dölja var och en där den visas.
+an instance's Content tab	en instans flik Content
+an instance's Logs tab	en instans flik Logs
+an instance's Settings tab	en instans flik Inställningar
+a server's page	en servers sida
+a project's page in Discover	ett projekts sida i Upptäck
+Hide here	Dölj här
+Show it again in Settings › Modules	Visa den igen i Inställningar › Moduler
+Show it again in Settings › Modules.	Visa den igen i Inställningar › Moduler.
+{0} is hidden from {1}	{0} är dold på {1}
+Hidden from {0}	Dold på: {0}
+Name (3 to 16 letters, digits or _)	Namn (3 till 16 bokstäver, siffror eller _)
+Pick an account to keep playing.	Välj ett konto för att fortsätta spela.
+Offline play isn't unlocked on this PC yet.	Offlinespel är inte upplåst på den här datorn än.
+Your Microsoft account name	Namnet på ditt Microsoft-konto
+Add offline name	Lägg till offlinenamn
+Try connecting again	Försök ansluta igen
+Play as {0}	Spela som {0}
+Don't own it yet?	Äger du det inte än?
+Get Minecraft	Skaffa Minecraft
+Still no connection.	Fortfarande ingen anslutning.
+Sign in once with a Microsoft account that owns Minecraft: Java Edition. After that, you can play offline whenever Modal has been online in the last two weeks.	Logga in en gång med ett Microsoft-konto som äger Minecraft: Java Edition. Sedan kan du spela offline så länge Modal har varit online de senaste två veckorna.
+Modal hasn't checked in the last two weeks that your Microsoft account owns Minecraft: Java Edition. Connect to the internet and open Modal once, and you can play offline again.	Modal har inte kontrollerat de senaste två veckorna att ditt Microsoft-konto äger Minecraft: Java Edition. Anslut till internet och öppna Modal en gång, så kan du spela offline igen.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	Den här datorns klocka går efter, så Modal kan inte avgöra hur länge sedan det kontrollerade att ditt Microsoft-konto äger Minecraft: Java Edition. Ställ klockan rätt och försök igen.
+You're online, so play with your Microsoft account. Offline accounts are only for when there's no internet.	Du är online, så spela med ditt Microsoft-konto. Offlinekonton är bara för när det inte finns internet.
+A name is 3 to 16 letters, digits or underscores.	Ett namn har 3 till 16 bokstäver, siffror eller understreck.
+That's your Microsoft account's name, which is already in the list.	Det är ditt Microsoft-kontos namn, som redan finns i listan.
+This account isn't in Modal any more.	Det här kontot finns inte längre i Modal.
+You're offline	Du är offline
+Try again	Försök igen
 Sandbox the game	Kör spelet i en sandlåda
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Moddar kan bara ändra sin instans och kan inte läsa dina andra filer eller din inloggning. Vissa moddar som använder filer på andra ställen kanske inte fungerar.
 Let it reach your local network	Låt det nå ditt lokala nätverk
@@ -573,3 +664,27 @@ This instance shares folders with {0} (Settings › Sync), which runs without th
 Modal is locked while the game runs	Modal är låst medan spelet körs
 The game runs in the sandbox, but it shares this X11 display with Modal, and X11 lets any program click and type in other windows. So that a mod can't use Modal to get out, Modal unlocks when the game closes.	Spelet körs i sandlådan men delar den här X11-skärmen med Modal, och X11 låter alla program klicka och skriva i andra fönster. För att en modd inte ska kunna använda Modal för att ta sig ut låses Modal upp när spelet stängs.
 Stop the game	Stoppa spelet
+# Modal 2.0: buttons
+Close	Stäng
+
+# Modal 2.0: instance categories
+New category	Ny kategori
+Category options	Kategorialternativ
+Rename	Byt namn
+Move up	Flytta upp
+Move down	Flytta ned
+Delete category	Ta bort kategori
+Its instances stay: they move out of the category.	Instanserna finns kvar: de flyttas ut ur kategorin.
+Drag instances here to file them in this category.	Dra instanser hit för att lägga dem i den här kategorin.
+Move to	Flytta till
+No category	Ingen kategori
+New	Ny
+Any version, modded or not	Valfri version, med eller utan moddar
+Category	Kategori
+A group to drag instances into	En grupp att dra instanser till
+A Modrinth .mrpack on this PC	En Modrinth-.mrpack på den här datorn
+Rename category	Byt namn på kategorin
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Dra instanser hit för att hålla ihop dem. Den kan fällas ut och ihop, så de är ur vägen tills du behöver dem.
+Its instances stay in it.	Instanserna i den stannar kvar.
+Create category	Skapa kategori
+Category name	Kategorins namn

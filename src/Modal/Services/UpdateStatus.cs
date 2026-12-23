@@ -11,6 +11,9 @@ public enum UpdatePhase
     /// <summary>Nothing to say: no card.</summary>
     None,
 
+    /// <summary>A new version is out: nothing happens until Update is clicked.</summary>
+    Available,
+
     /// <summary>A new version is coming down.</summary>
     Downloading,
 
@@ -32,16 +35,11 @@ public sealed partial class UpdateStatus : ObservableObject
 {
     public static UpdateStatus Current { get; } = new();
 
-    /// <summary>How long "Updated to …" stays before tucking itself away.</summary>
-    private static readonly TimeSpan UpdatedShownFor = TimeSpan.FromSeconds(20);
-
     /// <summary>How long "Updating Modal" covers the window before Modal closes to put the update in.</summary>
     public static readonly TimeSpan InstallingLead = TimeSpan.FromMilliseconds(1100);
 
-    private IDisposable? _hide;
-
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasCard), nameof(Glyph), nameof(Title), nameof(Detail), nameof(IsDownloading), nameof(IsReady),
+    [NotifyPropertyChangedFor(nameof(HasCard), nameof(Glyph), nameof(Title), nameof(Detail), nameof(IsAvailable), nameof(IsDownloading), nameof(IsReady),
         nameof(IsUpdated), nameof(IsInstalling), nameof(CanDismiss), nameof(PercentText), nameof(IsUpdateAvailable), nameof(UpdateTip))]
     private UpdatePhase _phase;
 
@@ -53,19 +51,20 @@ public sealed partial class UpdateStatus : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsUpdateAvailable), nameof(UpdateTip))]
     private string? _packageUpdate;
 
-    /// <summary>A newer Modal is on its way or waiting: "Check for updates" in the sidebar is blue.</summary>
-    public bool IsUpdateAvailable => Phase is UpdatePhase.Downloading or UpdatePhase.Ready or UpdatePhase.Installing || PackageUpdate is not null;
+    /// <summary>A newer Modal is out, on its way or waiting: "Check for updates" in the sidebar is blue.</summary>
+    public bool IsUpdateAvailable => Phase is UpdatePhase.Available or UpdatePhase.Downloading or UpdatePhase.Ready or UpdatePhase.Installing || PackageUpdate is not null;
 
     /// <summary>The sidebar button's tooltip.</summary>
     public string UpdateTip => Phase switch
     {
+        UpdatePhase.Available => $"Modal {Version} is out",
         UpdatePhase.Ready => $"Modal {Version} is ready: restart to install it",
         UpdatePhase.Downloading or UpdatePhase.Installing => $"Updating to Modal {Version}",
         _ => PackageUpdate is { } newer ? $"Modal {newer} is out" : "Check for updates",
     };
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Detail), nameof(NotesUrl), nameof(UpdateTip))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Detail), nameof(UpdateTip))]
     private string _version = "";
 
     /// <summary>0 to 1 while downloading; below 0 until the first report.</summary>
@@ -86,17 +85,18 @@ public sealed partial class UpdateStatus : ObservableObject
     /// <summary>The card is up (the sidebar unfolds it).</summary>
     public bool HasCard => Phase != UpdatePhase.None && !Dismissed;
 
+    public bool IsAvailable => Phase == UpdatePhase.Available;
     public bool IsDownloading => Phase == UpdatePhase.Downloading;
     public bool IsReady => Phase == UpdatePhase.Ready;
     public bool IsInstalling => Phase == UpdatePhase.Installing;
     public bool IsUpdated => Phase == UpdatePhase.Updated;
 
     /// <summary>Downloading can't be put away (it's quick and it finishes on its own); the rest can.</summary>
-    public bool CanDismiss => Phase is UpdatePhase.Ready or UpdatePhase.Updated;
+    public bool CanDismiss => Phase is UpdatePhase.Available or UpdatePhase.Ready or UpdatePhase.Updated;
 
     public UpdateGlyphState Glyph => Phase switch
     {
-        UpdatePhase.Downloading => UpdateGlyphState.Downloading,
+        UpdatePhase.Available or UpdatePhase.Downloading => UpdateGlyphState.Downloading,
         UpdatePhase.Installing => UpdateGlyphState.Working,
         UpdatePhase.Updated when HoldTick => UpdateGlyphState.Downloading,
         _ => UpdateGlyphState.Done,
@@ -106,6 +106,7 @@ public sealed partial class UpdateStatus : ObservableObject
 
     public string Title => Phase switch
     {
+        UpdatePhase.Available => "New version",
         UpdatePhase.Downloading => "Updating Modal",
         UpdatePhase.Ready => "Update ready",
         UpdatePhase.Installing => "Updating Modal",
@@ -116,6 +117,7 @@ public sealed partial class UpdateStatus : ObservableObject
     // Short titles that fit the sidebar; the version goes underneath, where there's room for it to wrap.
     public string Detail => Phase switch
     {
+        UpdatePhase.Available => $"Modal {Version}",
         UpdatePhase.Downloading => $"Downloading {Version}",
         UpdatePhase.Ready => $"Version {Version} installs when you close Modal.",
         UpdatePhase.Installing => "Modal opens again in a moment",
@@ -126,14 +128,48 @@ public sealed partial class UpdateStatus : ObservableObject
     /// <summary>"42%" while downloading (empty until the first report).</summary>
     public string PercentText => IsDownloading && Progress >= 0 ? $"{Math.Round(Progress * 100):0}%" : "";
 
-    public string NotesUrl => Updater.ChangelogUrl(Version);
+    /// <summary>Update chosen on the card: the updater downloads it.</summary>
+    internal Action? Update { get; set; }
 
     /// <summary>Restart chosen on the card: what the updater does then.</summary>
     internal Action? Restart { get; set; }
 
+    /// <summary>"See what's new" chosen on the card: opens that version's notes in Modal.</summary>
+    internal Action<string>? ShowNotes { get; set; }
+
+    /// <summary>"Modal updated" put away with its ×: the updater notes it, so it stays away.</summary>
+    public Action? UpdatedDismissed { get; set; }
+
+    /// <summary>A new version is out. One that was put away with its × stays away until the next start.</summary>
+    public void Found(string version)
+    {
+        if (Phase is UpdatePhase.Downloading or UpdatePhase.Ready or UpdatePhase.Installing || (IsAvailable && Version == version)) return;
+        Offer(version);
+    }
+
+    private void Offer(string version)
+    {
+        Version = version;
+        Progress = 0; // an empty ring around the arrow
+        HoldTick = false;
+        Dismissed = false;
+        Phase = UpdatePhase.Available;
+    }
+
+    /// <summary>The version on offer isn't any more.</summary>
+    public void TakenBack()
+    {
+        if (IsAvailable) Phase = UpdatePhase.None;
+    }
+
+    /// <summary>"Check for updates" clicked: the card comes back if it was put away.</summary>
+    public void ShowAgain()
+    {
+        if (IsAvailable) Dismissed = false;
+    }
+
     public void Downloading(string version)
     {
-        StopHide();
         Version = version;
         Progress = -1;
         HoldTick = false;
@@ -156,10 +192,10 @@ public sealed partial class UpdateStatus : ObservableObject
         Phase = UpdatePhase.Ready;
     }
 
-    /// <summary>The download didn't make it: the card goes (Modal tries again at the next check).</summary>
+    /// <summary>The download didn't make it: it's on offer again.</summary>
     public void Failed()
     {
-        if (Phase == UpdatePhase.Downloading) Phase = UpdatePhase.None;
+        if (Phase == UpdatePhase.Downloading) Offer(Version);
     }
 
     public void InstallingNow() => Phase = UpdatePhase.Installing;
@@ -169,25 +205,24 @@ public sealed partial class UpdateStatus : ObservableObject
 
     /// <summary>
     /// First start of a new version: the card unfolds with the ring already closed, then fills and ticks (a beat later,
-    /// so the tick plays where it can be seen), and tucks itself away after a while.
+    /// so the tick plays where it can be seen). It stays until its × is clicked, and comes back, already ticked, for the
+    /// next starts (<paramref name="again"/>; see <see cref="Updater.ShowsUpdated"/>).
     /// </summary>
-    public void JustUpdated(string version)
+    public void JustUpdated(string version, bool again = false)
     {
+        // A newer one is already on its way: its card, not this one's
+        if (HasCard) return;
         Version = version;
-        HoldTick = true;
+        HoldTick = !again;
         Dismissed = false;
         Phase = UpdatePhase.Updated;
-        DispatcherTimer.RunOnce(() => HoldTick = false, TimeSpan.FromMilliseconds(700));
-        _hide = DispatcherTimer.RunOnce(() =>
-        {
-            if (Phase == UpdatePhase.Updated) Dismissed = true;
-        }, UpdatedShownFor + TimeSpan.FromMilliseconds(700));
+        if (!again) DispatcherTimer.RunOnce(() => HoldTick = false, TimeSpan.FromMilliseconds(700));
     }
 
-    private void StopHide()
+    [RelayCommand]
+    private void UpdateNow()
     {
-        _hide?.Dispose();
-        _hide = null;
+        if (IsAvailable) Update?.Invoke();
     }
 
     [RelayCommand]
@@ -196,10 +231,19 @@ public sealed partial class UpdateStatus : ObservableObject
     [RelayCommand]
     private void Dismiss()
     {
-        StopHide();
         Dismissed = true;
+        if (Phase == UpdatePhase.Updated) UpdatedDismissed?.Invoke();
+    }
+
+    /// <summary>The collapsed sidebar's icon, which has no room for the card's buttons: does what the card is there for.</summary>
+    [RelayCommand]
+    private void ClickIcon()
+    {
+        if (IsAvailable) UpdateNow();
+        else if (IsReady) RestartNow();
+        else if (IsUpdated) OpenNotes();
     }
 
     [RelayCommand]
-    private void OpenNotes() => Platform.OpenUrl(NotesUrl);
+    private void OpenNotes() => ShowNotes?.Invoke(Version);
 }

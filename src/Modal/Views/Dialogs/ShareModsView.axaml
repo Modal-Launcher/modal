@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             x:Class="Modal.Views.Dialogs.ShareModsView"
+             x:DataType="dialogs:ShareModsViewModel"
+             Classes="dialog">
+
+  <DockPanel Classes="dialog-frame">
+    <StackPanel DockPanel.Dock="Top" Classes="dialog-head">
+      <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+      <TextBlock Text="{Binding Message}" Classes="dialog-text" />
+    </StackPanel>
+
+    <ui:DialogButtons DockPanel.Dock="Bottom">
+      <Button Classes="quiet" Content="Close" Command="{Binding CancelCommand}" />
+      <Panel>
+        <Button Classes="accent" Command="{Binding ShareCommand}" IsVisible="{Binding IsNotShared}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="LoaderCircle" Classes="spin" IsVisible="{Binding IsBusy}" />
+            <TextBlock Text="Copy link" />
+          </StackPanel>
+        </Button>
+        <Button Classes="accent" Content="{Binding CopyText}" Command="{Binding CopyCommand}" IsVisible="{Binding IsShared}" />
+      </Panel>
+    </ui:DialogButtons>
+
+    <ui:DialogBody>
+      <StackPanel Spacing="24">
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding Error}" Classes="wrap" />
+        </ui:SquircleBorder>
+
+        <StackPanel Spacing="8" IsVisible="{Binding IsLooking}" HorizontalAlignment="Center" Margin="0,32">
+          <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" Size="22" HorizontalAlignment="Center" />
+          <TextBlock Text="Looking at the mods" Classes="secondary caption" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- The link, once there is one, and whether friends have everything -->
+        <StackPanel Spacing="8" IsVisible="{Binding IsShared}">
+          <TextBox Text="{Binding Invite, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="Link for your friends" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <TextBlock Text="Anybody with this link can see the mods. Only you can change them." Classes="muted caption wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost small" Content="Stop sharing" Command="{Binding StopSharingCommand}" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasWarning}">
+          <TextBlock Text="{Binding Warning}" Classes="wrap" />
+        </ui:SquircleBorder>
+        <ui:SquircleBorder Classes="notice" IsVisible="{Binding HasNotice}">
+          <TextBlock Text="{Binding Notice}" Classes="wrap" />
+        </ui:SquircleBorder>
+
+        <!-- Whether friends have everything, and by name what waits for the player -->
+        <StackPanel Spacing="8" IsVisible="{Binding IsShared}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="{Binding SentText}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding UnsentText}" Classes="muted caption wrap" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="small" Command="{Binding SendNowCommand}" IsVisible="{Binding HasUnsent}" VerticalAlignment="Center">
+              <StackPanel Classes="label">
+                <ui:LucideIcon Kind="LoaderCircle" Classes="spin" IsVisible="{Binding IsBusy}" />
+                <TextBlock Text="Send now" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <controls:RowsList ItemsSource="{Binding Unsent}" IsVisible="{Binding ShowsUnsent}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="dialogs:ShareChangeRow">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,4">
+                  <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Detail}" Classes="muted caption" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </controls:RowsList>
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding AsksName}">
+          <TextBlock Text="Your name" Classes="overline" />
+          <TextBox x:Name="NameBox" Text="{Binding Name}" PlaceholderText="So your friends know who it's from" MaxLength="40" AutomationProperties.Name="Your name" />
+        </StackPanel>
+
+        <!-- What can be changed, but doesn't have to be -->
+        <StackPanel Spacing="8" IsVisible="{Binding HasMods}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="Options" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding OptionsText}" Classes="muted caption wrap" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="ghost small" Content="{Binding OptionsButton}" Command="{Binding ToggleOptionsCommand}" VerticalAlignment="Center" />
+          </Grid>
+          <controls:Fold IsOpen="{Binding HasOptionsOpen}">
+            <StackPanel Spacing="24" Margin="0,8,0,0">
+              <StackPanel Spacing="8" IsVisible="{Binding HasName}">
+                <TextBlock Text="Your name" Classes="overline" />
+                <TextBox x:Name="OtherNameBox" Text="{Binding Name}" PlaceholderText="So your friends know who it's from" MaxLength="40" AutomationProperties.Name="Your name" />
+              </StackPanel>
+              <StackPanel Spacing="8">
+                <TextBlock Text="Note" Classes="overline" />
+                <TextBox x:Name="NoteBox" Text="{Binding Note}" PlaceholderText="Shown above the list (optional)" MaxLength="300" TextWrapping="Wrap" AutomationProperties.Name="Note" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" IsVisible="{Binding IsShared}">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="Send my changes automatically" FontWeight="SemiBold" />
+                  <TextBlock Text="A minute after you add, update, remove or turn off a mod." Classes="secondary caption wrap" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding SendsAlone}" VerticalAlignment="Center" AutomationProperties.Name="Send my changes automatically" />
+              </Grid>
+              <!-- Mods only they want, like a minimap -->
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding LeaveOutText}" FontWeight="SemiBold" />
+                    <TextBlock Text="For mods only you want, such as a minimap." Classes="muted caption wrap" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="ghost small" Command="{Binding TogglePickingCommand}" VerticalAlignment="Center">
+                    <Panel>
+                      <TextBlock Text="Choose" IsVisible="{Binding !IsPicking}" />
+                      <TextBlock Text="Hide" IsVisible="{Binding IsPicking}" />
+                    </Panel>
+                  </Button>
+                </Grid>
+                <StackPanel Spacing="8" IsVisible="{Binding IsPicking}">
+                  <TextBox Text="{Binding Search}" PlaceholderText="Find a mod" IsVisible="{Binding CanSearch}" AutomationProperties.Name="Find a mod" />
+                  <controls:RowsList ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="dialogs:ShareModRow">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,4">
+                          <StackPanel Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                            <TextBlock Text="{Binding Version}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsShared}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </controls:RowsList>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </controls:Fold>
+        </StackPanel>
+      </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
+</UserControl>

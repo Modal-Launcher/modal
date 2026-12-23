@@ -55,6 +55,8 @@ public sealed class WorldBannerStore
             }
             catch
             {
+                // Starting over would write the empty list over it at the next change: keep a copy of what was there.
+                try { File.Copy(_index, _index + ".damaged", overwrite: true); } catch { /* nothing to keep */ }
                 _banners = new();
             }
             return _banners;

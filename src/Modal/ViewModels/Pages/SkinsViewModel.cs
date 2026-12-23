@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Auth;
 using Modal.Core.Skins;
 using Modal.Services;
@@ -215,7 +216,8 @@ public sealed partial class SkinsViewModel : PageViewModel
     private async Task ReloadAsync()
     {
         var previous = Selected?.Entry?.Id ?? (Selected?.IsCurrent == true ? "current" : null);
-        var account = _services.Accounts.Active;
+        // Skins are a Microsoft account's: an offline one is treated as no account here.
+        var account = _services.Accounts.Active is { Offline: false } signedIn ? signedIn : null;
         HasAccount = account is not null;
         AccountName = account?.Username ?? "";
 
@@ -401,7 +403,8 @@ public sealed partial class SkinsViewModel : PageViewModel
     {
         if (Selected?.Entry is not { } entry) return;
         var confirmed = await ConfirmViewModel.ShowAsync(_services, $"Delete {entry.Name}?",
-            "The skin is removed from your library. Your account keeps wearing whatever skin it has now.", "Delete", danger: true);
+            "The skin is removed from your library. Your account keeps wearing whatever skin it has now.", "Delete", danger: true,
+            picture: new(ConfirmAct.Break, BlockArt.Head(_services.Skins.PathOf(entry), entry.Name)));
         if (!confirmed) return;
         _services.Skins.Delete(entry);
         await ReloadAsync();
@@ -413,7 +416,7 @@ public sealed partial class SkinsViewModel : PageViewModel
     private async Task WearAsync()
     {
         if (Selected?.Entry is not { } entry || _services.Accounts.Active is not { } account) return;
-        if (!await _services.Wear.ConfirmManualChangeAsync(WearTarget.Skin, account)) return;
+        if (!await _services.Wear.ConfirmManualChangeAsync(WearTarget.Skin, account, to: BlockArt.Head(_services.Skins.PathOf(entry), entry.Name))) return;
         await RunAsync("Changing your skin", async () =>
         {
             var png = await File.ReadAllBytesAsync(_services.Skins.PathOf(entry));
@@ -429,10 +432,11 @@ public sealed partial class SkinsViewModel : PageViewModel
         if (_services.Accounts.Active is not { } account) return;
         if (_services.Wear.InEffect(WearTarget.Skin, account) is not null)
         {
-            if (!await _services.Wear.ConfirmManualChangeAsync(WearTarget.Skin, account)) return;
+            if (!await _services.Wear.ConfirmManualChangeAsync(WearTarget.Skin, account, to: BlockArt.DefaultHead)) return;
         }
         else if (!await ConfirmViewModel.ShowAsync(_services, "Go back to the default skin?",
-            "Your account will wear one of Minecraft's default skins. Skins in your library aren't affected.", "Reset skin"))
+            "Your account will wear one of Minecraft's default skins. Skins in your library aren't affected.", "Reset skin",
+            picture: new(ConfirmAct.Swap, BlockArt.Head(account.SkinUrl, account.Username), BlockArt.DefaultHead)))
         {
             return;
         }
@@ -446,7 +450,7 @@ public sealed partial class SkinsViewModel : PageViewModel
     private async Task ApplyCapeAsync(CapeItemViewModel cape, CapeItemViewModel? previous)
     {
         if (_services.Accounts.Active is not { } account) return;
-        if (!await _services.Wear.ConfirmManualChangeAsync(WearTarget.Cape, account))
+        if (!await _services.Wear.ConfirmManualChangeAsync(WearTarget.Cape, account, BlockArt.Cape(previous?.Cape?.Url), BlockArt.Cape(cape.Cape?.Url)))
         {
             // Not changed after all: the cape that's on stays picked.
             _syncing = true;

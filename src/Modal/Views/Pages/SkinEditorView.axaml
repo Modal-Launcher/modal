@@ -143,13 +143,13 @@
 
   <Panel x:Name="Stage">
     <!-- A soft spotlight behind the figure -->
-    <Panel IsHitTestVisible="False">
-      <Panel.Background>
+    <Panel IsHitTestVisible="False" Background="{DynamicResource ModalAccentBrush}">
+      <Panel.OpacityMask>
         <RadialGradientBrush Center="50%,46%" GradientOrigin="50%,46%" RadiusX="55%" RadiusY="60%">
-          <GradientStop Offset="0" Color="#1E5CC8FF" />
-          <GradientStop Offset="1" Color="#005CC8FF" />
+          <GradientStop Offset="0" Color="#1E000000" />
+          <GradientStop Offset="1" Color="#00000000" />
         </RadialGradientBrush>
-      </Panel.Background>
+      </Panel.OpacityMask>
     </Panel>
 
     <controls:SkinPainter3D x:Name="Painter" Margin="24,96,24,96" Document="{Binding Document}" Model="{Binding Model}"
@@ -354,8 +354,8 @@
                 <TextBlock Text="Skin settings" Classes="h3" IsVisible="{Binding IsSkinPanel}" />
                 <TextBlock Text="Controls" Classes="h3" IsVisible="{Binding IsControlsPanel}" />
               </Panel>
-              <Button Grid.Column="1" Classes="ghost icon" Width="32" Height="32" Command="{Binding ClosePanelCommand}" ToolTip.Tip="Close (Esc)">
-                <ui:LucideIcon Kind="X" Size="16" />
+              <Button Grid.Column="1" Classes="ghost icon small" Command="{Binding ClosePanelCommand}" ToolTip.Tip="Close (Esc)">
+                <ui:LucideIcon Kind="X" />
               </Button>
             </Grid>
 
@@ -366,7 +366,7 @@
               <StackPanel Spacing="8">
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Text="Body parts" Classes="label" VerticalAlignment="Center" />
-                  <Button Grid.Column="1" Classes="ghost" Padding="8,4" MinHeight="0" FontSize="12" Content="Show all"
+                  <Button Grid.Column="1" Classes="ghost small" Content="Show all"
                           Command="{Binding ShowAllPartsCommand}" />
                 </Grid>
                 <ItemsControl ItemsSource="{Binding BodyPartToggles}">

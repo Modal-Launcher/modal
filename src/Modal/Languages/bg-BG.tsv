@@ -89,7 +89,7 @@ Unknown author	Неизвестен автор
 Know when a game starts and stops	Да знае кога играта започва и спира
 Which instance, its Minecraft version, how long you played and whether it crashed.	Коя инстанция, версията ѝ на Minecraft, колко сте играли и дали е сринала.
 Show notifications	Показване на известия
-Small notes in the corner, with its name on them.	Кратки бележки в ъгъла, с името му.
+Small notes in the corner, with its name on them. At most 3 a minute.	Кратки бележки в ъгъла, с името му. Най-много 3 на минута.
 Keep a little data of its own	Пазене на малко собствени данни
 Up to 64 KB, only its own. Deleted with the module.	До 64 KB, само неговите. Изтриват се с модула.
 Add a card to Home	Добавяне на карта в Начало
@@ -149,7 +149,7 @@ Connect to the internet	Свързване с интернет
 Only {0}. Those sites see your IP address and what it sends them.	Само {0}. Тези сайтове виждат вашия IP адрес и какво им изпраща.
 The sites it reaches see your IP address and what it sends them.	Сайтовете, до които стига, виждат вашия IP адрес и какво им изпраща.
 See your instances	Виждане на инстанциите ви
-Their names, versions, loaders, mods and memory.	Имената, версиите, зареждачите, модовете и паметта им.
+Their names, versions, loaders, memory, mods and other content.	Имената, версиите, зареждачите, паметта, модовете и другото им съдържание.
 Read and edit instance files	Четене и редактиране на файлове на инстанции
 Text files like configs and options. Never mods or programs, but a bad change can break an instance.	Текстови файлове като конфигурации и настройки. Никога модове или програми, но лоша промяна може да повреди инстанция.
 Start games and change memory	Стартиране на игри и промяна на паметта
@@ -162,7 +162,7 @@ Deny	Отказ
 Allow all	Разрешаване на всички
 Allow selected	Разрешаване на избраните
 Add without them	Добавяне без тях
-The ones in yellow reach further: your instances or the internet. Turn them off unless you trust who made it.	Жълтите стигат по-далеч: до инстанциите ви или интернет. Изключете ги, ако не се доверявате на създателя.
+The ones in yellow reach further: your instances, your worlds or the internet. Turn them off unless you trust who made it.	Жълтите стигат по-далеч: до инстанциите ти, световете ти или интернет. Изключи ги, освен ако нямаш доверие на автора.
 Nothing else: no programs, nothing on your PC outside Modal.	Нищо друго: без програми, нищо на компютъра ви извън Modal.
 From {0}	От {0}
 A page from {0}, not part of Modal	Страница от {0}, не е част от Modal
@@ -270,9 +270,9 @@ Add modpacks from Modrinth and CurseForge to your Instances page. Modal asks you
 Delete instances	Изтриване на инстанции
 Modal asks you each time. A deleted instance can't be brought back.	Modal те пита всеки път. Изтрита инстанция не може да се върне.
 Access logs	Достъп до дневници
-Your instances' logs and crash reports, past ones too. They can include your username and folder names.	Дневниците и докладите за сривове на инстанциите ти, и старите. Може да съдържат потребителското ти име и имена на папки.
+Your instances' logs and crash reports, past ones too, and what a game logs while it runs. They can include your username and folder names.	Логовете и докладите за сривове на инстанциите ти, и старите, и какво записва играта, докато върви. Може да съдържат потребителското ти име и имена на папки.
 Access console	Достъп до конзолата
-What your servers' consoles say, including players' names and addresses. It can't type in them.	Какво казват конзолите на сървърите ти, включително имена и адреси на играчи. Не може да пише в тях.
+What your servers' consoles say, including players' names and addresses.	Какво показват конзолите на сървърите ти, включително имена и адреси на играчи.
 Add and manage instances from files	Добавяне и управление на инстанции от файлове
 Add JAR files and instances from anywhere, and change Java arguments and Java. These can run programs on your PC. Modal asks you each time.	Добавяне на JAR файлове и инстанции отвсякъде и смяна на аргументите на Java и на Java. Това може да стартира програми на компютъра ти. Modal те пита всеки път.
 Edit the sidebar	Редактиране на страничната лента
@@ -342,7 +342,7 @@ Seasonal events	Сезонни събития
 Modal dresses up for times of the year, like Halloween. Open the list to choose which.	Modal се облича празнично за различни поводи през годината, например за Хелоуин. Отворете списъка, за да изберете кои.
 Choose which events	Изберете кои събития
 Halloween	Хелоуин
-31 October: pumpkin colours, a moon and bats, and a different game while you're offline.	31 октомври: тиквени цветове, луна и прилепи и различна игра, докато сте офлайн.
+31 October: pumpkin colors, a moon and bats, and a different game while you're offline.	31 октомври: тиквени цветове, луна и прилепи и различна игра, докато сте офлайн.
 Float the ghost through the graveyard while you wait to get back online. Candy in a row scores more, and golden pumpkins are worth five.	Прекарайте призрачето през гробището, докато чакате връзката да се върне. Бонбоните подред носят повече точки, а златните тикви струват пет.
 Click or press Space to float	Щракнете или натиснете интервал, за да полетите
 Boo! Click or press Space to haunt again	Бу! Щракнете или натиснете интервал, за да плашите отново
@@ -546,6 +546,97 @@ Modal {0} is out	Излезе Modal {0}
 Results, and picks on Home	Резултати и предложения на началната страница
 Recommendations	Препоръки
 For safety, updates install once they've been out for a day.	За безопасност обновленията се инсталират, след като са излезли поне от ден.
+Skip Fabric's error window	Пропускане на прозореца за грешка на Fabric
+When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	Когато Modal знае какво се е объркало, ти го показва с решение, вместо и Fabric да го показва.
+Checking for malware	Проверка за зловреден софтуер
+Malware found	Открит е зловреден софтуер
+Modgrade found malware in these files, so Minecraft didn't start. Remove them before you play.	Modgrade откри зловреден софтуер в тези файлове, затова Minecraft не се стартира. Премахни ги, преди да играеш.
+Don't play	Не играй
+Remove and play	Премахни и играй
+Removed 1 file with malware	Премахнат е 1 файл със зловреден софтуер
+Removed {0:n} files with malware	Премахнати файлове със зловреден софтуер: {0}
+
+# Module API 4: permissions, instance tabs, launch checks and world backups
+Add a tab to instances	Добавяне на раздел към инстанциите
+"{0}" on every instance's page, with its own text and buttons.	„{0}“ на страницата на всяка инстанция, със собствен текст и бутони.
+A tab on every instance's page, with its own text and buttons.	Раздел на страницата на всяка инстанция, със собствен текст и бутони.
+Know what happens in Modal	Да знае какво се случва в Modal
+When a game starts and stops (which instance, for how long, whether it crashed), instances are added or deleted, and servers start or stop.	Кога играта започва и спира (коя инстанция, колко време, дали се е сринала), кога се добавят или изтриват инстанции и кога сървъри стартират или спират.
+Check games before they start	Проверка на игрите, преди да започнат
+It can ask you to wait before a game starts, saying why. You can always play anyway.	Може да те помоли да изчакаш, преди играта да започне, като каже защо. Винаги можеш да играеш въпреки това.
+Look things up on Modrinth and CurseForge	Търсене в Modrinth и CurseForge
+Search projects and see their versions, through Modal. It can't add anything with this.	Търсене на проекти и преглед на версиите им, чрез Modal. С това не може да добавя нищо.
+Copy text	Копиране на текст
+Only when you click one of its buttons. It can't read what you copied.	Само когато щракнеш някой от бутоните му. Не може да чете какво си копирал.
+Open web pages	Отваряне на уеб страници
+In your browser, only when you click one of its buttons.	В браузъра ти, само когато щракнеш някой от бутоните му.
+Save and open files you choose	Запазване и отваряне на файлове, които избереш
+Only when you click one of its buttons, and only the file you pick in your PC's own window. Text files only.	Само когато щракнеш някой от бутоните му, и само файла, който избереш в прозореца на компютъра си. Само текстови файлове.
+Know your Minecraft name	Да знае името ти в Minecraft
+Your player name and UUID. Never your password or sign-in.	Името ти на играч и UUID. Никога паролата или входа ти.
+Change instances	Промяна на инстанции
+Add mods from Modrinth and CurseForge (Modal asks you first), update mods and modpacks, rename instances, change their icons, memory and game window.	Добавяне на модове от Modrinth и CurseForge (Modal първо те пита), обновяване на модове и модпакове, преименуване на инстанции, промяна на иконите, паметта и прозореца на играта им.
+Start and stop games	Стартиране и спиране на игри
+It can start an instance, and stop a game when you click one of its buttons. Modal tells you each time. Never Java arguments.	Може да стартира инстанция и да спре игра, когато щракнеш някой от бутоните му. Modal ти казва всеки път. Никога аргументи на Java.
+New instances, and modpacks from Modrinth and CurseForge. Modal asks you each time, showing the size.	Нови инстанции и модпакове от Modrinth и CurseForge. Modal те пита всеки път и показва размера.
+Back up and restore worlds	Резервни копия и възстановяване на светове
+See your worlds and keep backups of them. Putting a backup back asks you first, and backs up the world as it is.	Вижда световете ти и пази резервни копия от тях. Преди да върне копие, пита теб и запазва света такъв, какъвто е.
+See your screenshots	Да вижда екранните ти снимки
+Their names and dates, and show them on its pages. The pictures themselves never reach it.	Имената и датите им, и да ги показва на страниците си. Самите изображения никога не стигат до него.
+Run your servers	Управление на сървърите ти
+Start and stop your servers and type commands in their consoles, like an operator.	Стартиране и спиране на сървърите ти и въвеждане на команди в конзолите им, като оператор.
+Last used at {0}	Последно използвано в {0}
+It can see things about you and reach the internet, so it could send what it sees to {0}.	Може да вижда неща за теб и да достига до интернет, така че би могъл да изпрати видяното до {0}.
+This tab comes from a module made by Modal.	Този раздел идва от модул, направен от Modal.
+Everything in this tab comes from {0}, not from Modal.	Всичко в този раздел идва от {0}, не от Modal.
+Play anyway	Играй въпреки това
+{0} asks you to wait	{0} те моли да изчакаш
+Put {0} back as it was?	Да се върне ли {0} както беше?
+The world is replaced with this backup. The world as it is now is backed up first, so this can be undone.	Светът се заменя с това копие. Светът, такъв какъвто е сега, първо се запазва, така че това може да се отмени.
+The world is added back to the instance from this backup.	Светът се добавя обратно към инстанцията от това копие.
+Backup from	Копие от
+Put it back	Върни го
+A new instance on your Instances page. Modal downloads the game from Mojang, and the loader from its makers.	Нова инстанция на страницата Инстанции. Modal изтегля играта от Mojang, а зареждача от създателите му.
+{0} stopped {1}	{0} спря {1}
+{0} is stopping {1}	{0} спира {1}
+{0} put {1} back	{0} върна {1}
+The world as it was is kept as a backup too.	Светът, какъвто беше, също се пази като копие.
+Save a file from {0}	Запазване на файл от {0}
+Open a file for {0}	Отваряне на файл за {0}
+Text files	Текстови файлове
+
+# Module API 4: modules' parts in Modal's own screens
+Add to Modal's screens	Добавяне към екраните на Modal
+Parts of its own, with its name on them, on: {0}. You can hide each one where it shows.	Собствени части, с името му на тях, на: {0}. Можеш да скриеш всяка там, където се показва.
+an instance's Content tab	раздела Content на инстанция
+an instance's Logs tab	раздела Logs на инстанция
+an instance's Settings tab	раздела Настройки на инстанция
+a server's page	страницата на сървър
+a project's page in Discover	страницата на проект в Открий
+Hide here	Скрий тук
+Show it again in Settings › Modules	Покажи го отново в Настройки › Модули
+Show it again in Settings › Modules.	Покажи го отново в Настройки › Модули.
+{0} is hidden from {1}	{0} е скрит от {1}
+Hidden from {0}	Скрит от: {0}
+Name (3 to 16 letters, digits or _)	Име (от 3 до 16 букви, цифри или _)
+Pick an account to keep playing.	Изберете акаунт, за да продължите да играете.
+Offline play isn't unlocked on this PC yet.	Играта офлайн още не е отключена на този компютър.
+Your Microsoft account name	Името на вашия Microsoft акаунт
+Add offline name	Добави офлайн име
+Try connecting again	Нов опит за връзка
+Play as {0}	Играй като {0}
+Don't own it yet?	Още нямате играта?
+Get Minecraft	Вземете Minecraft
+Still no connection.	Все още няма връзка.
+Sign in once with a Microsoft account that owns Minecraft: Java Edition. After that, you can play offline whenever Modal has been online in the last two weeks.	Влезте веднъж с Microsoft акаунт, който притежава Minecraft: Java Edition. След това можете да играете офлайн, стига Modal да е бил онлайн през последните две седмици.
+Modal hasn't checked in the last two weeks that your Microsoft account owns Minecraft: Java Edition. Connect to the internet and open Modal once, and you can play offline again.	Modal не е проверявал през последните две седмици дали вашият Microsoft акаунт притежава Minecraft: Java Edition. Свържете се с интернет и отворете Modal веднъж, след което пак ще можете да играете офлайн.
+This PC's clock is behind, so Modal can't tell how long ago it checked that your Microsoft account owns Minecraft: Java Edition. Set the clock right and try again.	Часовникът на този компютър изостава, затова Modal не може да прецени преди колко време е проверил дали вашият Microsoft акаунт притежава Minecraft: Java Edition. Настройте часовника правилно и опитайте отново.
+You're online, so play with your Microsoft account. Offline accounts are only for when there's no internet.	Онлайн сте, затова играйте с вашия Microsoft акаунт. Офлайн акаунтите са само за когато няма интернет.
+A name is 3 to 16 letters, digits or underscores.	Името е от 3 до 16 букви, цифри или долни черти.
+That's your Microsoft account's name, which is already in the list.	Това е името на вашия Microsoft акаунт, което вече е в списъка.
+This account isn't in Modal any more.	Този акаунт вече не е в Modal.
+You're offline	Офлайн сте
+Try again	Опитайте отново
 Sandbox the game	Играта в пясъчник
 Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Модовете могат да променят само своята инстанция и не могат да четат другите ви файлове или вашия вход. Някои модове, които използват файлове другаде, може да не работят.
 Let it reach your local network	Достъп до локалната ви мрежа
@@ -571,3 +662,27 @@ This instance shares folders with {0} (Settings › Sync), which runs without th
 Modal is locked while the game runs	Modal е заключен, докато играта работи
 The game runs in the sandbox, but it shares this X11 display with Modal, and X11 lets any program click and type in other windows. So that a mod can't use Modal to get out, Modal unlocks when the game closes.	Играта работи в пясъчник, но споделя този X11 дисплей с Modal, а X11 позволява на всяка програма да щраква и пише в други прозорци. За да не може модът да използва Modal, за да излезе, Modal се отключва, когато играта се затвори.
 Stop the game	Спри играта
+# Modal 2.0: buttons
+Close	Затвори
+
+# Modal 2.0: instance categories
+New category	Нова категория
+Category options	Опции за категорията
+Rename	Преименувай
+Move up	Премести нагоре
+Move down	Премести надолу
+Delete category	Изтрий категорията
+Its instances stay: they move out of the category.	Инстанциите ѝ остават: просто излизат от категорията.
+Drag instances here to file them in this category.	Плъзни инстанции тук, за да ги поставиш в тази категория.
+Move to	Премести в
+No category	Без категория
+New	Нов
+Any version, modded or not	Всяка версия, с или без модове
+Category	Категория
+A group to drag instances into	Група, в която да плъзгате инстанции
+A Modrinth .mrpack on this PC	Modrinth .mrpack на този компютър
+Rename category	Преименуване на категорията
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Плъзнете инстанции в нея, за да ги държите заедно. Тя се отваря и затваря, така че не ви пречат, докато не ви потрябват.
+Its instances stay in it.	Инстанциите в нея остават.
+Create category	Създаване на категория
+Category name	Име на категорията

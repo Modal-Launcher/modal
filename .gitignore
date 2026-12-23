@@ -9,3 +9,4 @@ artifacts/
 .claude/
 node_modules/
 TestResults/
+.wrangler/

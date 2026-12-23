@@ -2,26 +2,31 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Modal.ViewModels.Dialogs"
              xmlns:ui="using:Modal.UI.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
              xmlns:controls="using:Modal.Controls"
              x:Class="Modal.Views.Dialogs.LoginView"
              x:DataType="dialogs:LoginViewModel"
-             Width="{Binding ViewWidth}">
+             Classes.dialog="{Binding !IsInline}">
 
   <Panel>
-    <Button Classes="ghost icon" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,16,0" ZIndex="1"
-            Command="{Binding CancelCommand}" IsVisible="{Binding ShowClose}">
+    <Button Classes="ghost icon dialog-close over"
+            Command="{Binding CancelCommand}" IsVisible="{Binding ShowClose}" ToolTip.Tip="Close">
       <ui:LucideIcon Kind="X" />
     </Button>
 
+    <!-- One picture over all the steps: Modal's block, then the browser beside it, and at the end whoever signed in -->
+    <StackPanel Classes="dialog-frame picture">
+    <scenes:LoginScene Step="{Binding Step}" Head="{Binding Head}" />
+
+    <controls:StepPanel Margin="0,24,0,0">
     <!-- ============================================================ Intro -->
-    <StackPanel Margin="40,40,40,32" Spacing="24" IsVisible="{Binding ShowIntro}">
-      <ui:ModalLogo Width="60" Height="60" HorizontalAlignment="Center" />
+    <StackPanel Spacing="24" controls:StepPanel.IsShown="{Binding ShowIntro}">
       <StackPanel Spacing="8">
-        <TextBlock Text="Sign in to play" Classes="h1" HorizontalAlignment="Center" />
+        <TextBlock Text="Sign in to play" Classes="dialog-title big" HorizontalAlignment="Center" />
         <TextBlock Classes="secondary wrap" TextAlignment="Center"
                    Text="Use the Microsoft account that owns Minecraft: Java Edition." />
       </StackPanel>
-      <StackPanel Spacing="8">
+      <StackPanel Spacing="16">
         <Button Classes="microsoft" Command="{Binding SignInCommand}">
           <StackPanel Orientation="Horizontal" Spacing="16">
             <!-- Microsoft logo -->
@@ -34,19 +39,14 @@
             <TextBlock Text="Continue with Microsoft" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-          <Button Classes="ghost" Command="{Binding UseDeviceCodeCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <ui:LucideIcon Kind="Smartphone" />
-              <TextBlock Text="Use another device" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="ghost" Command="{Binding SignInWithBrowserCommand}" IsVisible="{Binding CanUseSystemBrowser}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <ui:LucideIcon Kind="Globe" />
-              <TextBlock Text="Use my browser" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
+        <!-- What the button does, and the other way in as part of the sentence -->
+        <StackPanel Spacing="4">
+          <TextBlock Classes="muted caption wrap" TextAlignment="Center" Text="Your browser opens, and you pick your account there." />
+          <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+            <TextBlock Classes="muted caption" Text="Signed in on your phone instead?" />
+            <Button Theme="{StaticResource ModalLinkButton}" FontSize="12" Content="Use another device" VerticalAlignment="Center"
+                    Command="{Binding UseDeviceCodeCommand}" />
+          </StackPanel>
         </StackPanel>
       </StackPanel>
       <Border Classes="divider" />
@@ -58,40 +58,33 @@
     </StackPanel>
 
     <!-- ============================================================ Waiting for browser -->
-    <StackPanel Margin="40,48,40,32" Spacing="24" IsVisible="{Binding IsBrowser}">
-      <Panel Width="72" Height="72" HorizontalAlignment="Center">
-        <Ellipse Stroke="{DynamicResource ModalAccentSoftBrush}" StrokeThickness="4" />
-        <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" Size="72" StrokeThickness="1" />
-        <ui:LucideIcon Kind="Globe" Classes="accent" Size="26" StrokeThickness="1.75" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </Panel>
+    <StackPanel Spacing="24" controls:StepPanel.IsShown="{Binding IsBrowser}">
       <StackPanel Spacing="8">
-        <TextBlock Text="{Binding BrowserTitle}" Classes="h2" HorizontalAlignment="Center" />
-        <TextBlock Classes="secondary wrap" TextAlignment="Center" Text="{Binding BrowserText}" />
+        <TextBlock Text="Continue in your browser" Classes="dialog-title" HorizontalAlignment="Center" TextAlignment="Center" />
+        <TextBlock Classes="secondary wrap" TextAlignment="Center"
+                   Text="We opened Microsoft's sign-in page. Finish there and you'll be brought right back." />
       </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding ShowBrowserActions}">
-        <Button Command="{Binding ReopenBrowserCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <ui:LucideIcon Kind="ExternalLink" />
-            <TextBlock Text="Open again" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button Classes="ghost" Command="{Binding CopyAuthLinkCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
+      <ui:DialogButtons>
+        <Button Classes="quiet" Command="{Binding CopyAuthLinkCommand}">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="Link" />
-            <TextBlock Text="Copy link" VerticalAlignment="Center" />
+            <TextBlock Text="Copy link" />
           </StackPanel>
         </Button>
-      </StackPanel>
+        <Button Classes="quiet" Command="{Binding ReopenBrowserCommand}">
+          <StackPanel Classes="label">
+            <ui:LucideIcon Kind="ExternalLink" />
+            <TextBlock Text="Open again" />
+          </StackPanel>
+        </Button>
+      </ui:DialogButtons>
       <Button Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Center" Content="Use a different method" Command="{Binding BackCommand}" FontSize="12.5" />
     </StackPanel>
 
     <!-- ============================================================ Device code -->
-    <StackPanel Margin="40,40,40,32" Spacing="16" IsVisible="{Binding IsDeviceCode}">
-      <ui:SquircleBorder Classes="tile" Width="52" Height="52" CornerRadius="14" Background="{DynamicResource ModalAccentSoftBrush}" HorizontalAlignment="Center">
-        <ui:LucideIcon Kind="Smartphone" Size="24" StrokeThickness="1.75" Classes="accent" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </ui:SquircleBorder>
+    <StackPanel Spacing="24" controls:StepPanel.IsShown="{Binding IsDeviceCode}">
       <StackPanel Spacing="8">
-        <TextBlock Text="Enter this code" Classes="h2" HorizontalAlignment="Center" />
+        <TextBlock Text="Enter this code" Classes="dialog-title" HorizontalAlignment="Center" TextAlignment="Center" />
         <TextBlock Classes="secondary wrap" TextAlignment="Center">
           <Run Text="On any device, go to " /><Run Text="{Binding VerificationUri}" FontWeight="SemiBold" /><Run Text=" and enter:" />
         </TextBlock>
@@ -105,61 +98,52 @@
           </Button>
         </StackPanel>
       </ui:SquircleBorder>
-      <Button Classes="accent" HorizontalAlignment="Center" Command="{Binding OpenVerificationPageCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBlock Text="Open the page" VerticalAlignment="Center" />
-          <ui:LucideIcon Kind="ExternalLink" />
-        </StackPanel>
-      </Button>
       <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
         <ui:LucideIcon Kind="LoaderCircle" Classes="spin muted" Size="14" />
         <TextBlock Text="Waiting for you to finish…" Classes="muted caption" VerticalAlignment="Center" />
       </StackPanel>
-      <Button Theme="{StaticResource ModalLinkButton}" HorizontalAlignment="Center" Content="Back" Command="{Binding BackCommand}" FontSize="12.5" />
+      <ui:DialogButtons>
+        <Button Classes="quiet" Content="Back" Command="{Binding BackCommand}" />
+        <Button Classes="accent" Command="{Binding OpenVerificationPageCommand}">
+          <StackPanel Classes="label">
+            <TextBlock Text="Open the page" />
+            <ui:LucideIcon Kind="ExternalLink" />
+          </StackPanel>
+        </Button>
+      </ui:DialogButtons>
     </StackPanel>
 
     <!-- ============================================================ Working -->
-    <StackPanel Margin="40,64,40,56" Spacing="16" IsVisible="{Binding IsWorking}">
-      <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" Size="36" StrokeThickness="1.5" HorizontalAlignment="Center" />
-      <TextBlock Text="{Binding WorkingText}" Classes="h3" HorizontalAlignment="Center" />
-      <TextBlock Text="This only takes a moment." Classes="muted caption" HorizontalAlignment="Center" />
+    <StackPanel Spacing="8" controls:StepPanel.IsShown="{Binding IsWorking}">
+      <TextBlock Text="{Binding WorkingText}" Classes="dialog-title" HorizontalAlignment="Center" TextAlignment="Center" />
+      <TextBlock Text="This only takes a moment." Classes="secondary" HorizontalAlignment="Center" Margin="0,0,0,24" />
     </StackPanel>
 
     <!-- ============================================================ Success -->
-    <StackPanel Margin="40,48,40,48" Spacing="16" IsVisible="{Binding IsSuccess}">
-      <Panel Width="80" Height="80" HorizontalAlignment="Center">
-        <controls:SkinHead SkinUrl="{Binding SkinUrl}" CornerRadius="18" />
-        <ui:SquircleBorder Width="28" Height="28" CornerRadius="14" Background="{DynamicResource ModalSuccessBrush}"
-                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,-8"
-                           BorderBrush="{DynamicResource ModalRaisedBrush}" BorderThickness="3">
-          <ui:LucideIcon Kind="Check" Size="14" StrokeThickness="3" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </ui:SquircleBorder>
-      </Panel>
-      <TextBlock HorizontalAlignment="Center" Classes="h2">
+    <StackPanel Spacing="8" controls:StepPanel.IsShown="{Binding IsSuccess}">
+      <TextBlock HorizontalAlignment="Center" TextAlignment="Center" Classes="dialog-title">
         <Run Text="Welcome, " /><Run Text="{Binding AccountName}" /><Run Text="!" />
       </TextBlock>
-      <TextBlock Text="You're signed in and ready to play." Classes="secondary" HorizontalAlignment="Center" />
+      <TextBlock Text="You're signed in and ready to play." Classes="secondary" HorizontalAlignment="Center" Margin="0,0,0,24" />
     </StackPanel>
 
     <!-- ============================================================ Error -->
-    <StackPanel Margin="40,48,40,32" Spacing="16" IsVisible="{Binding IsError}">
-      <ui:SquircleBorder Classes="tile" Width="56" Height="56" CornerRadius="16" Background="{DynamicResource ModalDangerSoftBrush}" HorizontalAlignment="Center">
-        <ui:LucideIcon Kind="CircleAlert" Size="26" StrokeThickness="1.75" Foreground="{DynamicResource ModalDangerBrush}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </ui:SquircleBorder>
+    <StackPanel Spacing="24" controls:StepPanel.IsShown="{Binding IsError}">
       <StackPanel Spacing="8">
-        <TextBlock Text="Sign-in didn't work" Classes="h2" HorizontalAlignment="Center" />
+        <TextBlock Text="Sign-in didn't work" Classes="dialog-title" HorizontalAlignment="Center" TextAlignment="Center" />
         <TextBlock Text="{Binding ErrorText}" Classes="secondary wrap" TextAlignment="Center" />
       </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-        <Button Classes="ghost" Content="Close" Command="{Binding CancelCommand}" />
+      <ui:DialogButtons>
+        <Button Classes="quiet" Content="Close" Command="{Binding CancelCommand}" />
         <Button Classes="accent" Command="{Binding BackCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel Classes="label">
             <ui:LucideIcon Kind="RotateCcw" />
-            <TextBlock Text="Try again" VerticalAlignment="Center" />
+            <TextBlock Text="Try again" />
           </StackPanel>
         </Button>
-      </StackPanel>
+      </ui:DialogButtons>
+    </StackPanel>
+    </controls:StepPanel>
     </StackPanel>
   </Panel>
 </UserControl>

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
+             xmlns:art="using:Modal.Controls.InstanceIcons"
+             xmlns:conv="using:Modal.Converters"
+             x:Class="Modal.Views.Dialogs.PackPlaceView"
+             x:DataType="dialogs:PackPlaceViewModel"
+             Classes="dialog">
+
+  <DockPanel Classes="dialog-frame">
+    <StackPanel DockPanel.Dock="Top" Spacing="24">
+      <scenes:PlaceScene Pack="{Binding Pack}" Places="{Binding Places}" Selected="{Binding Place}" IsDone="{Binding IsDone}" ArmedBy="{Binding #Go}" />
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+        <TextBlock Text="{Binding Message}" Classes="dialog-text" />
+      </StackPanel>
+    </StackPanel>
+
+    <ui:DialogButtons DockPanel.Dock="Bottom">
+      <Button Classes="quiet" Content="Cancel" Command="{Binding CancelCommand}" />
+      <Button x:Name="Go" Classes="accent" Command="{Binding InstallCommand}" IsDefault="True">
+        <StackPanel Classes="label">
+          <ui:LucideIcon Kind="Download" />
+          <TextBlock Text="Install" />
+        </StackPanel>
+      </Button>
+    </ui:DialogButtons>
+
+    <ui:DialogBody>
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="dialogs:PackPlaceRow">
+            <Button Classes="pick" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" IsEnabled="{Binding IsAvailable}">
+              <Grid ColumnDefinitions="40,*,16" ColumnSpacing="16">
+                <ui:SquircleBorder Classes="tile" Width="40" Height="40" CornerRadius="10" ClipToBounds="True" VerticalAlignment="Top" IsVisible="{Binding !IsNew}"
+                                   Background="{Binding Instance.Loader, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft, FallbackValue={x:Null}}">
+                  <art:InstanceIconView Instance="{Binding Instance}" GlyphSize="20" />
+                </ui:SquircleBorder>
+                <ui:LucideIcon Kind="Plus" Size="20" Classes="secondary" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsNew}" />
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Detail}" Classes="secondary caption wrap" />
+                </StackPanel>
+                <ui:LucideIcon Grid.Column="2" Kind="Check" Size="16" Classes="accent" VerticalAlignment="Center" IsVisible="{Binding IsSelected}" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ui:DialogBody>
+  </DockPanel>
+</UserControl>

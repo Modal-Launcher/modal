@@ -2,9 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:Modal.UI.Controls"
              x:Class="Modal.Views.Components.VerifiedBadge"
-             ToolTip.Tip="This module is verified by Modal.">
+             ToolTip.Tip="Verified by Modal: this exact version was checked, or made by Modal.">
 
-  <!-- A solid accent disc with a tick: only ever shown for a module whose code is exactly what comes with Modal -->
+  <!-- A solid accent disc with a tick: only ever shown for a module whose code is exactly what comes with Modal, or
+       exactly what Modal signed (ModuleTrust) -->
   <Panel Width="20" Height="20" Background="Transparent">
     <Ellipse Fill="{DynamicResource ModalAccentBrush}" />
     <ui:LucideIcon Kind="Check" Size="13" StrokeThickness="3.2" Foreground="{DynamicResource ModalOnAccentBrush}"

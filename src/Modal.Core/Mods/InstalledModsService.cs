@@ -24,6 +24,12 @@ public sealed class InstalledMod
     public ModRecord? Record { get; init; }
 }
 
+/// <summary>What a mod's jar says about itself: see <see cref="InstalledModsService.TraitsOf"/>.</summary>
+public sealed record ModTraits(IReadOnlyList<string> Ids, IReadOnlyList<string> Needs, bool ClientOnly)
+{
+    public static readonly ModTraits None = new(Array.Empty<string>(), Array.Empty<string>(), false);
+}
+
 /// <summary>Lists, enables/disables and removes the jars in an instance's mods folder.</summary>
 public static class InstalledModsService
 {
@@ -45,13 +51,15 @@ public static class InstalledModsService
             var baseName = disabled ? name[..^DisabledSuffix.Length] : name;
             index.TryGetValue(baseName, out var record);
             var meta = ReadMetadata(path);
+            var file = new FileInfo(path);
+            if (!file.Exists) continue; // (moved or deleted since the folder was read)
 
             result.Add(new InstalledMod
             {
                 FileName = baseName,
                 FilePath = path,
                 Enabled = enabled,
-                Size = new FileInfo(path).Length,
+                Size = file.Length,
                 DisplayName = record?.Title ?? meta.Name ?? Path.GetFileNameWithoutExtension(baseName),
                 Version = meta.Version ?? record?.VersionName,
                 Description = meta.Description,
@@ -81,8 +89,12 @@ public static class InstalledModsService
     public static void Delete(Instance instance, InstalledMod mod)
     {
         if (File.Exists(mod.FilePath)) File.Delete(mod.FilePath);
-        var index = ModInstaller.LoadIndex(instance);
-        if (index.Remove(mod.FileName)) ModInstaller.SaveIndex(instance, index);
+        // Through the index's lock, so an install finishing at the same moment doesn't lose its record (or this change).
+        // The record stays while the other copy (on or off) is still there.
+        var other = mod.Enabled ? mod.FilePath + DisabledSuffix : Path.Combine(Path.GetDirectoryName(mod.FilePath)!, mod.FileName);
+        if (File.Exists(other)) return;
+        // (Off the calling thread: the UI thread waiting here must not be the one the wait comes back on.)
+        Task.Run(() => ModInstaller.UpdateIndexAsync(instance, index => index.Remove(mod.FileName))).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -117,6 +129,8 @@ public static class InstalledModsService
                     if (OperatingSystem.IsWindows())
                         Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path,
                             Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    else if (OperatingSystem.IsMacOS())
+                        Mac.MacTrash.Move(path);
                     else
                         File.Delete(path);
                 }
@@ -142,6 +156,128 @@ public static class InstalledModsService
 
     /// <summary>The mod id a jar declares (fabric.mod.json, quilt.mod.json, mods.toml), or null when it has none.</summary>
     public static string? ModIdOf(string jarPath) => ReadMetadata(jarPath).Id is { Length: > 0 } id ? id : null;
+
+    /// <summary>
+    /// What a jar says about itself that decides whether two people's mods go together: its mod ids (its own first, then
+    /// the ones it stands in for), the ids of the mods it can't run without, and whether it only runs on the player's own
+    /// side. Nothing is known (<see cref="ModTraits.None"/>) of a jar that doesn't say.
+    /// </summary>
+    public static ModTraits TraitsOf(string jarPath)
+    {
+        try
+        {
+            using var zip = new ZipArchive(Util.SafeFiles.OpenRead(Path.GetDirectoryName(Path.GetFullPath(jarPath))!, jarPath)
+                ?? throw new IOException("Not a plain file."), ZipArchiveMode.Read);
+
+            if (zip.GetEntry("fabric.mod.json") is { } fabric)
+            {
+                var json = JsonNode.Parse(ReadText(fabric));
+                return Traits(new[] { Word(json?["id"]) }.Concat(Words(json?["provides"])),
+                    json?["depends"] is JsonObject depends ? depends.Select(d => (string?)d.Key) : Array.Empty<string?>(), Word(json?["environment"]) == "client");
+            }
+            if (zip.GetEntry("quilt.mod.json") is { } quilt)
+            {
+                var json = JsonNode.Parse(ReadText(quilt));
+                var loader = json?["quilt_loader"];
+                // (Each is an id, or { "id": ..., "optional": true })
+                var needs = (loader?["depends"] as JsonArray ?? new JsonArray())
+                    .Where(d => d is not JsonObject o || o["optional"] is not JsonValue v || !v.TryGetValue<bool>(out var optional) || !optional);
+                return Traits(new[] { Word(loader?["id"]) }.Concat(Words(loader?["provides"])), needs.Select(d => d is JsonObject o ? Word(o["id"]) : Word(d)),
+                    Word(json?["minecraft"]?["environment"]) == "client");
+            }
+            if ((zip.GetEntry("META-INF/neoforge.mods.toml") ?? zip.GetEntry("META-INF/mods.toml")) is { } toml) return TomlTraits(ReadText(toml));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException
+                                       or InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            // It says nothing Modal can read
+        }
+        return ModTraits.None;
+    }
+
+    private static string? Word(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    private static IEnumerable<string?> Words(JsonNode? list) =>
+        (list as JsonArray ?? new JsonArray()).Select(n => n is JsonObject o ? Word(o["id"]) : Word(n));
+
+    private static ModTraits Traits(IEnumerable<string?> ids, IEnumerable<string?> needs, bool clientOnly)
+    {
+        static List<string> Clean(IEnumerable<string?> words) =>
+            words.Where(w => w is { Length: > 0 and <= 80 }).Select(w => w!).Distinct(StringComparer.OrdinalIgnoreCase).Take(100).ToList();
+        var own = Clean(ids);
+        return new ModTraits(own, Clean(needs).Where(n => !own.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList(), clientOnly);
+    }
+
+    /// <summary>Forge's and NeoForge's file: its [[mods]], and which of its [[dependencies.*]] the mod can't do without.</summary>
+    private static ModTraits TomlTraits(string text)
+    {
+        var ids = new List<string?>();
+        var needs = new List<string?>();
+        var clientOnly = false;
+        var section = "";
+        string? id = null, type = null;
+        bool? mandatory = null;
+        void End()
+        {
+            if (section == "mods") ids.Add(id);
+            // Forge: mandatory=true. NeoForge: type="required", which is also what it means to leave it out
+            else if (section.StartsWith("dependencies", StringComparison.Ordinal) && (type is null ? mandatory ?? true : type.Equals("required", StringComparison.OrdinalIgnoreCase))) needs.Add(id);
+            (id, type, mandatory) = (null, null, null);
+        }
+        foreach (Match line in Regex.Matches(text, @"(?m)^[ \t]*(?:\[\[?[ \t]*(?<section>[^\]\r\n]+?)[ \t]*\]\]?|(?<key>modId|type|mandatory|clientSideOnly)[ \t]*=[ \t]*[""']?(?<value>[^""'\s#]+))"))
+        {
+            if (line.Groups["section"].Success)
+            {
+                End();
+                section = line.Groups["section"].Value;
+                continue;
+            }
+            var value = line.Groups["value"].Value;
+            switch (line.Groups["key"].Value)
+            {
+                case "modId": id = value; break;
+                case "type": type = value; break;
+                case "mandatory": mandatory = value == "true"; break;
+                default: clientOnly |= value == "true"; break;
+            }
+        }
+        End();
+        return Traits(ids, needs, clientOnly);
+    }
+
+    /// <summary>
+    /// The loaders a jar says it's for, by the file each of them looks for in it (a jar made for several has one for
+    /// each). Quilt runs Fabric mods. Empty when it isn't a mod, or can't be read.
+    /// </summary>
+    public static IReadOnlySet<Loaders.LoaderType> LoadersOf(string jarPath, string gameVersion)
+    {
+        var result = new HashSet<Loaders.LoaderType>();
+        try
+        {
+            using var zip = new ZipArchive(Util.SafeFiles.OpenRead(Path.GetDirectoryName(Path.GetFullPath(jarPath))!, jarPath)
+                ?? throw new IOException("Not a plain file."), ZipArchiveMode.Read);
+            if (zip.GetEntry("fabric.mod.json") is not null)
+            {
+                result.Add(Loaders.LoaderType.Fabric);
+                result.Add(Loaders.LoaderType.Quilt);
+            }
+            if (zip.GetEntry("quilt.mod.json") is not null) result.Add(Loaders.LoaderType.Quilt);
+            if (zip.GetEntry("META-INF/neoforge.mods.toml") is not null) result.Add(Loaders.LoaderType.NeoForge);
+            if (zip.GetEntry("META-INF/mods.toml") is not null)
+            {
+                // NeoForge kept Forge's file name until Minecraft 1.20.5: on those versions it doesn't say which of the two
+                // the jar is for
+                var shared = Util.VersionComparer.Instance.Compare(gameVersion, "1.20.2") >= 0 && Util.VersionComparer.Instance.Compare(gameVersion, "1.20.5") < 0;
+                if (!shared) result.Add(Loaders.LoaderType.Forge);
+            }
+            else if (zip.GetEntry("mcmod.info") is not null && Util.VersionComparer.Instance.Compare(gameVersion, "1.13") < 0) result.Add(Loaders.LoaderType.Forge);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // not a jar Modal can read: it says nothing
+        }
+        return result;
+    }
 
     /// <summary>The mod ids of the jars in <paramref name="modsDirectory"/> (turned off ones too), each with its file path.</summary>
     public static Dictionary<string, string> ModIds(string modsDirectory)

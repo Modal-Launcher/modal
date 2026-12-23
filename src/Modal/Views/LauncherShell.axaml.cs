@@ -60,6 +60,40 @@ public partial class LauncherShell : UserControl
         WireSidebarResizer();
     }
 
+    // ------------------------------------------------------------ Tab with a pop-up open
+
+    private TopLevel? _top;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _top = TopLevel.GetTopLevel(this);
+        _top?.AddHandler(KeyDownEvent, OnTab, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _top?.RemoveHandler(KeyDownEvent, OnTab);
+        _top = null;
+    }
+
+    /// <summary>
+    /// Tab goes into the pop-up that's open when the focus is still on the page behind it, and then goes round in it.
+    /// A list or a menu that's open over it keeps its own keys.
+    /// </summary>
+    private void OnTab(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Tab || e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)) return;
+        if (DataContext is not MainWindowViewModel { IsDialogOpen: true } vm || vm.Lightbox.IsOpen) return;
+        if (this.FindControl<Control>("DialogCard") is not { } card) return;
+        if (_top?.FocusManager?.GetFocusedElement() is Visual focused && focused != _top && (card.IsVisualAncestorOf(focused) || !this.IsVisualAncestorOf(focused))) return;
+        var stops = card.GetVisualDescendants().OfType<InputElement>().Where(c => c is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true } && KeyboardNavigation.GetIsTabStop(c));
+        if ((e.KeyModifiers == KeyModifiers.Shift ? stops.LastOrDefault() : stops.FirstOrDefault()) is not { } stop) return;
+        stop.Focus(NavigationMethod.Tab);
+        e.Handled = true;
+    }
+
     // ------------------------------------------------------------ the Home easter egg
 
     /// <summary>Clicks on Home this close together count as one run of them.</summary>
@@ -93,12 +127,12 @@ public partial class LauncherShell : UserControl
     private void PlayHomeEgg()
     {
         if (_egg is not null || this.FindControl<Panel>("RootPanel") is not { } root) return;
-        // Looked up for the theme on screen (Halloween's colours live in the theme's own dictionaries)
+        // Looked up for the theme on screen (a season's colors live in the theme's own dictionaries)
         Avalonia.Media.IBrush Brush(string key, Avalonia.Media.IBrush fallback) =>
             this.TryFindResource(key, ActualThemeVariant, out var value) && value is Avalonia.Media.IBrush brush ? brush : fallback;
         var accent = Brush("ModalAccentBrush", Avalonia.Media.Brushes.SteelBlue);
         var onAccent = Brush("ModalOnAccentBrush", Avalonia.Media.Brushes.Black);
-        _egg = new Modal.Controls.HomeEgg(Services.Halloween.Current.IsOn, this.FindControl<Control>("BrandLogo"), accent, onAccent) { ZIndex = 35 };
+        _egg = new Modal.Controls.HomeEgg(Services.SeasonalEvent.Now, this.FindControl<Control>("BrandLogo"), accent, onAccent) { ZIndex = 35 };
         _egg.Finished += () =>
         {
             root.Children.Remove(_egg);

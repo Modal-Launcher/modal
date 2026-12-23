@@ -3,19 +3,19 @@
              xmlns:dialogs="using:Modal.ViewModels.Dialogs"
              xmlns:ui="using:Modal.UI.Controls"
              xmlns:controls="using:Modal.Controls"
+             xmlns:scenes="using:Modal.Controls.Scenes"
              x:Class="Modal.Views.Dialogs.ModpackChangesView"
              x:DataType="dialogs:ModpackChangesViewModel"
-             Width="620">
+             Classes="dialog large">
 
   <UserControl.Resources>
     <!-- A project in the changes: its icon, name (and kind, if it isn't a mod), and its file before and after -->
     <DataTemplate x:Key="ChangeRow" x:DataType="dialogs:ModpackChangeRow">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,4">
-        <ui:SquircleBorder Classes="tile" Width="30" Height="30" CornerRadius="9" ClipToBounds="True" VerticalAlignment="Top"
+      <Grid ColumnDefinitions="30,*" ColumnSpacing="16" Margin="0,4">
+        <ui:SquircleBorder Classes="tile" Width="30" Height="30" IsVisible="{Binding !HasNoIcon}" CornerRadius="9" ClipToBounds="True" VerticalAlignment="Top"
                            Background="{DynamicResource ModalSubtleFillHoverBrush}">
           <Panel>
             <Image controls:RemoteImage.Url="{Binding IconUrl}" controls:RemoteImage.IsIcon="True" />
-            <ui:LucideIcon Kind="Puzzle" Size="15" Classes="muted" IsVisible="{Binding HasNoIcon}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             <ui:SquircleBorder Classes="icon-edge" CornerRadius="{Binding $parent[ui:SquircleBorder].CornerRadius}" />
           </Panel>
         </ui:SquircleBorder>
@@ -34,50 +34,56 @@
   </UserControl.Resources>
 
   <!-- What a version of the pack changes, against the one installed: Minecraft and the loader, then project by project -->
-  <DockPanel Margin="32,24,32,24">
-    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,16">
-      <TextBlock Text="{Binding Title}" Classes="h2" TextWrapping="Wrap" MaxLines="2" />
-      <TextBlock Text="{Binding ComparedWith}" Classes="secondary caption" IsVisible="{Binding ShowChanges}" />
-    </StackPanel>
-
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,24,0,0">
-      <Button Classes="ghost" Command="{Binding BackCommand}" Padding="16,0,16,0" MinHeight="38">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="ArrowLeft" Size="15" />
-          <TextBlock Text="Versions" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-      <Button Grid.Column="2" Classes="accent" Command="{Binding InstallCommand}" IsVisible="{Binding !IsInstalledVersion}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ui:LucideIcon Kind="Download" />
-          <TextBlock Text="{Binding InstallText}" VerticalAlignment="Center" />
-        </StackPanel>
+  <DockPanel Classes="dialog-frame">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="{Binding Title}" Classes="dialog-title" />
+        <TextBlock Text="{Binding ComparedWith}" Classes="dialog-text" IsVisible="{Binding ShowChanges}" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost icon dialog-close" Command="{Binding DismissCommand}" ToolTip.Tip="Close">
+        <ui:LucideIcon Kind="X" />
       </Button>
     </Grid>
 
-    <Panel>
-      <StackPanel Spacing="8" IsVisible="{Binding IsLoading}" HorizontalAlignment="Center" Margin="0,32">
-        <ui:LucideIcon Kind="LoaderCircle" Classes="spin accent" Size="22" HorizontalAlignment="Center" />
-        <TextBlock Text="Reading both versions of the pack" Classes="secondary caption" HorizontalAlignment="Center" />
+    <ui:DialogButtons DockPanel.Dock="Bottom">
+      <Button Classes="quiet" Command="{Binding BackCommand}">
+        <StackPanel Classes="label">
+          <ui:LucideIcon Kind="ArrowLeft" />
+          <TextBlock Text="Versions" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="Go" Classes="accent" Command="{Binding InstallCommand}" IsVisible="{Binding !IsInstalledVersion}">
+        <StackPanel Classes="label">
+          <ui:LucideIcon Kind="Download" />
+          <TextBlock Text="{Binding InstallText}" />
+        </StackPanel>
+      </Button>
+    </ui:DialogButtons>
+
+    <ui:DialogBody>
+    <StackPanel Spacing="24">
+      <!-- The pack's files, and what the version does to them: each by name below -->
+      <StackPanel Spacing="16" IsVisible="{Binding HasPicture}">
+        <scenes:ModsScene Picture="{Binding Picture}" IsLooking="{Binding IsLoading}" IsDone="{Binding IsDone}" ArmedBy="{Binding #Go}" />
+        <TextBlock Text="Reading both versions of the pack" Classes="secondary caption" HorizontalAlignment="Center" IsVisible="{Binding IsLoading}" />
       </StackPanel>
 
       <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasError}">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
           <ui:LucideIcon Kind="WifiOff" Foreground="{DynamicResource ModalWarningBrush}" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Text="{Binding Error}" Classes="wrap" FontSize="13" />
+          <TextBlock Grid.Column="1" Text="{Binding Error}" Classes="wrap" />
         </Grid>
       </ui:SquircleBorder>
 
       <ui:SquircleBorder Classes="notice" IsVisible="{Binding UnknownInstalled}">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
           <ui:LucideIcon Kind="Info" Classes="accent" VerticalAlignment="Top" />
-          <TextBlock Grid.Column="1" Classes="wrap" FontSize="13"
+          <TextBlock Grid.Column="1" Classes="wrap"
                      Text="Modal doesn't know which version of the pack this instance has (it came from a file), so it can't compare. Installing still keeps what you've added." />
         </Grid>
       </ui:SquircleBorder>
 
-      <ScrollViewer MaxHeight="460" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding ShowChanges}">
-        <StackPanel Spacing="24">
+        <StackPanel Spacing="24" IsVisible="{Binding ShowChanges}">
           <!-- The game and loader, when they change -->
           <StackPanel Spacing="8">
             <StackPanel.IsVisible>
@@ -112,7 +118,7 @@
             <ItemsControl ItemsSource="{Binding Removed}" ItemTemplate="{StaticResource ChangeRow}" />
           </StackPanel>
         </StackPanel>
-      </ScrollViewer>
-    </Panel>
+    </StackPanel>
+    </ui:DialogBody>
   </DockPanel>
 </UserControl>

@@ -64,7 +64,15 @@ public sealed class ServerConfig
     /// <summary>Starts it again when it stops on its own (a crash), after a few seconds.</summary>
     public bool RestartOnCrash { get; set; }
 
-    public string? Icon { get; set; }
+    /// <summary>The picture chosen for it (a file in its folder); null shows its letter. See <see cref="ServerIcon"/>.</summary>
+    public string? IconFile { get; set; }
+
+    /// <summary>The server-icon.png Modal wrote (its SHA-256), so one made by somebody else is never replaced for good.</summary>
+    public string? ListIconHash { get; set; }
+
+    /// <summary>The server-icon.png that was there before Modal's, moved aside under this name.</summary>
+    public string? ListIconAside { get; set; }
+
     public DateTimeOffset Created { get; set; } = DateTimeOffset.Now;
     public DateTimeOffset? LastStarted { get; set; }
 
@@ -205,7 +213,8 @@ public sealed class ServerManager
 
     public void Delete(ManagedServer server)
     {
-        if (System.IO.Directory.Exists(server.Directory)) System.IO.Directory.Delete(server.Directory, recursive: true);
+        // Only the server's own files: a world linked in from elsewhere keeps its files.
+        ServerData.DeleteFolder(server.Directory);
     }
 
     private string UniqueDirectory(string name)

@@ -31,6 +31,9 @@ public sealed class ModalPaths
     public string SettingsFile => Path.Combine(Root, "settings.json");
     public string AccountsFile => Path.Combine(Root, "accounts.json");
 
+    /// <summary>Proof that a signed-in Microsoft account owns the game, which offline accounts need (Auth.OwnershipProof).</summary>
+    public string OwnershipFile => Path.Combine(Root, "ownership.json");
+
     // Version ids come from loaders' servers and modpacks: one that isn't a plain version never names a folder.
     public string VersionDirectory(string id) => Path.Combine(Versions, Security.SafePaths.RequireVersion(id, "version id"));
     public string VersionJson(string id) => Path.Combine(VersionDirectory(id), id + ".json");

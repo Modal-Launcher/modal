@@ -62,6 +62,7 @@ public static class ContentFiles
                 results.Add(type switch
                 {
                     ContentType.Mod when !instance.SupportsMods => new AddedContent(path, null, "this instance has no mod loader"),
+                    ContentType.Shader when !instance.SupportsMods => new AddedContent(path, null, "shaders need a mod loader, and this instance has none"),
                     ContentType.Mod or ContentType.ResourcePack or ContentType.Shader => CopyInto(instance, path, type.Value),
                     ContentType.World => UnpackWorld(instance, path),
                     ContentType.DataPack => new AddedContent(path, null, "data packs go into a world: add it from the world's folder in Files"),
@@ -84,11 +85,14 @@ public static class ContentFiles
         Util.SafeFiles.EnsureNoLink(instance.GameDirectory, dir);
         Directory.CreateDirectory(dir);
         var target = System.IO.Path.Combine(dir, System.IO.Path.GetFileName(path));
-        // A file turned off in Modal has ".disabled" on the end: the new copy replaces it, turned on
-        var disabled = target + InstalledModsService.DisabledSuffix;
-        if (File.Exists(disabled)) File.Delete(disabled);
-        // A link there (the game's) is replaced, never written through.
+        // Already where it belongs (dropped from its own folder): copying it onto itself could only empty it.
+        if (Security.SafePaths.SameFile(path, target)) return new AddedContent(path, type, null, target);
+        // Copied whole beside it first, then put in place (Util.SafeFiles): a copy that fails half way leaves the file
+        // that was there as it was, and a link there (the game's) is replaced, never written through.
         Util.SafeFiles.CopyInto(instance.GameDirectory, path, target);
+        // A file turned off in Modal has ".disabled" on the end: the new copy replaces it, turned on (once the copy is in)
+        var disabled = target + InstalledModsService.DisabledSuffix;
+        if (File.Exists(disabled) && !Security.SafePaths.SameFile(path, disabled)) File.Delete(disabled);
         return new AddedContent(path, type, null, target);
     }
 

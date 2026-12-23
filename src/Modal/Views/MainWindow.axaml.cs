@@ -32,12 +32,15 @@ public partial class MainWindow : Window
         _onboardingMaximizeIcon = this.FindControl<LucideIcon>("OnboardingMaximizeIcon");
         _zoomHost = this.FindControl<Control>("ZoomHost");
         _shell = this.FindControl<LauncherShell>("Shell");
+        if (OperatingSystem.IsMacOS()) UseMacChrome();
         UpdateDragAreas();
 
         // Tunnel, so Ctrl + scroll zooms even over lists and pages that scroll themselves.
         AddHandler(PointerWheelChangedEvent, OnZoomWheel, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnZoomKey, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnFullScreenKey, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnModuleKey, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnPasteKey, RoutingStrategies.Bubble);
         UiScale.Changed += OnUiScaleChanged;
         OnUiScaleChanged();
 
@@ -52,6 +55,24 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, (_, _) => NoteInput(acting: true), RoutingStrategies.Tunnel, handledEventsToo: true);
         _idleTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => CheckIdle());
         _idleTimer.Start();
+
+        AddHandler(PointerPressedEvent, OnPressedAnywhere, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    /// <summary>
+    /// Clicking away from a text box leaves it, as everywhere else: its caret goes and the keyboard is free again.
+    /// (Avalonia keeps the focus there when the click lands on something that can't take focus itself, like a page's
+    /// background.) A click inside the box, or in a menu or list it opened, keeps it.
+    /// </summary>
+    private void OnPressedAnywhere(object? sender, PointerPressedEventArgs e)
+    {
+        if (FocusManager?.GetFocusedElement() is not Visual focused || focused.FindAncestorOfType<TextBox>(includeSelf: true) is not { } box
+            || e.Source is not Visual target)
+            return;
+        if (target == box || box.IsVisualAncestorOf(target)
+            || target.FindAncestorOfType<Avalonia.Controls.Primitives.OverlayPopupHost>(includeSelf: true) is not null)
+            return;
+        FocusManager.Focus(null); // (no element: nothing has the focus)
     }
 
     private readonly DispatcherTimer _idleTimer;
@@ -191,7 +212,7 @@ public partial class MainWindow : Window
 
     private void OnZoomWheel(object? sender, PointerWheelEventArgs e)
     {
-        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+        if (!CommandKey.IsHeld(e.KeyModifiers)) return;
         e.Handled = true;
 
         // Precision touchpads send many small deltas; step once per notch's worth.
@@ -226,9 +247,24 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Ctrl+Shift and a key one of the modules uses ("menus"), but never while a window of Modal's is asking something.</summary>
+    private void OnModuleKey(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != (CommandKey.Modifier | KeyModifiers.Shift) || Services.AppServices.Current is not { } services) return;
+        if (services.Dialogs.Current is null && services.Modules.TryShortcut(e.Key)) e.Handled = true;
+    }
+
+    /// <summary>Ctrl+V anywhere but in a text box, with a friend's link copied: their instance is shown, as if the link was clicked.</summary>
+    private async void OnPasteKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || e.Key != Key.V || e.KeyModifiers is not (KeyModifiers.Control or KeyModifiers.Meta) || Services.AppServices.Current is not { } services) return;
+        if (services.Dialogs.Current is null && await services.SharedMods.CopiedCodeAsync() is { } code && services.Dialogs.Current is null)
+            (DataContext as ViewModels.MainWindowViewModel)?.OpenLink(Services.ModalLink.ForMods(code));
+    }
+
     private void OnZoomKey(object? sender, KeyEventArgs e)
     {
-        if (e.KeyModifiers != KeyModifiers.Control) return;
+        if (e.KeyModifiers != CommandKey.Modifier) return;
         switch (e.Key)
         {
             case Key.OemPlus or Key.Add:
