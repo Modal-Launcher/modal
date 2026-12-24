@@ -74,7 +74,7 @@ public sealed partial class InstanceDetailViewModel
     internal async Task PickVersionAsync(VersionChoiceViewModel choice)
     {
         VersionPicked?.Invoke();
-        if (choice.IsActive || !choice.IsInstalled) return;
+        if (choice.IsActive || !choice.IsInstalled || !await LetGoOfFilesAsync()) return;
         await _services.VersionPicker.SwitchAsync(Instance, choice.Choice);
         await VersionChangedAsync(); // (also when it failed: the page shows the files as they are)
     }
@@ -82,6 +82,7 @@ public sealed partial class InstanceDetailViewModel
     internal async Task GetVersionAsync(VersionChoiceViewModel choice)
     {
         VersionPicked?.Invoke();
+        if (!await LetGoOfFilesAsync()) return;
         if (choice.Choice.PackVersion is not null) await _services.VersionPicker.DownloadAsync(Instance, choice.Choice);
         else await _services.VersionPicker.MigrateAsync(Instance, choice.Choice);
         await VersionChangedAsync();

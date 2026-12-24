@@ -268,7 +268,11 @@ public sealed class SettingsStore
     {
         _paths = paths;
         Current = Load();
+        if (ModalJson.IsUnread(paths.SettingsFile)) _began = ModalJson.Deserialize<LauncherSettings>(ModalJson.Serialize(Current));
     }
+
+    /// <summary>The defaults Modal began with because the settings couldn't be read; null when they were.</summary>
+    private LauncherSettings? _began;
 
     public LauncherSettings Current { get; private set; }
 
@@ -286,8 +290,23 @@ public sealed class SettingsStore
 
     public void Save()
     {
+        if (_began is not null) TakeUnread(_began);
         ModalJson.WritePrivateFile(_paths.SettingsFile, Current); // holds the CurseForge key
         Changed?.Invoke(Current);
+    }
+
+    /// <summary>
+    /// The settings couldn't be read as Modal started (another program held them), so it began with defaults: what's in
+    /// the file now comes in, except what was changed since.
+    /// </summary>
+    private void TakeUnread(LauncherSettings began)
+    {
+        var saved = Load();
+        if (ModalJson.IsUnread(_paths.SettingsFile)) return; // still held: ModalJson keeps it aside, or doesn't save
+        _began = null;
+        foreach (var property in typeof(LauncherSettings).GetProperties().Where(p => p is { CanRead: true, CanWrite: true }))
+            if (ModalJson.Serialize(property.GetValue(Current)) == ModalJson.Serialize(property.GetValue(began)))
+                property.SetValue(Current, property.GetValue(saved));
     }
 
     private LauncherSettings Load()

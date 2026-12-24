@@ -78,24 +78,29 @@ public sealed class ScreenshotCategories
         get
         {
             if (_saved is not null) return _saved;
-            try
-            {
-                _saved = File.Exists(_file) ? ModalJson.Deserialize<Saved>(File.ReadAllText(_file)) ?? new() : new();
-                _saved.Categories.RemoveAll(c => c is null);
-                foreach (var c in _saved.Categories)
-                {
-                    c.Shots ??= new();
-                    c.Share = Math.Max(1, c.Share);
-                }
-            }
-            catch
-            {
-                // Starting over would write the empty list over it at the next change: keep a copy of what was there.
-                try { File.Copy(_file, _file + ".damaged", overwrite: true); } catch { /* nothing to keep */ }
-                _saved = new();
-            }
+            _saved = Load();
             Tidy();
             return _saved;
+        }
+    }
+
+    private Saved Load()
+    {
+        try
+        {
+            var saved = ModalJson.ReadKept<Saved>(_file) ?? new();
+            saved.Categories ??= new();
+            saved.Categories.RemoveAll(c => c is null);
+            foreach (var c in saved.Categories)
+            {
+                c.Shots ??= new();
+                c.Share = Math.Max(1, c.Share);
+            }
+            return saved;
+        }
+        catch
+        {
+            return new(); // held by another program: read again before the next change is saved
         }
     }
 
@@ -332,6 +337,11 @@ public sealed class ScreenshotCategories
     {
         try
         {
+            if (ModalJson.IsUnread(_file))
+            {
+                Data.Categories.AddRange(Load().Categories.Where(saved => Data.Categories.All(c => c.Id != saved.Id)).ToList());
+                Tidy();
+            }
             ModalJson.WriteFile(_file, Data);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

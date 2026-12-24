@@ -22,6 +22,8 @@ public sealed class InstanceManager
         {
             var configPath = Path.Combine(dir, "instance.json");
             if (!File.Exists(configPath)) continue;
+            // Still being filled, or left half full when Modal closed (ClearUnfinished takes those away)
+            if (InstanceDraft.IsUnfinished(dir)) continue;
             try
             {
                 // A value this Modal can't read (a newer Modal's loader, a hand edit) only goes back to its default, so
@@ -72,8 +74,37 @@ public sealed class InstanceManager
         return instance;
     }
 
+    /// <summary>A new instance to be filled with files that take a while to copy: it isn't one until it's whole.</summary>
+    public InstanceDraft Draft(InstanceConfig config)
+    {
+        if (string.IsNullOrWhiteSpace(config.Name)) config.Name = config.GameVersion;
+        var instance = new Instance(UniqueDirectory(config.Name), config);
+        Launch.GameSandbox.DeleteHome(_paths, instance); // (as Create)
+        Directory.CreateDirectory(instance.Directory);
+        return new InstanceDraft(this, instance);
+    }
+
+    /// <summary>
+    /// Takes away instances that were being filled when Modal closed. They can be big: not on the UI thread.
+    /// </summary>
+    public void ClearUnfinished()
+    {
+        try
+        {
+            foreach (var dir in Directory.GetDirectories(_paths.Instances))
+                if (!InstanceSync.IsLink(dir) && InstanceDraft.IsUnfinished(dir))
+                    InstanceDraft.ClearAbandoned(this, new Instance(dir, new InstanceConfig()));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Tried again the next time; until then they aren't listed
+        }
+    }
+
     public void Save(Instance instance)
     {
+        // Deleted meanwhile (its game's playtime, a change still going): saving would bring it back as an empty one
+        if (!Directory.Exists(instance.Directory)) return;
         ModalJson.WriteFile(instance.ConfigPath, instance.Config);
     }
 
@@ -104,6 +135,7 @@ public sealed class InstanceManager
     /// <summary>Copies an instance (worlds, mods, config and all) under a new name.</summary>
     public Instance Duplicate(Instance source, string newName)
     {
+        if (InstanceDraft.IsUnfinished(source.Directory)) throw new IOException($"{source.Config.Name} is still being copied. Try again when it's done.");
         var dir = UniqueDirectory(newName);
         Launch.GameSandbox.DeleteHome(_paths, new Instance(dir, source.Config));
         var config = ModalJson.Deserialize<InstanceConfig>(ModalJson.Serialize(source.Config))!;

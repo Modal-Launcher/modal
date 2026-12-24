@@ -374,15 +374,20 @@ public sealed partial class SkinEditorViewModel : PageViewModel
         _services.Toasts.Success("Skin exported", file.Name);
     }
 
+    public override bool HasUnsavedChanges => IsDirty;
+
+    public override async Task<bool> DiscardChangesAsync()
+    {
+        var leave = await ConfirmViewModel.ShowAsync(_services, "Leave without saving?",
+            "Your changes to this skin will be lost.", "Discard changes", danger: true, picture: new(ConfirmAct.Shed, BlockArt.Head(Document.ToPng())));
+        if (leave) IsDirty = false;
+        return leave;
+    }
+
     [RelayCommand]
     private async Task BackAsync()
     {
-        if (IsDirty)
-        {
-            var leave = await ConfirmViewModel.ShowAsync(_services, "Leave without saving?",
-                "Your changes to this skin will be lost.", "Discard changes", danger: true, picture: new(ConfirmAct.Shed, BlockArt.Head(Document.ToPng())));
-            if (!leave) return;
-        }
+        if (IsDirty && !await DiscardChangesAsync()) return;
         Document.Changed -= OnDocumentChanged;
         _services.Navigator?.OpenSkins();
     }

@@ -686,3 +686,118 @@ Drag instances into it to keep them together. It opens and closes, so they're ou
 Its instances stay in it.	Njeni primerki ostanejo v njej.
 Create category	Ustvari kategorijo
 Category name	Ime kategorije
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Uvozi iz Prism Launcherja
+Copies of the instances you have there	Kopije instanc, ki jih imaš tam
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	Modal ni našel instanc Prism Launcherja. Če je to prenosna različica ali jih hrani drugje, izberi njegovo mapo.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	Modal kopira tiste, ki jih izbereš, skupaj z njihovimi svetovi, modi in nastavitvami. Prism Launcher obdrži svoje. Njegove skupine postanejo kategorije.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	Modal kopira tiste, ki jih izbereš, skupaj z njihovimi svetovi, modi in nastavitvami. Prism Launcher obdrži svoje.
+Choose folder	Izberi mapo
+Folder	Mapa
+Select all	Izberi vse
+Import 1 instance	Uvozi (1)
+Import {0:n} instances	Uvozi ({0})
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Tukaj ni instanc Prism Launcherja: {0}. Izberi mapo, v kateri je, njegovo mapo z instancami ali mapo ene instance.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	Svet {0} v instanci {1} je odprt v igri. Zapri igro ali izpusti instanco {2}.
+The world {0} in {1} is open in the game. Close the game first.	Svet {0} v instanci {1} je odprt v igri. Najprej zapri igro.
+Working out how much space they need	Preverjanje, koliko prostora potrebujejo
+The disk is full.	Disk je poln.
+There's room for {0}.	Prostora je za {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Potrebuje {0}, prostora pa je za {1}. Najprej sprosti nekaj prostora.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	Potrebujejo {0}, prostora pa je za {1}. Izberi jih manj ali najprej sprosti nekaj prostora.
+It needs {0}, and the disk is full. Free up some space first.	Potrebuje {0}, disk pa je poln. Najprej sprosti nekaj prostora.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	Potrebujejo {0}, disk pa je poln. Izberi jih manj ali najprej sprosti nekaj prostora.
+It needs {0}, and there's room for {1}.	Potrebuje {0}, prostora pa je za {1}.
+They need {0}, and there's room for {1}.	Potrebujejo {0}, prostora pa je za {1}.
+It needs {0}, and the disk is full.	Potrebuje {0}, disk pa je poln.
+They need {0}, and the disk is full.	Potrebujejo {0}, disk pa je poln.
+It needs {0:n} GB.	Potrebuje {0} GB.
+They need {0:n} GB.	Potrebujejo {0} GB.
+It needs {0:n} MB.	Potrebuje {0} MB.
+They need {0:n} MB.	Potrebujejo {0} MB.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	Vse skupaj potrebujejo {0}, prostora pa je za {1}. Izberi tiste, ki jih želiš.
+All of them need {0}, and the disk is full. Pick the ones you want.	Vse skupaj potrebujejo {0}, disk pa je poln. Izberi tiste, ki jih želiš.
+Already in Modal.	Že v Modalu.
+The new copy is named {0}.	Nova kopija se imenuje {0}.
+It's named {0} in Modal.	V Modalu se imenuje {0}.
+Modal leaves out {0}.	Ne prenese se: {0}.
+and	in
+of	od
+{0:n} more	še {0}
+a Minecraft jar of its own	lasten JAR Minecrafta
+a part Modal doesn't know	del, ki ga Modal ne pozna
+1 jar mod	1 mod JAR
+{0:n} jar mods	modi JAR ({0})
+1 Java agent	1 agent Jave
+{0:n} Java agents	agenti Jave ({0})
+changes to its version files	spremembe njenih datotek različice
+1 Java argument	1 argument Jave
+{0:n} Java arguments	argumenti Jave ({0})
+its launch commands	njeni zagonski ukazi
+its environment variables	njene spremenljivke okolja
+its notes	njeni zapiski
+the linked folder {0}	povezana mapa {0}
+the linked file {0}	povezana datoteka {0}
+{0:n} linked folders and files	povezane mape in datoteke ({0})
+{0:n} linked folders	povezane mape ({0})
+{0:n} linked files	povezane datoteke ({0})
+the sign-ins in {0}	prijave v datoteki {0}
+{0:n} files with sign-ins	datoteke s prijavami ({0})
+Its settings can't be read.	Njenih nastavitev ni mogoče prebrati.
+Its Minecraft version can't be read.	Njene različice Minecrafta ni mogoče prebrati.
+Its {0} version can't be read.	Njene različice {0} ni mogoče prebrati.
+Modal doesn't have {0} for Minecraft {1}.	Modal nima {0} za Minecraft {1}.
+Modal doesn't have Minecraft {0}.	Modal nima Minecrafta {0}.
+Its game folder is a link to another place.	Njena mapa igre je povezava na drugo mesto.
+Part of its game folder can't be read.	Dela njene mape igre ni mogoče prebrati.
+The copying goes on while you take the rest of the tour, and after it.	Kopiranje se nadaljuje med preostankom ogleda in po njem.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	Po ogledu jih najdeš na strani Instance. Prism Launcher ima še vedno svoje.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Nič ni bilo kopirano. Poskusiš lahko znova zdaj ali pozneje z gumbom Novo na strani Instance.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	Modal je v Prism Launcherju našel eno instanco in jo lahko kopira skupaj z njenimi svetovi, modi in nastavitvami. Prism Launcher obdrži svojo.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	Število instanc, ki jih je Modal našel v Prism Launcherju: {0}. Kopira tiste, ki jih izbereš, skupaj z njihovimi svetovi, modi in nastavitvami, Prism Launcher pa obdrži svoje.
+Make a new instance	Ustvari novo instanco
+Getting ready to copy	Priprava na kopiranje
+Waiting to be copied	Čaka na kopiranje
+Copying files	Kopiranje datotek
+Copying {0}	Kopiranje: {0}
+{0:n} of {1:n} copied	Kopirano: {0} od {1}
+{0:n} instances are in your library	Instance v tvoji knjižnici: {0}
+Import more	Uvozi še druge
+{0} couldn't be copied.	Ni bilo mogoče kopirati: {0}.
+There isn't enough free space on the disk.	Na disku ni dovolj prostora.
+The world {0} is open in the game. Close the game, then try again.	Svet {0} je odprt v igri. Zapri igro in poskusi znova.
+{0} couldn't be read. Close the game, then try again.	{0} ni bilo mogoče prebrati. Zapri igro in poskusi znova.
+A world changed while it was being copied. Close the game, then try again.	Eden od svetov se je med kopiranjem spremenil. Zapri igro in poskusi znova.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Uporabi Microsoftov račun, ki ima Java Edition. Modal tvojega računa ne kopira iz Prism Launcherja.
+Open your instances	Odpri svoje instance
+Also under New on the Instances page	Tudi pod Novo na strani Instance
+Couldn't import {0:n} instances	Instanc ni bilo mogoče uvoziti ({0})
+Couldn't import {0}	Ni bilo mogoče uvoziti: {0}
+Imported {0:n} instances	Uvožene instance: {0}
+Imported {0}	Uvoženo: {0}
+They're ready to play.	Pripravljene so za igranje.
+{0}. Ready to play.	{0}. Pripravljeno za igranje.
+Stopped importing	Uvoz je prekinjen
+Stopped importing {0}	Uvoz je prekinjen: {0}
+Wait for {0}	Počakaj na {0}
+{0}. Try again once it's done.	{0}. Poskusi znova, ko bo končano.
+{0} is still being copied. Try again when it's done.	{0} se še kopira. Poskusi znova, ko bo končano.
+Couldn't import a theme	Teme ni bilo mogoče uvoziti
+Couldn't import {0:n} themes	Tem ni bilo mogoče uvoziti ({0})
+Imported {0:n} themes	Uvožene teme: {0}
+Couldn't import the world	Sveta ni bilo mogoče uvoziti
+Couldn't import the server	Strežnika ni bilo mogoče uvoziti
+Replace	Zamenjaj
+Replace {0}?	Zamenjam {0}?
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Odkar je ta datoteka odprta, jo je nekaj spremenilo, najverjetneje Minecraft ali mod. Ob shranjevanju jo bo nadomestila tvoja različica.
+A file of the instance is open in another program. Close it and try again.	Datoteka instance je odprta v drugem programu. Zapri jo in poskusi znova.
+Open in browser	Odpri v brskalniku
+YouTube Terms of Service	Pogoji storitve YouTube
+Google Privacy Policy	Googlov pravilnik o zasebnosti
+YouTube links	Povezave YouTube
+They open in your browser.	Odprejo se v brskalniku.
+This video, on its own page	Ta videoposnetek na svoji strani
+Channel	Kanal
+They apply to videos you watch in Modal too	Veljajo tudi za videoposnetke, ki jih gledate v Modalu
+What Google does with your data	Kaj Google počne z vašimi podatki

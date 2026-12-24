@@ -624,7 +624,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
 
     // ------------------------------------------------------------ about
 
-    public string Version => ModalHttp.LauncherVersion;
+    public string Version => ModalHttp.ShownVersion;
     public string DataFolder => _services.Paths.Root;
 
     [RelayCommand]

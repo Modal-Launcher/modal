@@ -77,6 +77,9 @@ public sealed partial class HomeViewModel : PageViewModel
     {
         var id = ++_worldsLoad;
         _worldsLoading = true;
+        // Several instances added at once (an import) are read once, after the last
+        await Task.Yield();
+        if (id != _worldsLoad) return;
         List<WorldEntry> entries;
         try
         {

@@ -123,7 +123,7 @@ public sealed class SkinLibrary
                 {
                     continue;
                 }
-                list.Add(new SkinEntry { Id = id, Name = "Found skin", AddedAt = File.GetLastWriteTime(file) });
+                list.Add(new SkinEntry { Id = id, Name = FoundName, AddedAt = File.GetLastWriteTime(file) });
                 known.Add(id);
             }
         }
@@ -140,5 +140,19 @@ public sealed class SkinLibrary
     /// <summary>A skin's id names its file: 32 hex digits, so one from skins.json never points out of the folder.</summary>
     private static bool IsOwnName(string? id) => id is { Length: 32 } && id.All(Uri.IsHexDigit);
 
-    private void Save() => ModalJson.WriteFile(_indexPath, _entries);
+    private const string FoundName = "Found skin";
+
+    private void Save()
+    {
+        if (ModalJson.IsUnread(_indexPath))
+        {
+            // Held by another program as Modal started: the skins were found, and now their names are too
+            foreach (var saved in Load())
+            {
+                if (_entries.FirstOrDefault(e => e.Id == saved.Id) is not { } entry) _entries.Add(saved);
+                else if (entry.Name == FoundName) (entry.Name, entry.Model, entry.AddedAt) = (saved.Name, saved.Model, saved.AddedAt);
+            }
+        }
+        ModalJson.WriteFile(_indexPath, _entries);
+    }
 }

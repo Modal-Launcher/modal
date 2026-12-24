@@ -58,4 +58,15 @@ public abstract class PageViewModel : ViewModelBase
     public virtual void OnNavigatedFrom()
     {
     }
+
+    /// <summary>Something edited on it is only saved with a button, and wasn't yet: it's asked about before the page goes.</summary>
+    public virtual bool HasUnsavedChanges => false;
+
+    /// <summary>Asks whether those changes can go. False when the player stays; after a yes, nothing is unsaved any more.</summary>
+    public virtual Task<bool> DiscardChangesAsync() => Task.FromResult(true);
+
+    /// <summary>Modal is closing: what's saved a moment after the last change is saved now.</summary>
+    public virtual void SaveNow()
+    {
+    }
 }

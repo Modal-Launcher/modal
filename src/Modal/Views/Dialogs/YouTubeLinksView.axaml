@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             x:Class="Modal.Views.Dialogs.YouTubeLinksView"
+             x:DataType="dialogs:YouTubeLinksViewModel"
+             Classes="dialog small">
+
+  <StackPanel Classes="dialog-frame">
+    <StackPanel Classes="dialog-head">
+      <TextBlock Text="YouTube links" Classes="dialog-title" />
+      <TextBlock Text="They open in your browser." Classes="dialog-text" />
+    </StackPanel>
+
+    <ItemsControl ItemsSource="{Binding Links}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="dialogs:YouTubeLink">
+          <Button Classes="pick" ToolTip.Tip="{Binding Url}"
+                  Command="{Binding $parent[ItemsControl].((dialogs:YouTubeLinksViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="8,0">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Detail}" Classes="muted caption" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <ui:LucideIcon Grid.Column="1" Kind="ExternalLink" Size="16" Classes="muted" VerticalAlignment="Center" />
+            </Grid>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <ui:DialogButtons>
+      <Button Classes="quiet" Content="Close" Command="{Binding DoneCommand}" />
+    </ui:DialogButtons>
+  </StackPanel>
+</UserControl>

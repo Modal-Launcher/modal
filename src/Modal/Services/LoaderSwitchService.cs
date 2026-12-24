@@ -28,7 +28,13 @@ public sealed class LoaderSwitchService(AppServices services)
     }
 
     public Task<LoaderPlan> PlanAsync(InstanceViewModel vm, LoaderType loader, string? loaderVersion, CancellationToken ct) =>
-        Task.Run(() => Migration.PlanAsync(vm.Model, loader, loaderVersion, ct), ct);
+        Task.Run(() =>
+        {
+            // An update cut short is put back first, so the plan is made from the mods the switch will find (one that
+            // can't be yet stops the switch)
+            if (vm.IsIdle) ModpackInstaller.RecoverInterruptedUpdate(vm.Model);
+            return Migration.PlanAsync(vm.Model, loader, loaderVersion, ct);
+        }, ct);
 
     /// <summary>Carries out a plan. Returns whether the instance is on the other loader (the player is told either way).</summary>
     public Task<bool> SwitchAsync(InstanceViewModel vm, LoaderPlan plan, bool backUpWorlds)
@@ -65,6 +71,11 @@ public sealed class LoaderSwitchService(AppServices services)
         try
         {
             var progress = new Progress<(string Stage, double? Fraction)>(p => { if (vm.State == InstanceState.Preparing) vm.Report(new LaunchProgress(p.Stage, p.Fraction)); });
+            if (!await Task.Run(() => ModpackInstaller.RecoverInterruptedUpdate(vm.Model)))
+            {
+                services.Toasts.Error($"Couldn't switch {vm.Name} to {name}", "A file of the instance is open in another program. Close it and try again.");
+                return false;
+            }
             if (backUpWorlds) await BackUpWorldsAsync(vm, progress, cts.Token);
             var swap = await gather(progress, cts.Token);
             cts.Token.ThrowIfCancellationRequested();

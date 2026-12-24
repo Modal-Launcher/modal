@@ -686,3 +686,118 @@ Drag instances into it to keep them together. It opens and closes, so they're ou
 Its instances stay in it.	Инстанциите в нея остават.
 Create category	Създаване на категория
 Category name	Име на категорията
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Импортиране от Prism Launcher
+Copies of the instances you have there	Копия на инстанциите, които имаш там
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	Modal не намери инстанциите на Prism Launcher. Ако е преносимо копие или ги пази другаде, избери папката му.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	Modal копира тези, които избереш, със световете, модовете и настройките им. Prism Launcher запазва своите. Групите му стават категории.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	Modal копира тези, които избереш, със световете, модовете и настройките им. Prism Launcher запазва своите.
+Choose folder	Избери папка
+Folder	Папка
+Select all	Избери всички
+Import 1 instance	Импортирай 1
+Import {0:n} instances	Импортирай {0}
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Няма инстанции на Prism Launcher в {0}. Избери папката, в която е, папката с инстанциите му или папката на една инстанция.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	Светът {0} в {1} е отворен в играта. Затвори играта или пропусни {2}.
+The world {0} in {1} is open in the game. Close the game first.	Светът {0} в {1} е отворен в играта. Първо затвори играта.
+Working out how much space they need	Изчислява се колко място им трябва
+The disk is full.	Дискът е пълен.
+There's room for {0}.	Има място за {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Нужни са {0}, а има място за {1}. Първо освободи място.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	Нужни са {0}, а има място за {1}. Избери по-малко или първо освободи място.
+It needs {0}, and the disk is full. Free up some space first.	Нужни са {0}, а дискът е пълен. Първо освободи място.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	Нужни са {0}, а дискът е пълен. Избери по-малко или първо освободи място.
+It needs {0}, and there's room for {1}.	Нужни са {0}, а има място за {1}.
+They need {0}, and there's room for {1}.	Нужни са {0}, а има място за {1}.
+It needs {0}, and the disk is full.	Нужни са {0}, а дискът е пълен.
+They need {0}, and the disk is full.	Нужни са {0}, а дискът е пълен.
+It needs {0:n} GB.	Нужни са {0} GB.
+They need {0:n} GB.	Нужни са {0} GB.
+It needs {0:n} MB.	Нужни са {0} MB.
+They need {0:n} MB.	Нужни са {0} MB.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	За всички са нужни {0}, а има място за {1}. Избери тези, които искаш.
+All of them need {0}, and the disk is full. Pick the ones you want.	За всички са нужни {0}, а дискът е пълен. Избери тези, които искаш.
+Already in Modal.	Вече е в Modal.
+The new copy is named {0}.	Новото копие се казва {0}.
+It's named {0} in Modal.	В Modal се казва {0}.
+Modal leaves out {0}.	Не се пренася: {0}.
+and	и
+of	от
+{0:n} more	още {0}
+a Minecraft jar of its own	собствен JAR на Minecraft
+a part Modal doesn't know	част, която Modal не познава
+1 jar mod	1 JAR мод
+{0:n} jar mods	{0} JAR мода
+1 Java agent	1 Java агент
+{0:n} Java agents	{0} Java агента
+changes to its version files	промени във файловете на версията ѝ
+1 Java argument	1 Java аргумент
+{0:n} Java arguments	{0} Java аргумента
+its launch commands	командите ѝ при стартиране
+its environment variables	променливите ѝ на средата
+its notes	бележките ѝ
+the linked folder {0}	свързаната папка {0}
+the linked file {0}	свързаният файл {0}
+{0:n} linked folders and files	{0} свързани папки и файла
+{0:n} linked folders	{0} свързани папки
+{0:n} linked files	{0} свързани файла
+the sign-ins in {0}	входовете в {0}
+{0:n} files with sign-ins	{0} файла с входове
+Its settings can't be read.	Настройките ѝ не могат да се прочетат.
+Its Minecraft version can't be read.	Версията ѝ на Minecraft не може да се прочете.
+Its {0} version can't be read.	Версията ѝ на {0} не може да се прочете.
+Modal doesn't have {0} for Minecraft {1}.	Modal няма {0} за Minecraft {1}.
+Modal doesn't have Minecraft {0}.	Modal няма Minecraft {0}.
+Its game folder is a link to another place.	Папката ѝ на играта е връзка към друго място.
+Part of its game folder can't be read.	Част от папката ѝ на играта не може да се прочете.
+The copying goes on while you take the rest of the tour, and after it.	Копирането продължава, докато минаваш останалата част от обиколката, и след нея.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	След обиколката ще ги намериш на страницата Инстанции. Prism Launcher все още има своите.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Нищо не беше копирано. Можеш да опиташ отново сега или по-късно от Нов на страницата Инстанции.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	Modal намери една инстанция в Prism Launcher и може да я копира със световете, модовете и настройките ѝ. Prism Launcher запазва своята.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	Modal намери {0} инстанции в Prism Launcher. Копира тези, които избереш, със световете, модовете и настройките им, а Prism Launcher запазва своите.
+Make a new instance	Създай нова инстанция
+Getting ready to copy	Подготовка за копиране
+Waiting to be copied	Чака да бъде копирана
+Copying files	Копиране на файлове
+Copying {0}	Копиране на {0}
+{0:n} of {1:n} copied	Копирани: {0} от {1}
+{0:n} instances are in your library	{0} инстанции са в библиотеката ти
+Import more	Импортирай още
+{0} couldn't be copied.	Не можа да се копира: {0}.
+There isn't enough free space on the disk.	Няма достатъчно свободно място на диска.
+The world {0} is open in the game. Close the game, then try again.	Светът {0} е отворен в играта. Затвори играта и опитай отново.
+{0} couldn't be read. Close the game, then try again.	{0} не можа да се прочете. Затвори играта и опитай отново.
+A world changed while it was being copied. Close the game, then try again.	Един свят се промени, докато се копираше. Затвори играта и опитай отново.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Използвай акаунта в Microsoft, който притежава Java Edition. Modal не копира акаунта ти от Prism Launcher.
+Open your instances	Отвори инстанциите си
+Also under New on the Instances page	Също в Нов на страницата Инстанции
+Couldn't import {0:n} instances	{0} инстанции не можаха да се импортират
+Couldn't import {0}	{0} не можа да се импортира
+Imported {0:n} instances	Импортирани са {0} инстанции
+Imported {0}	Импортирано: {0}
+They're ready to play.	Готови са за игра.
+{0}. Ready to play.	{0}. Готова за игра.
+Stopped importing	Импортирането е спряно
+Stopped importing {0}	Импортирането на {0} е спряно
+Wait for {0}	Изчакай {0}
+{0}. Try again once it's done.	{0}. Опитай отново, когато приключи.
+{0} is still being copied. Try again when it's done.	{0} все още се копира. Опитай отново, когато приключи.
+Couldn't import a theme	Една тема не можа да се импортира
+Couldn't import {0:n} themes	{0} теми не можаха да се импортират
+Imported {0:n} themes	Импортирани са {0} теми
+Couldn't import the world	Светът не можа да се импортира
+Couldn't import the server	Сървърът не можа да се импортира
+Replace	Замени
+Replace {0}?	Да се замени ли {0}?
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Нещо е променило този файл, откакто е отворен тук, най-вероятно Minecraft или мод. При запазване твоята версия ще заеме мястото му.
+A file of the instance is open in another program. Close it and try again.	Файл на инстанцията е отворен в друга програма. Затвори я и опитай отново.
+Open in browser	Отваряне в браузъра
+YouTube Terms of Service	Условия за ползване на YouTube
+Google Privacy Policy	Декларация за поверителност на Google
+YouTube links	Връзки към YouTube
+They open in your browser.	Отварят се в браузъра ви.
+This video, on its own page	Това видео на собствената му страница
+Channel	Канал
+They apply to videos you watch in Modal too	Важат и за видеата, които гледате в Modal
+What Google does with your data	Какво прави Google с данните ви

@@ -258,7 +258,7 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     [RelayCommand]
     private async Task UpdatePackAsync()
     {
-        if (!_services.VersionPicker.CanChange(Instance)) return;
+        if (!_services.VersionPicker.CanChange(Instance) || !await LetGoOfFilesAsync()) return;
         await ModpackUpdate.ShowAsync(_services, Instance);
         // (a version for another Minecraft puts that version in use: the whole page is its)
         await VersionChangedAsync();
@@ -409,6 +409,24 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         Instance.ContentChanged -= OnContentChanged;
         _services.SharedMods.Changed -= OnSharedModsChanged;
         ReleaseModuleTabs();
+    }
+
+    // (An instance that's being deleted has nothing left to save)
+    public override bool HasUnsavedChanges =>
+        _files?.Editor is { IsDirty: true } && !Instance.IsDeleting && _services.InstanceStore.All.Contains(Instance);
+
+    public override Task<bool> DiscardChangesAsync() => LetGoOfFilesAsync();
+
+    public override void SaveNow() => FlushSettings();
+
+    /// <summary>
+    /// Before other files take the place of the ones on the page: what's still being saved is, and a file open in the
+    /// Files tab closes (asking first when it has changes). False when the player keeps it open.
+    /// </summary>
+    private async Task<bool> LetGoOfFilesAsync()
+    {
+        FlushSettings();
+        return _files is not { IsEditing: true } files || await files.CloseEditorAsync();
     }
 
     // Playing with the same mods as a friend: labels after the mods there's something to say about
@@ -1313,6 +1331,11 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
     [RelayCommand]
     private void Duplicate()
     {
+        if (Instance.IsPreparing) // it isn't all there yet
+        {
+            _services.Toasts.Info($"Wait for {Instance.Name}", $"{Instance.StatusText}. Try again once it's done.");
+            return;
+        }
         var copy = _services.Instances.Duplicate(Instance.Model, Instance.Name + " (copy)");
         var vm = _services.InstanceStore.Add(copy);
         _services.Toasts.Success("Instance duplicated", copy.Config.Name);

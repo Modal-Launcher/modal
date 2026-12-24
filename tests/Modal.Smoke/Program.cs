@@ -12,6 +12,7 @@
 //   dotnet run --project tests/Modal.Smoke -- serversdat x                  write and read back servers.dat
 //   dotnet run --project tests/Modal.Smoke -- security x                    path, version, backup and download checks
 //   dotnet run --project tests/Modal.Smoke -- season x                      when Modal dresses up for Halloween and Christmas
+//   dotnet run --project tests/Modal.Smoke -- prism x                       importing instances from Prism Launcher, on made-up ones
 //   dotnet run --project tests/Modal.Smoke -- buttons x                     every view against the button rules (DESIGN-GUIDELINES.md)
 //   dotnet run --project tests/Modal.Smoke -- popups x                      every pop-up against the pop-up rules (DESIGN-GUIDELINES.md)
 //   dotnet run --project tests/Modal.Smoke -- leftovers <instance folder>   second copies of a mod that would go (on a copy)
@@ -154,6 +155,19 @@ if (command is "season")
     return failures == 0 ? 0 : 1;
 }
 
+if (command is "prism")
+{
+    // `prism x`: importing instances from Prism Launcher (on made-up folders in a temporary place). No network needed.
+    var failures = PrismSmoke.Run();
+    Console.WriteLine(failures == 0 ? "prism: all checks passed" : $"prism: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+if (command is "audit-data") return AuditDataSmoke.Run() == 0 ? 0 : 1; // `audit-data x`: what Modal keeps, at awkward moments
+
+if (command is "audit-flows")
+    return await AuditFlowsSmoke.RunAsync() == 0 ? 0 : 1; // installs, updates and undos stopped half way (offline, in a temporary folder)
+
 if (command is "buttons")
     return Modal.Smoke.ButtonRulesSmoke.Run();
 
@@ -175,6 +189,9 @@ if (command is "security")
     Console.WriteLine(failures == 0 ? "security: all checks passed" : $"security: {failures} FAILED");
     return failures == 0 ? 0 : 1;
 }
+
+// `audit-security x`: the holes found in the audit before 2.0 stay closed (in a temporary folder). No network needed.
+if (command is "audit-security") return AuditSecuritySmoke.Run() == 0 ? 0 : 1;
 
 if (command is "integrity-instances")
 {

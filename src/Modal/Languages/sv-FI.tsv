@@ -688,3 +688,118 @@ Drag instances into it to keep them together. It opens and closes, so they're ou
 Its instances stay in it.	Instanserna i den stannar kvar.
 Create category	Skapa kategori
 Category name	Kategorins namn
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Importera från Prism Launcher
+Copies of the instances you have there	Kopior av instanserna du har där
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	Modal hittade inte Prism Launchers instanser. Om det är en portabel version eller om de finns någon annanstans väljer du dess mapp.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	Modal kopierar de du väljer, med deras världar, moddar och inställningar. Prism Launcher behåller sina. Dess grupper blir kategorier.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	Modal kopierar de du väljer, med deras världar, moddar och inställningar. Prism Launcher behåller sina.
+Choose folder	Välj mapp
+Folder	Mapp
+Select all	Markera alla
+Import 1 instance	Importera 1
+Import {0:n} instances	Importera {0}
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Det finns inga instanser från Prism Launcher i {0}. Välj mappen den ligger i, dess instansmapp eller en enskild instans mapp.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	Världen {0} i {1} är öppen i spelet. Stäng spelet eller hoppa över {2}.
+The world {0} in {1} is open in the game. Close the game first.	Världen {0} i {1} är öppen i spelet. Stäng spelet först.
+Working out how much space they need	Räknar ut hur mycket plats de behöver
+The disk is full.	Disken är full.
+There's room for {0}.	Det finns plats för {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Den behöver {0} och det finns plats för {1}. Frigör lite plats först.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	De behöver {0} och det finns plats för {1}. Välj färre eller frigör lite plats först.
+It needs {0}, and the disk is full. Free up some space first.	Den behöver {0} och disken är full. Frigör lite plats först.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	De behöver {0} och disken är full. Välj färre eller frigör lite plats först.
+It needs {0}, and there's room for {1}.	Den behöver {0} och det finns plats för {1}.
+They need {0}, and there's room for {1}.	De behöver {0} och det finns plats för {1}.
+It needs {0}, and the disk is full.	Den behöver {0} och disken är full.
+They need {0}, and the disk is full.	De behöver {0} och disken är full.
+It needs {0:n} GB.	Den behöver {0} GB.
+They need {0:n} GB.	De behöver {0} GB.
+It needs {0:n} MB.	Den behöver {0} MB.
+They need {0:n} MB.	De behöver {0} MB.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	Alla tillsammans behöver {0} och det finns plats för {1}. Välj de du vill ha.
+All of them need {0}, and the disk is full. Pick the ones you want.	Alla tillsammans behöver {0} och disken är full. Välj de du vill ha.
+Already in Modal.	Finns redan i Modal.
+The new copy is named {0}.	Den nya kopian heter {0}.
+It's named {0} in Modal.	I Modal heter den {0}.
+Modal leaves out {0}.	Följer inte med: {0}.
+and	och
+of	av
+{0:n} more	{0} till
+a Minecraft jar of its own	en egen Minecraft-JAR
+a part Modal doesn't know	en del som Modal inte känner till
+1 jar mod	1 JAR-modd
+{0:n} jar mods	{0} JAR-moddar
+1 Java agent	1 Java-agent
+{0:n} Java agents	{0} Java-agenter
+changes to its version files	ändringar i dess versionsfiler
+1 Java argument	1 Java-argument
+{0:n} Java arguments	{0} Java-argument
+its launch commands	dess startkommandon
+its environment variables	dess miljövariabler
+its notes	dess anteckningar
+the linked folder {0}	den länkade mappen {0}
+the linked file {0}	den länkade filen {0}
+{0:n} linked folders and files	{0} länkade mappar och filer
+{0:n} linked folders	{0} länkade mappar
+{0:n} linked files	{0} länkade filer
+the sign-ins in {0}	inloggningarna i {0}
+{0:n} files with sign-ins	{0} filer med inloggningar
+Its settings can't be read.	Dess inställningar kan inte läsas.
+Its Minecraft version can't be read.	Dess Minecraft-version kan inte läsas.
+Its {0} version can't be read.	Dess version av {0} kan inte läsas.
+Modal doesn't have {0} for Minecraft {1}.	Modal har inte {0} för Minecraft {1}.
+Modal doesn't have Minecraft {0}.	Modal har inte Minecraft {0}.
+Its game folder is a link to another place.	Dess spelmapp är en länk till en annan plats.
+Part of its game folder can't be read.	En del av dess spelmapp kan inte läsas.
+The copying goes on while you take the rest of the tour, and after it.	Kopieringen fortsätter under resten av rundturen, och efter den.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	Du hittar dem på sidan Instanser efter rundturen. Prism Launcher har kvar sina.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Inget kopierades. Du kan försöka igen nu, eller senare via Ny på sidan Instanser.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	Modal hittade en instans i Prism Launcher och kan kopiera den med dess världar, moddar och inställningar. Prism Launcher behåller sin.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	Modal hittade {0} instanser i Prism Launcher. De du väljer kopieras med sina världar, moddar och inställningar, och Prism Launcher behåller sina.
+Make a new instance	Skapa en ny instans
+Getting ready to copy	Förbereder kopieringen
+Waiting to be copied	Väntar på att kopieras
+Copying files	Kopierar filer
+Copying {0}	Kopierar {0}
+{0:n} of {1:n} copied	{0} av {1} kopierade
+{0:n} instances are in your library	{0} instanser finns i ditt bibliotek
+Import more	Importera fler
+{0} couldn't be copied.	Det gick inte att kopiera: {0}.
+There isn't enough free space on the disk.	Det finns inte tillräckligt med ledigt utrymme på disken.
+The world {0} is open in the game. Close the game, then try again.	Världen {0} är öppen i spelet. Stäng spelet och försök igen.
+{0} couldn't be read. Close the game, then try again.	{0} kunde inte läsas. Stäng spelet och försök igen.
+A world changed while it was being copied. Close the game, then try again.	En värld ändrades medan den kopierades. Stäng spelet och försök igen.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Använd Microsoft-kontot som äger Java Edition. Modal kopierar inte ditt konto från Prism Launcher.
+Open your instances	Öppna dina instanser
+Also under New on the Instances page	Finns också under Ny på sidan Instanser
+Couldn't import {0:n} instances	Det gick inte att importera {0} instanser
+Couldn't import {0}	Det gick inte att importera {0}
+Imported {0:n} instances	{0} instanser importerades
+Imported {0}	{0} importerades
+They're ready to play.	De är redo att spelas.
+{0}. Ready to play.	{0}. Redo att spelas.
+Stopped importing	Importen avbröts
+Stopped importing {0}	Importen av {0} avbröts
+Wait for {0}	Vänta på {0}
+{0}. Try again once it's done.	{0}. Försök igen när det är klart.
+{0} is still being copied. Try again when it's done.	{0} kopieras fortfarande. Försök igen när det är klart.
+Couldn't import a theme	Det gick inte att importera ett tema
+Couldn't import {0:n} themes	Det gick inte att importera {0} teman
+Imported {0:n} themes	{0} teman importerades
+Couldn't import the world	Det gick inte att importera världen
+Couldn't import the server	Det gick inte att importera servern
+Replace	Ersätt
+Replace {0}?	Ersätta {0}?
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Något har ändrat den här filen sedan du öppnade den, troligen Minecraft eller en mod. Om du sparar ersätts den av din version.
+A file of the instance is open in another program. Close it and try again.	En fil i instansen är öppen i ett annat program. Stäng den och försök igen.
+Open in browser	Öppna i webbläsaren
+YouTube Terms of Service	Användarvillkor för YouTube
+Google Privacy Policy	Googles integritetspolicy
+YouTube links	YouTube-länkar
+They open in your browser.	De öppnas i din webbläsare.
+This video, on its own page	Den här videon, på sin egen sida
+Channel	Kanal
+They apply to videos you watch in Modal too	De gäller även videor du tittar på i Modal
+What Google does with your data	Vad Google gör med dina uppgifter

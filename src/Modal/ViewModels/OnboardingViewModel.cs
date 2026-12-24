@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -28,7 +29,8 @@ public sealed partial class OnboardingMark : ObservableObject
 /// <summary>
 /// The welcome tour, shown once after Modal is installed: what an instance is, Discover, picking how Modal looks (Cards
 /// or Lines, and the theme), then signing in with Microsoft (which can be skipped). Signing in happens right here, in
-/// the tour's own column. Beside it all, a working Modal to try (<see cref="Demo"/>).
+/// the tour's own column. Someone who has instances in Prism Launcher can bring them along (OnboardingViewModel.Prism).
+/// Beside it all, a working Modal to try (<see cref="Demo"/>).
 /// </summary>
 public sealed partial class OnboardingViewModel : ObservableObject
 {
@@ -42,14 +44,16 @@ public sealed partial class OnboardingViewModel : ObservableObject
     public OnboardingViewModel(AppServices services)
     {
         _services = services;
+        var prism = services.Prism.FindAsync(); // there by the time the demo is, as a rule
         StartDemo();
-        Marks = new[] { "Instances", "Discover", "Appearance", "Your instance", "Account" }.Select(name => new OnboardingMark(name)).ToList();
+        Marks = new(_steps.Select(step => new OnboardingMark(NameOf(step))));
         _loading = true;
         SelectedLayout = S.LinesLayout ? "Lines" : "Cards";
         SelectedTheme = services.Themes.Find(S.CustomThemeId) is null ? S.Theme.ToString() : null;
         _loading = false;
         RefreshAccount();
         UpdateMarks();
+        _ = AddPrismStepAsync(prism);
     }
 
     private LauncherSettings S => _services.Settings.Current;
@@ -77,24 +81,48 @@ public sealed partial class OnboardingViewModel : ObservableObject
         "Cards puts each part of a page in its own box. Lines keeps pages open, divided by thin lines. Modal beside " +
         "this changes as you choose, and both are in Settings later.", Array.Empty<OnboardingFact>());
 
-    public const int StepCount = 5;
+    private enum Step
+    {
+        Instances,
+        Discover,
+        Appearance,
+        Prism,
+        FirstInstance,
+        SignIn,
+    }
+
+    /// <summary>The steps, in order (the one for Prism Launcher only when there's something in it).</summary>
+    private readonly List<Step> _steps = new() { Step.Instances, Step.Discover, Step.Appearance, Step.FirstInstance, Step.SignIn };
+
+    private Step Current => _steps[Index];
+
+    private static string NameOf(Step step) => step switch
+    {
+        Step.Instances => "Instances",
+        Step.Discover => "Discover",
+        Step.Appearance => "Appearance",
+        Step.Prism => "Prism Launcher",
+        Step.FirstInstance => "Your instance",
+        _ => "Account",
+    };
 
     /// <summary>The steps' names, along the top.</summary>
-    public IReadOnlyList<OnboardingMark> Marks { get; }
+    public ObservableCollection<OnboardingMark> Marks { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsFirstInstanceStep), nameof(IsSignInStep),
-        nameof(CanGoBack), nameof(IsTourStep), nameof(ShowSkip), nameof(IsMakingFirstStep), nameof(ShowNext), nameof(SkipTourText))]
+    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsPrismStep), nameof(IsFirstInstanceStep), nameof(IsSignInStep),
+        nameof(CanGoBack), nameof(IsTourStep), nameof(ShowSkip), nameof(IsPickingFromPrism), nameof(ShowSkipTour), nameof(IsMakingFirstStep), nameof(ShowNext), nameof(SkipTourText))]
     private int _index;
 
     /// <summary>"Skip for now", on the sign-in step when no one's signed in (not while signing in: that has its own Back).</summary>
     public bool ShowSkip => IsSignInStep && !HasAccount && !IsSigningIn;
 
-    public bool IsStep1 => Index == 0;
-    public bool IsStep2 => Index == 1;
-    public bool IsStep3 => Index == 2;
-    public bool IsFirstInstanceStep => Index == 3;
-    public bool IsSignInStep => Index == 4;
+    public bool IsStep1 => Current == Step.Instances;
+    public bool IsStep2 => Current == Step.Discover;
+    public bool IsStep3 => Current == Step.Appearance;
+    public bool IsPrismStep => Current == Step.Prism;
+    public bool IsFirstInstanceStep => Current == Step.FirstInstance;
+    public bool IsSignInStep => Current == Step.SignIn;
     public bool IsTourStep => !IsSignInStep;
     public bool CanGoBack => Index > 0 && !IsSigningIn;
 
@@ -148,21 +176,21 @@ public sealed partial class OnboardingViewModel : ObservableObject
     {
         if (Demo is not { } demo) return;
         demo.Dialog?.Dismiss();
-        switch (Index)
+        switch (Current)
         {
-            case 0:
+            case Step.Instances or Step.Prism:
                 demo.OpenLibrary();
                 break;
-            case 1:
+            case Step.Discover:
                 demo.OpenDiscover();
                 break;
-            case 2:
+            case Step.Appearance:
                 // An instance with mods (the clearest difference between Cards and Lines), not one just made
                 var instances = _demoServices?.InstanceStore.All.Where(i => !ReferenceEquals(i, _demoFirst)).ToList() ?? new();
                 if ((instances.FirstOrDefault(HasMods) ?? instances.FirstOrDefault()) is { } instance) demo.OpenInstance(instance);
                 else demo.OpenLibrary();
                 break;
-            case 3:
+            case Step.FirstInstance:
                 // The one they made, once made: theirs to look round (and the library it went into, before)
                 if (_demoFirst is { } first) demo.OpenInstance(first);
                 else demo.OpenLibrary();
@@ -214,7 +242,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     [RelayCommand]
     private void Next()
     {
-        if (Index < StepCount - 1) Index++;
+        if (Index < _steps.Count - 1) Index++;
     }
 
     /// <summary>
@@ -224,7 +252,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     [RelayCommand]
     private void SkipTour()
     {
-        if (IsTourStep && !IsSigningIn) Index = StepCount - 1;
+        if (IsTourStep && !IsSigningIn) Index = _steps.Count - 1;
     }
 
     [RelayCommand]
@@ -238,7 +266,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     [RelayCommand]
     private void GoTo(OnboardingMark mark)
     {
-        var target = Marks.ToList().IndexOf(mark);
+        var target = Marks.IndexOf(mark);
         if (target >= 0 && target < Index && !IsSigningIn) Index = target;
     }
 
@@ -282,7 +310,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     // their library for real, and the last step offers to open it. No pressure the other way: it can be left out, and
     // nothing is said about losing anything; nothing downloads until Play.
 
-    public OnboardingStep FirstInstance { get; } = new("Make your first instance",
+    public OnboardingStep FirstInstance => new(HasImported ? "Make a new instance" : "Make your first instance",
         "Name it and pick how you'll play. Nothing downloads until you press Play.", Array.Empty<OnboardingFact>());
 
     public IReadOnlyList<string> PlayStyles { get; } = new[] { "Vanilla", "With mods" };
@@ -379,7 +407,8 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     /// <summary>What they made: its name, versions and icon, made for real when the tour ends.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasFirst), nameof(IsMakingFirst), nameof(IsMakingFirstStep), nameof(ShowNext), nameof(SkipTourText), nameof(FirstMadeText), nameof(SignInText), nameof(FinalOpenText))]
+    [NotifyPropertyChangedFor(nameof(HasFirst), nameof(IsMakingFirst), nameof(IsMakingFirstStep), nameof(ShowNext), nameof(SkipTourText), nameof(FirstMadeText), nameof(SignInText), nameof(FinalOpenText),
+        nameof(EndsWithImported), nameof(EndsWithNew))]
     private FirstInstancePlan? _first;
 
     public bool HasFirst => First is not null;
@@ -387,7 +416,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     /// <summary>On the step, still choosing: Create takes Next's place, and leaving it out reads "Not now".</summary>
     public bool IsMakingFirstStep => IsFirstInstanceStep && First is null;
 
-    public bool ShowNext => IsTourStep && !IsMakingFirstStep;
+    public bool ShowNext => IsTourStep && !IsMakingFirstStep && !IsPickingFromPrism;
 
     public string SkipTourText => IsMakingFirstStep ? "Not now" : "Skip tour";
     public bool IsMakingFirst => First is null;
@@ -513,9 +542,10 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     public string SignInText => HasAccount
         ? "Your Microsoft account is ready, so Play works straight away. Switch or add accounts any time from the bottom of the sidebar."
-        : First is { } first
+        : (First is { } first
             ? $"Use the Microsoft account that owns Java Edition, and {first.Name} is ready to play."
-            : "Use the Microsoft account that owns Java Edition.";
+            : "Use the Microsoft account that owns Java Edition.")
+          + (HasImported ? " Modal doesn't copy your account from Prism Launcher." : "");
     public bool NeedsAccount => Account is null && !IsSigningIn;
 
     /// <summary>What signing in brings, and how it's safe (shown with the ways to sign in).</summary>
@@ -620,6 +650,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
         StopSignIn();
         // After the fade (the working Modal stays on screen while the tour fades away).
         Avalonia.Threading.DispatcherTimer.RunOnce(StopDemo, TimeSpan.FromMilliseconds(600));
+        LeavePrism();
         CreateFirstForReal();
         _services.Settings.Current.OnboardingDone = true;
         _services.Settings.Save();
@@ -634,6 +665,7 @@ public enum OnboardingNext
     NewInstance,
     Modpacks,
     FirstInstance,
+    Instances,
 }
 
 /// <summary>The first instance made in the tour: made for real as the tour ends.</summary>

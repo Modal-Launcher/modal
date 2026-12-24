@@ -62,6 +62,15 @@
                   </StackPanel>
                 </Grid>
               </Button>
+              <Button Classes="menu-row" Command="{Binding ImportFromPrismCommand}" IsVisible="{Binding CanImportFromPrism}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <ui:LucideIcon Kind="Boxes" Size="16" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Spacing="0">
+                    <TextBlock Text="Import from Prism Launcher" FontWeight="SemiBold" />
+                    <TextBlock Text="Copies of the instances you have there" Classes="muted caption" />
+                  </StackPanel>
+                </Grid>
+              </Button>
               <Button Classes="menu-row" Command="{Binding FriendModsCommand}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
                   <ui:LucideIcon Kind="UsersRound" Size="16" VerticalAlignment="Top" />

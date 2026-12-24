@@ -125,6 +125,63 @@ PT_PT = {
         "Sign out": "Terminar sessão",
         "Not signed in": "Sessão não iniciada",
         "Ready to use, no setup needed.": "Pronto a usar, sem configuração.",
+        # Importing from Prism Launcher
+        "Copies of the instances you have there":
+            "Cópias das instâncias que lá tem",
+        "Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.":
+            "O Modal não encontrou as instâncias do Prism Launcher. Se for uma versão portátil ou se estiverem noutro sítio, escolha a pasta dele.",
+        "Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.":
+            "O Modal copia as que escolher, com os mundos, mods e definições delas. O Prism Launcher fica com as dele. Os grupos dele passam a categorias.",
+        "Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.":
+            "O Modal copia as que escolher, com os mundos, mods e definições delas. O Prism Launcher fica com as dele.",
+        "Working out how much space they need":
+            "A calcular o espaço necessário",
+        "It needs {0}, and there's room for {1}. Free up some space first.":
+            "Precisa de {0}, e há espaço para {1}. Liberte espaço primeiro.",
+        "They need {0}, and there's room for {1}. Pick fewer, or free up some space first.":
+            "Precisam de {0}, e há espaço para {1}. Escolha menos ou liberte espaço primeiro.",
+        "It needs {0}, and the disk is full. Free up some space first.":
+            "Precisa de {0}, e o disco está cheio. Liberte espaço primeiro.",
+        "They need {0}, and the disk is full. Pick fewer, or free up some space first.":
+            "Precisam de {0}, e o disco está cheio. Escolha menos ou liberte espaço primeiro.",
+        "All of them need {0}, and there's room for {1}. Pick the ones you want.":
+            "Todas juntas precisam de {0}, e há espaço para {1}. Escolha as que quer.",
+        "All of them need {0}, and the disk is full. Pick the ones you want.":
+            "Todas juntas precisam de {0}, e o disco está cheio. Escolha as que quer.",
+        "The new copy is named {0}.":
+            "A nova cópia chama-se {0}.",
+        "It's named {0} in Modal.":
+            "No Modal, chama-se {0}.",
+        "changes to its version files":
+            "alterações nos ficheiros de versão dela",
+        "the linked folder {0}":
+            "a pasta ligada {0}",
+        "the linked file {0}":
+            "o ficheiro ligado {0}",
+        "{0:n} linked folders and files":
+            "{0} pastas e ficheiros ligados",
+        "{0:n} linked folders":
+            "{0} pastas ligadas",
+        "{0:n} linked files":
+            "{0} ficheiros ligados",
+        "the sign-ins in {0}":
+            "os inícios de sessão em {0}",
+        "{0:n} files with sign-ins":
+            "{0} ficheiros com inícios de sessão",
+        "Its game folder is a link to another place.":
+            "A pasta do jogo dela é uma ligação para outro sítio.",
+        "The copying goes on while you take the rest of the tour, and after it.":
+            "A cópia continua durante o resto do tour, e depois dele.",
+        "You'll find them on the Instances page after the tour. Prism Launcher still has its own.":
+            "Depois do tour, encontra-as na página Instâncias. O Prism Launcher continua com as dele.",
+        "Nothing was copied. You can try again now, or later from New on the Instances page.":
+            "Nada foi copiado. Pode tentar de novo agora, ou depois em Novo na página Instâncias.",
+        "Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.":
+            "O Modal encontrou {0} instâncias no Prism Launcher. Copia as que escolher, com os mundos, mods e definições delas, e o Prism Launcher fica com as dele.",
+        "A world changed while it was being copied. Close the game, then try again.":
+            "Um mundo mudou enquanto estava a ser copiado. Feche o jogo e tente de novo.",
+        "{0} is still being copied. Try again when it's done.":
+            "{0} ainda está a ser copiada. Tente de novo quando terminar.",
     },
 }
 

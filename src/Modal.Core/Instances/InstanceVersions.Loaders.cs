@@ -94,6 +94,7 @@ public static partial class InstanceVersions
         Repair(instance);
         if (File.Exists(JournalPath(instance)))
             throw new IOException("An earlier switch of this instance couldn't be undone yet, because one of its files is open in another program. Close it and try again.");
+        FinishUpdate(instance);
         // A mods folder that's a link leads to somebody else's files: they aren't this instance's to move
         if (Directory.Exists(instance.ModsDirectory) && SafeFiles.IsLink(instance.ModsDirectory))
             throw new IOException("This instance's mods folder is a link to another folder, so Modal leaves it alone.");

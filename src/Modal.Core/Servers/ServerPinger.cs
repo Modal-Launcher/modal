@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -61,15 +62,25 @@ public static partial class ServerPinger
         return (host, port);
     }
 
-    public static async Task<ServerStatus> PingAsync(string address, CancellationToken ct = default)
+    public static Task<ServerStatus> PingAsync(string address, CancellationToken ct = default)
     {
         var (host, port) = Locate(address);
+        return PingAsync(host, port, null, ct);
+    }
+
+    /// <summary>
+    /// Pings a server already located (<see cref="Locate"/>) at <paramref name="addresses"/> and nowhere else: whoever
+    /// checked them knows the name isn't looked up again, which could answer with another address by now.
+    /// </summary>
+    public static async Task<ServerStatus> PingAsync(string host, int port, IPAddress[]? addresses, CancellationToken ct = default)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(6));
         var token = timeout.Token;
 
         using var client = new TcpClient { NoDelay = true };
-        await client.ConnectAsync(host, port, token);
+        if (addresses is null) await client.ConnectAsync(host, port, token);
+        else await client.ConnectAsync(addresses, port, token);
         var stream = client.GetStream();
 
         // Handshake (next state 1 = status), then the status request.

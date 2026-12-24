@@ -36,7 +36,10 @@
 
     <ui:DialogBody x:Name="Text" IsUnderTitle="False" IsOverButtons="False">
       <Panel>
-        <ItemsControl ItemsSource="{Binding Notes.Description}" IsVisible="{Binding ShowDescription}">
+        <StackPanel Spacing="24" IsVisible="{Binding ShowDescription}">
+        <!-- The version's video, when it has one -->
+        <ContentControl x:Name="Video" IsVisible="False" />
+        <ItemsControl ItemsSource="{Binding Notes.Description}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Spacing="16" />
@@ -48,6 +51,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </StackPanel>
 
         <ItemsControl ItemsSource="{Binding Notes.Changes}" IsVisible="{Binding ShowChangelog}">
           <ItemsControl.ItemsPanel>

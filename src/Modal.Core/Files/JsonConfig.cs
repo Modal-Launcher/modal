@@ -61,38 +61,105 @@ public sealed class JsonConfig : IConfigDocument
     public IConfigDocument SetList(ConfigEntry entry, IReadOnlyList<string> values)
     {
         if (entry.Type != ConfigEntryType.List) throw new InvalidOperationException("Not a list: " + entry.Path);
-        // Items stay what they were: text in quotes, unless the list held only numbers (or true/false) and still does.
-        var plainItems = entry._items.Count > 0 && entry.Quote == '\0';
+        // New items are text in quotes, unless the list holds only numbers (or true/false); one that's changed stays what it was.
+        var old = entry._items;
+        var plainItems = old.Count > 0 && entry.Quote == '\0';
         var quote = entry.Quote == '\0' ? '"' : entry.Quote;
-        var items = values.Select(v => plainItems && IsPlain(v) ? v : Quote(v, quote)).ToList();
+        string Written(string value, ConfigListItem? was) => (was is null ? plainItems : was.Quote == '\0') && IsPlain(value)
+            ? value : Quote(value, was is null or { Quote: '\0' } ? quote : was.Quote);
 
-        string written;
         var raw = _text[entry.ValueStart..entry.ValueEnd];
-        if (items.Count == 0)
+        if (values.Count == 0 && !entry.ListHasComments) return Parse(_text[..entry.ValueStart] + "[]" + _text[entry.ValueEnd..]);
+        if (old.Count == 0)
         {
-            written = "[]";
+            var all = string.Join(", ", values.Select(v => Written(v, null)));
+            return Parse(_text[..(entry.ValueStart + 1)] + all + (entry.ListHasComments ? _text[(entry.ValueStart + 1)..] : "]" + _text[entry.ValueEnd..]));
         }
-        else if (raw.Contains('\n') && entry._items.Count > 0)
+
+        // Only what changed is written: the others keep their quotes, and the comments between them stay where they are.
+        var (start, gone, added) = ConfigListItem.Difference(old, values);
+        var edits = new List<(int From, int To, string Text)>();
+        for (var i = 0; i < Math.Min(gone, added); i++)
+            edits.Add((old[start + i].ValueStart, old[start + i].ValueEnd, Written(values[start + i], old[start + i])));
+        if (added > gone)
         {
-            // One per line, indented like the first item, the bracket where it was.
+            var fresh = values.Skip(start + gone).Take(added - gone).Select(v => Written(v, null)).ToList();
+            var at = start + gone; // before this one of the old items, or after the last
             var newline = _text.Contains("\r\n") ? "\r\n" : "\n";
-            var itemIndent = IndentBefore(entry._items[0].ValueStart);
-            var closeIndent = IndentBefore(entry.ValueEnd - 1);
-            written = "[" + newline + string.Join("," + newline, items.Select(i => itemIndent + i)) + newline + closeIndent + "]";
+            var gap = raw.Contains(", ") || old.Count < 2 ? ", " : ",";
+            if (at < old.Count)
+            {
+                var next = old[at].ValueStart;
+                var between = OwnLine(next) ? "," + newline + _text[LineStart(next)..next] : gap;
+                edits.Add((next, next, string.Concat(fresh.Select(f => f + between))));
+            }
+            else
+            {
+                var last = old[^1];
+                var after = last.Comma >= 0 ? last.Comma + 1 : last.ValueEnd;
+                var lineEnd = LineEnd(after);
+                // On a line of its own: the new ones on theirs, after what's said beside it
+                if (OwnLine(last.ValueStart) && lineEnd < entry.ValueEnd - 1 && OnlyComment(after, lineEnd))
+                {
+                    if (last.Comma < 0) edits.Add((last.ValueEnd, last.ValueEnd, ","));
+                    var indent = _text[LineStart(last.ValueStart)..last.ValueStart];
+                    edits.Add((lineEnd, lineEnd, newline + string.Join("," + newline, fresh.Select(f => indent + f)) + (last.Comma >= 0 ? "," : "")));
+                }
+                else
+                {
+                    edits.Add((last.ValueEnd, last.ValueEnd, string.Concat(fresh.Select(f => gap + f))));
+                }
+            }
         }
-        else
+        else if (gone > added)
         {
-            written = "[" + string.Join(raw.Contains(", ") || entry._items.Count < 2 ? ", " : ",", items) + "]";
+            var from = start + added;
+            var to = start + gone; // these go: from "from" up to "to"
+            for (var i = from; i < to; i++)
+            {
+                var item = old[i];
+                var after = item.Comma >= 0 ? item.Comma + 1 : item.ValueEnd;
+                var lineEnd = LineEnd(after);
+                if (OwnLine(item.ValueStart) && lineEnd < entry.ValueEnd - 1 && OnlyComment(after, lineEnd))
+                    edits.Add((LineStart(item.ValueStart), Math.Min(_text.Length, lineEnd + (_text[lineEnd] == '\r' ? 2 : 1)), "")); // its whole line, with what's said beside it
+                else if (i + 1 < old.Count && !HasComment(after, old[i + 1].ValueStart))
+                    edits.Add((item.ValueStart, old[i + 1].ValueStart, ""));
+                else
+                    edits.Add((item.ValueStart, after, ""));
+            }
+            // The one that's last now has no comma after it (unless the last one had): strict JSON doesn't take one
+            if (to == old.Count && from > 0 && old[^1].Comma < 0 && old[from - 1] is { Comma: >= 0 } last)
+            {
+                if (_text.IndexOf('\n', last.Comma, old[from].ValueStart - last.Comma) < 0 && !HasComment(last.Comma, old[from].ValueStart)) edits.Add((last.Comma, old[from].ValueStart, ""));
+                else edits.Add((last.Comma, last.Comma + 1, ""));
+            }
         }
-        return Parse(_text[..entry.ValueStart] + written + _text[entry.ValueEnd..]);
+        var text = _text;
+        edits.Reverse(); // from the end back (two at one place: the later one goes after)
+        foreach (var (from, to, with) in edits.OrderByDescending(e => e.From)) text = text[..from] + with + text[to..];
+        return Parse(text);
     }
 
-    /// <summary>The spaces (or tabs) from the start of the line to <paramref name="at"/>, when only those are there.</summary>
-    private string IndentBefore(int at)
+    private int LineStart(int at) => _text.LastIndexOf('\n', Math.Max(0, at - 1)) + 1;
+
+    /// <summary>Where the line <paramref name="at"/> is on ends (before its line end).</summary>
+    private int LineEnd(int at)
     {
-        var lineStart = _text.LastIndexOf('\n', Math.Max(0, at - 1)) + 1;
-        var before = _text[lineStart..at];
-        return before.All(c => c is ' ' or '\t') ? before : "";
+        var end = _text.IndexOf('\n', at);
+        if (end < 0) return _text.Length;
+        return end > at && _text[end - 1] == '\r' ? end - 1 : end;
+    }
+
+    /// <summary>Whether only spaces (or tabs) are before <paramref name="at"/> on its line.</summary>
+    private bool OwnLine(int at) => _text[LineStart(at)..at].All(c => c is ' ' or '\t');
+
+    private bool HasComment(int from, int to) => _text[from..to].Contains('/');
+
+    /// <summary>Whether the rest of a line holds nothing, or one comment that ends with it.</summary>
+    private bool OnlyComment(int from, int to)
+    {
+        var rest = _text[from..to].Trim();
+        return rest.Length == 0 || rest.StartsWith("//") || (rest.StartsWith("/*") && rest.IndexOf("*/", 2, StringComparison.Ordinal) == rest.Length - 2);
     }
 
     /// <summary>A JSON number, true/false or null: written without quotes.</summary>
@@ -125,6 +192,7 @@ public sealed class JsonConfig : IConfigDocument
     private sealed class Parser(string text)
     {
         private int _i;
+        private bool _sawComment;
         private readonly List<string> _comments = new();
 
         public List<ConfigEntry> Entries { get; } = new();
@@ -222,13 +290,15 @@ public sealed class JsonConfig : IConfigDocument
             }
             entry.ValueEnd = _i;
             entry.RawValue = text[start.._i];
-            if (entry.Type == ConfigEntryType.Raw && entry.RawValue.StartsWith('[')) entry.RawValue = entry.RawValue.Contains('{') ? "(a list of groups)" : "(lists in a list)";
+            if (entry.HasLines) entry.RawValue = "(several lines of text)";
+            else if (entry.Type == ConfigEntryType.Raw && entry.RawValue.StartsWith('[')) entry.RawValue = entry.RawValue.Contains('{') ? "(a list of groups)" : "(lists in a list)";
         }
 
         /// <summary>An array of plain values becomes a list; with objects or arrays in it, it's left whole.</summary>
         private void Array(ConfigEntry entry)
         {
             _i++; // [
+            _sawComment = false;
             var plain = true;
             var anyText = false;
             while (true)
@@ -243,6 +313,7 @@ public sealed class JsonConfig : IConfigDocument
                 }
                 if (c == ',')
                 {
+                    if (entry._items.Count > 0 && entry._items[^1].Comma < 0) entry._items[^1].Comma = _i;
                     _i++;
                     continue;
                 }
@@ -268,6 +339,10 @@ public sealed class JsonConfig : IConfigDocument
                 entry._items.Add(new ConfigListItem { Value = value, Quote = quote, ValueStart = itemStart, ValueEnd = _i });
             }
             _comments.Clear();
+            entry.ListHasComments = _sawComment;
+            // (A list is edited one item a line: text of several lines in it would come apart)
+            entry.HasLines = plain && entry._items.Any(i => i.Value.Contains('\n') || i.Value.Contains('\r'));
+            if (entry.HasLines) plain = false;
             entry.Type = plain ? ConfigEntryType.List : ConfigEntryType.Raw;
             entry.Quote = anyText ? entry._items.First(i => i.Quote != '\0').Quote : '\0';
             if (!plain) entry._items.Clear();
@@ -377,6 +452,7 @@ public sealed class JsonConfig : IConfigDocument
 
         private void Comment()
         {
+            _sawComment = true;
             if (text[_i + 1] == '/')
             {
                 var end = text.IndexOf('\n', _i);

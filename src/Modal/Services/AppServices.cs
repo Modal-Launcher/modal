@@ -74,6 +74,8 @@ public sealed class AppServices
         InstanceStore = new InstanceStore(this);
         Categories = new InstanceCategoryStore(this);
         Modpacks = new ModpackService(this);
+        Prism = new PrismImports(this);
+        _ = Task.Run(Instances.ClearUnfinished); // what an import left half done when Modal closed
         Sessions = new GameSessionManager(this);
         Sync = new SyncService(this);
         Presence = new DiscordPresence(this);
@@ -135,6 +137,7 @@ public sealed class AppServices
         InstanceStore = new InstanceStore(this);
         Categories = new InstanceCategoryStore(this);
         Modpacks = new ModpackService(this);
+        Prism = new PrismImports(this);
         Sessions = new GameSessionManager(this);
         Sync = new SyncService(this);
         Presence = real.Presence; // the tour's pretend games don't show on Discord (only real ones call it)
@@ -251,6 +254,9 @@ public sealed class AppServices
 
     /// <summary>Installs modpacks as new instances.</summary>
     public ModpackService Modpacks { get; }
+
+    /// <summary>Copies instances over from Prism Launcher.</summary>
+    public PrismImports Prism { get; }
     public GameSessionManager Sessions { get; }
 
     /// <summary>Settings › Sync: what instances share with the one picked.</summary>

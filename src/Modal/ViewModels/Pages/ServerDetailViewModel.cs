@@ -346,6 +346,16 @@ public sealed partial class ServerDetailViewModel : PageViewModel
         _services.Navigator?.OpenServers();
     }
 
+    public override bool HasUnsavedChanges => Files.Editor is { IsDirty: true } && _services.Servers.All.Contains(Server);
+
+    public override Task<bool> DiscardChangesAsync() => Files.CloseEditorAsync();
+
+    public override void SaveNow()
+    {
+        FlushProperties();
+        FlushSettings();
+    }
+
     internal void Toast(string title, string message) => _services.Toasts.Error(title, message);
 
     [RelayCommand]
@@ -752,6 +762,11 @@ public sealed partial class ServerDetailViewModel : PageViewModel
                 : "The world folder is deleted. Make a backup first if you might want it back.", "Delete world", danger: true,
             picture: new(ConfirmAct.Break, BlockArt.World(row.World.Dimension)));
         if (!ok) return;
+        if (!Server.CanEditFiles) // (started again meanwhile, after a crash)
+        {
+            _services.Toasts.Warning("Stop the server first", "A running server keeps its worlds open.");
+            return;
+        }
         try
         {
             await Task.Run(() => ServerData.DeleteFolder(row.World.Path));
@@ -976,6 +991,11 @@ public sealed partial class ServerDetailViewModel : PageViewModel
             "The worlds in this backup replace the current ones. Anything built since the backup is lost unless you back it up first.",
             "Restore", danger: true, picture: new(ConfirmAct.Swap, BlockArt.World(), BlockArt.For(row.Backup)));
         if (!ok) return;
+        if (!Server.CanEditFiles)
+        {
+            _services.Toasts.Warning("Stop the server first", "Worlds can only be replaced while the server is stopped.");
+            return;
+        }
         try
         {
             using var loading = _services.Loading.Begin();
@@ -1301,6 +1321,11 @@ public sealed partial class ServerDetailViewModel : PageViewModel
             "This permanently deletes the server folder, including its worlds, plugins, configs and backups. This can't be undone.",
             "Delete server", danger: true, picture: new(ConfirmAct.Break, BlockArt.For(Server)));
         if (!ok) return;
+        if (Server.IsOnline)
+        {
+            _services.Toasts.Warning("Stop the server first");
+            return;
+        }
         try
         {
             await Task.Run(() => _services.ServerManager.Delete(Server.Model));

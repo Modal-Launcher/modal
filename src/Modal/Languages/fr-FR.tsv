@@ -1317,3 +1317,112 @@ Drag instances into it to keep them together. It opens and closes, so they're ou
 Its instances stay in it.	Ses instances y restent.
 Create category	Créer la catégorie
 Category name	Nom de la catégorie
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Importer de Prism Launcher
+Copies of the instances you have there	Des copies des instances que tu y as
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	Modal n'a pas trouvé les instances de Prism Launcher. S'il s'agit d'une version portable ou s'il les garde ailleurs, choisis son dossier.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	Modal copie celles que tu choisis, avec leurs mondes, mods et réglages. Prism Launcher garde les siennes. Ses groupes deviennent des catégories.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	Modal copie celles que tu choisis, avec leurs mondes, mods et réglages. Prism Launcher garde les siennes.
+Choose folder	Choisir le dossier
+Select all	Tout sélectionner
+Import 1 instance	Importer 1
+Import {0:n} instances	Importer {0}
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Il n'y a pas d'instances de Prism Launcher dans {0}. Choisis le dossier où il se trouve, son dossier d'instances ou celui d'une seule instance.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	Le monde {0} de {1} est ouvert dans le jeu. Ferme le jeu ou laisse {2} de côté.
+The world {0} in {1} is open in the game. Close the game first.	Le monde {0} de {1} est ouvert dans le jeu. Ferme d'abord le jeu.
+Working out how much space they need	Calcul de l'espace nécessaire
+The disk is full.	Le disque est plein.
+There's room for {0}.	Il y a de la place pour {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Il lui faut {0}, et il y a de la place pour {1}. Libère d'abord de l'espace.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	Il leur faut {0}, et il y a de la place pour {1}. Choisis-en moins ou libère d'abord de l'espace.
+It needs {0}, and the disk is full. Free up some space first.	Il lui faut {0}, et le disque est plein. Libère d'abord de l'espace.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	Il leur faut {0}, et le disque est plein. Choisis-en moins ou libère d'abord de l'espace.
+It needs {0}, and there's room for {1}.	Il lui faut {0}, et il y a de la place pour {1}.
+They need {0}, and there's room for {1}.	Il leur faut {0}, et il y a de la place pour {1}.
+It needs {0}, and the disk is full.	Il lui faut {0}, et le disque est plein.
+They need {0}, and the disk is full.	Il leur faut {0}, et le disque est plein.
+It needs {0:n} GB.	Il lui faut {0} GB.
+They need {0:n} GB.	Il leur faut {0} GB.
+It needs {0:n} MB.	Il lui faut {0} MB.
+They need {0:n} MB.	Il leur faut {0} MB.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	Toutes ensemble, il leur faut {0}, et il y a de la place pour {1}. Choisis celles que tu veux.
+All of them need {0}, and the disk is full. Pick the ones you want.	Toutes ensemble, il leur faut {0}, et le disque est plein. Choisis celles que tu veux.
+Already in Modal.	Déjà dans Modal.
+The new copy is named {0}.	La nouvelle copie s'appelle {0}.
+It's named {0} in Modal.	Dans Modal, elle s'appelle {0}.
+Modal leaves out {0}.	Modal laisse de côté : {0}.
+and	et
+of	sur
+{0:n} more	{0} de plus
+a Minecraft jar of its own	un JAR Minecraft à elle
+a part Modal doesn't know	un composant que Modal ne connaît pas
+1 jar mod	1 mod de JAR
+{0:n} jar mods	{0} mods de JAR
+1 Java agent	1 agent Java
+{0:n} Java agents	{0} agents Java
+changes to its version files	les modifications de ses fichiers de version
+1 Java argument	1 argument Java
+{0:n} Java arguments	{0} arguments Java
+its launch commands	ses commandes de lancement
+its environment variables	ses variables d'environnement
+its notes	ses notes
+the linked folder {0}	le dossier lié {0}
+the linked file {0}	le fichier lié {0}
+{0:n} linked folders and files	{0} dossiers et fichiers liés
+{0:n} linked folders	{0} dossiers liés
+{0:n} linked files	{0} fichiers liés
+the sign-ins in {0}	les connexions dans {0}
+{0:n} files with sign-ins	{0} fichiers contenant des connexions
+Its settings can't be read.	Ses réglages sont illisibles.
+Its Minecraft version can't be read.	Sa version de Minecraft est illisible.
+Its {0} version can't be read.	Sa version de {0} est illisible.
+Modal doesn't have {0} for Minecraft {1}.	Modal n'a pas {0} pour Minecraft {1}.
+Modal doesn't have Minecraft {0}.	Modal n'a pas Minecraft {0}.
+Its game folder is a link to another place.	Son dossier de jeu est un lien vers un autre emplacement.
+Part of its game folder can't be read.	Une partie de son dossier de jeu est illisible.
+The copying goes on while you take the rest of the tour, and after it.	La copie continue pendant le reste de la visite, et après.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	Tu les trouveras sur la page Instances après la visite. Prism Launcher a toujours les siennes.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Rien n'a été copié. Tu peux réessayer maintenant, ou plus tard avec Nouveau sur la page Instances.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	Modal a trouvé une instance dans Prism Launcher et peut la copier avec ses mondes, mods et réglages. Prism Launcher garde la sienne.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	Modal a trouvé {0} instances dans Prism Launcher. Il copie celles que tu choisis, avec leurs mondes, mods et réglages, et Prism Launcher garde les siennes.
+Make a new instance	Crée une nouvelle instance
+Getting ready to copy	Préparation de la copie
+Waiting to be copied	En attente de copie
+Copying files	Copie des fichiers
+Copying {0}	Copie de {0}
+{0:n} of {1:n} copied	{0} sur {1} copiées
+{0:n} instances are in your library	{0} instances sont dans ta bibliothèque
+Import more	En importer d'autres
+{0} couldn't be copied.	Impossible de copier : {0}.
+There isn't enough free space on the disk.	Il n'y a pas assez d'espace libre sur le disque.
+The world {0} is open in the game. Close the game, then try again.	Le monde {0} est ouvert dans le jeu. Ferme le jeu, puis réessaie.
+{0} couldn't be read. Close the game, then try again.	Impossible de lire {0}. Ferme le jeu, puis réessaie.
+A world changed while it was being copied. Close the game, then try again.	Un monde a changé pendant sa copie. Ferme le jeu, puis réessaie.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Utilise le compte Microsoft qui possède la Java Edition. Modal ne copie pas ton compte depuis Prism Launcher.
+Open your instances	Ouvrir tes instances
+Also under New on the Instances page	Aussi dans Nouveau, sur la page Instances
+Couldn't import {0:n} instances	Impossible d'importer {0} instances
+Couldn't import {0}	Impossible d'importer {0}
+Imported {0:n} instances	{0} instances importées
+Imported {0}	Importation réussie : {0}
+They're ready to play.	Elles sont prêtes à jouer.
+{0}. Ready to play.	{0}. Prête à jouer.
+Stopped importing	Importation annulée
+Stopped importing {0}	Importation de {0} annulée
+{0} is still being copied. Try again when it's done.	{0} est encore en cours de copie. Réessaie quand ce sera fini.
+Couldn't import a theme	Impossible d'importer un thème
+Couldn't import {0:n} themes	Impossible d'importer {0} thèmes
+Imported {0:n} themes	{0} thèmes importés
+Couldn't import the world	Impossible d'importer le monde
+Couldn't import the server	Impossible d'importer le serveur
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Ce fichier a été modifié depuis que vous l'avez ouvert, probablement par Minecraft ou un mod. Si vous enregistrez, votre version prendra sa place.
+Open in browser	Ouvrir dans le navigateur
+YouTube Terms of Service	Conditions d'utilisation de YouTube
+Google Privacy Policy	Règles de confidentialité de Google
+YouTube links	Liens YouTube
+They open in your browser.	Ils s'ouvrent dans votre navigateur.
+This video, on its own page	Cette vidéo, sur sa propre page
+Channel	Chaîne
+They apply to videos you watch in Modal too	Elles s'appliquent aussi aux vidéos regardées dans Modal
+What Google does with your data	Ce que Google fait de vos données

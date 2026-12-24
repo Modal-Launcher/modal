@@ -1152,6 +1152,7 @@ Modal {0} is ready: restart to install it	O Modal {0} está pronto: reinicie par
 Updating to Modal {0}	A atualizar para o Modal {0}
 Modal {0} is out	Saiu o Modal {0}
 Results, and picks on Home	Resultados e sugestões no Início
+For safety, updates install once they've been out for a day.	Por segurança, as atualizações são instaladas um dia depois de publicadas.
 Skip Fabric's error window	Pular a janela de erro do Fabric
 When Modal knows what went wrong, it shows you that with a fix, instead of Fabric showing it too.	Quando o Modal sabe o que deu errado, ele mostra isso com uma correção, em vez de o Fabric mostrar também.
 Checking for malware	A verificar malware
@@ -1242,15 +1243,15 @@ A name is 3 to 16 letters, digits or underscores.	Um nome tem de 3 a 16 letras, 
 That's your Microsoft account's name, which is already in the list.	Esse é o nome da sua conta Microsoft, que já está na lista.
 This account isn't in Modal any more.	Esta conta não está mais no Modal.
 Mod loader	Carregador de mods
-{0} for Minecraft {1}. A new version installs the next time you play.	{0} para Minecraft {1}. Uma versão nova é instalada da próxima vez que jogar.
+{0} for Minecraft {1}. A new version installs the next time you play.	{0} para Minecraft {1}. Uma versão nova é instalada na próxima vez que você jogar.
 {0} for Minecraft {1}. Updating the modpack sets the version the pack asks for.	{0} para Minecraft {1}. Atualizar o modpack define a versão que o pack pede.
 {0} {1} is out.	{0} {1} saiu.
 {0} is on {1} {2}	{0} agora usa {1} {2}
-It installs the next time you play.	Ela é instalada da próxima vez que jogar.
-It was on {0}. It installs the next time you play.	Antes era {0}. A nova é instalada da próxima vez que jogar.
-It was on {0}, a newer version. It installs the next time you play; mods made for the newer one may not load.	Antes era {0}, uma versão mais nova. Ela é instalada da próxima vez que jogar; mods feitos para a mais nova podem não carregar.
+It installs the next time you play.	Ela é instalada na próxima vez que você jogar.
+It was on {0}. It installs the next time you play.	Antes era {0}. A nova é instalada na próxima vez que você jogar.
+It was on {0}, a newer version. It installs the next time you play; mods made for the newer one may not load.	Antes era {0}, uma versão mais nova. Ela é instalada na próxima vez que você jogar; mods feitos para a mais nova podem não carregar.
 {0} has no versions listed for Minecraft {1}.	{0} não tem versões para Minecraft {1}.
-Couldn't load {0} versions. Check your internet connection.	Não foi possível carregar as versões do {0}. Verifique a sua ligação à Internet.
+Couldn't load {0} versions. Check your internet connection.	Não foi possível carregar as versões do {0}. Verifique a sua conexão com a internet.
 Couldn't change {0}	Não foi possível mudar o {0}
 Recommended	Recomendada
 Beta	Beta
@@ -1266,11 +1267,10 @@ Shows everything · Install asks which server	Mostra tudo · Instalar pergunta q
 The server you're adding to. Results only show plugins made for its software.	O servidor de destino. Os resultados só mostram plugins feitos para o software dele.
 Find plugins	Encontrar plugins
 Choose the server to add it to. Modal picks the version made for its software and Minecraft version.	Escolha o servidor onde adicionar. O Modal escolhe a versão feita para o software e a versão do Minecraft dele.
-Plugins run on Paper and Purpur servers, and you don't have one yet. Make one first.	Os plugins funcionam em servidores Paper e Purpur, e ainda não tem nenhum. Crie um primeiro.
+Plugins run on Paper and Purpur servers, and you don't have one yet. Make one first.	Os plugins rodam em servidores Paper e Purpur, e você ainda não tem nenhum. Crie um primeiro.
 New server	Novo servidor
-For safety, updates install once they've been out for a day.	Por segurança, as atualizações são instaladas um dia depois de serem publicadas.
 Sandbox the game	Isolar o jogo
-Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Os mods só podem alterar a sua instância e não conseguem ler os teus outros ficheiros nem o teu início de sessão. Alguns mods que usam ficheiros noutros locais podem não funcionar.
+Mods can only change their instance, and can't read your other files or your login. A few mods that use files elsewhere may not work.	Os mods só podem alterar a própria instância e não conseguem ler os seus outros ficheiros nem o seu login. Alguns mods que usam ficheiros em outros lugares podem não funcionar.
 Let it reach your local network	Permitir acesso à sua rede local
 For LAN worlds and servers on other computers at home. Mods could then also reach your router and other devices. Joining a server from Modal works either way.	Para mundos LAN e servidores em outros computadores da sua casa. Os mods também poderiam alcançar o seu roteador e outros aparelhos. Entrar em um servidor pelo Modal funciona de qualquer jeito.
 This copy of Modal is missing the sandbox's helper, so games won't start while this is on. Reinstall Modal (your antivirus may have removed it), or turn this off.	Falta nesta cópia do Modal o auxiliar do isolamento, então os jogos não vão iniciar enquanto isto estiver ativado. Reinstale o Modal (seu antivírus pode tê-lo removido) ou desative isto.
@@ -1285,10 +1285,10 @@ Sandbox this instance	Isolar esta instância
 Turn on the sandbox?	Ativar o isolamento?
 Sandboxing	Isolamento
 The sandbox is on	O isolamento está ativado
-Minecraft now starts in the sandbox, so mods can change only their own instance.	O Minecraft agora arranca isolado, por isso os mods só podem alterar a própria instância.
+Minecraft now starts in the sandbox, so mods can change only their own instance.	O Minecraft agora inicia isolado, então os mods só podem alterar a própria instância.
 The game sandbox is still experimental: some mods may not work in it, and it may have problems that haven't been found yet. You can turn it off again here, or for single instances in their settings.	O isolamento do jogo ainda é experimental: alguns mods podem não funcionar nele, e ele pode ter problemas que ainda não foram encontrados. Você pode desativá-lo de novo aqui, ou para instâncias específicas nas definições delas.
 Turn on	Ativar
-Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	Os jogos na sandbox também podem alterar o que a instância partilha, por isso um mod numa instância pode chegar aos mundos e pacotes que todas as instâncias que os partilham usam.
+Sandboxed games can change what their instance shares too, so a mod in one instance can reach the worlds and packs every sharing instance uses.	Jogos na sandbox também podem alterar o que a instância partilha, então um mod em uma instância pode alcançar os mundos e pacotes que todas as instâncias que compartilham usam.
 {0} is running and shares folders with this instance (Settings › Sync). Close it first: while both run, the sandbox can't keep what they share safe.	{0} está em execução e partilha pastas com esta instância (Definições › Sincronização). Feche-a primeiro: enquanto as duas rodam, o isolamento não consegue proteger o que elas compartilham.
 This instance shares folders with {0} (Settings › Sync), which runs without the sandbox, so it can't start sandboxed: a mod could leave something there for that instance to load. Turn the sandbox on for it, or stop sharing folders in Settings › Sync.	Esta instância partilha pastas com {0} (Definições › Sincronização), que roda sem isolamento, então ela não pode iniciar isolada: um mod poderia deixar algo ali para a outra instância carregar. Ative o isolamento para ela ou pare de partilhar pastas em Definições › Sincronização.
 Modal is locked while the game runs	O Modal fica bloqueado enquanto o jogo está aberto
@@ -1298,21 +1298,130 @@ Stop the game	Parar o jogo
 # Modal 2.0: instance categories
 New category	Nova categoria
 Category options	Opções da categoria
-Rename	Mudar o nome
+Rename	Renomear
 Move up	Mover para cima
 Move down	Mover para baixo
 Delete category	Eliminar categoria
-Its instances stay: they move out of the category.	As instâncias dela mantêm-se: apenas saem da categoria.
-Drag instances here to file them in this category.	Arraste instâncias para aqui para as guardar nesta categoria.
+Its instances stay: they move out of the category.	As instâncias dela continuam: elas saem da categoria.
+Drag instances here to file them in this category.	Arraste instâncias para cá para guardá-las nesta categoria.
 Move to	Mover para
 No category	Sem categoria
 New	Novo
 Any version, modded or not	Qualquer versão, com ou sem mods
 Category	Categoria
 A group to drag instances into	Um grupo para onde arrastar instâncias
-A Modrinth .mrpack on this PC	Um .mrpack do Modrinth neste computador
-Rename category	Mudar o nome da categoria
-Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Arraste instâncias para ela para as manter juntas. Abre e fecha, por isso não estorvam até precisar delas.
-Its instances stay in it.	As instâncias dela continuam lá.
+A Modrinth .mrpack on this PC	Um .mrpack do Modrinth neste PC
+Rename category	Renomear categoria
+Drag instances into it to keep them together. It opens and closes, so they're out of the way until you need them.	Arraste instâncias para ela para mantê-las juntas. Ela abre e fecha, então elas ficam fora do caminho até você precisar.
+Its instances stay in it.	As instâncias dela continuam nela.
 Create category	Criar categoria
 Category name	Nome da categoria
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Importar do Prism Launcher
+Copies of the instances you have there	Cópias das instâncias que lá tem
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	O Modal não encontrou as instâncias do Prism Launcher. Se for uma versão portátil ou se estiverem noutro sítio, escolha a pasta dele.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	O Modal copia as que escolher, com os mundos, mods e definições delas. O Prism Launcher fica com as dele. Os grupos dele passam a categorias.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	O Modal copia as que escolher, com os mundos, mods e definições delas. O Prism Launcher fica com as dele.
+Choose folder	Escolher pasta
+Select all	Selecionar tudo
+Import 1 instance	Importar 1
+Import {0:n} instances	Importar {0}
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Não há instâncias do Prism Launcher em {0}. Escolha a pasta onde ele está, a pasta de instâncias dele ou a pasta de uma instância.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	O mundo {0} de {1} está aberto no jogo. Feche o jogo ou deixe {2} de fora.
+The world {0} in {1} is open in the game. Close the game first.	O mundo {0} de {1} está aberto no jogo. Feche o jogo primeiro.
+Working out how much space they need	A calcular o espaço necessário
+The disk is full.	O disco está cheio.
+There's room for {0}.	Há espaço para {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Precisa de {0}, e há espaço para {1}. Liberte espaço primeiro.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	Precisam de {0}, e há espaço para {1}. Escolha menos ou liberte espaço primeiro.
+It needs {0}, and the disk is full. Free up some space first.	Precisa de {0}, e o disco está cheio. Liberte espaço primeiro.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	Precisam de {0}, e o disco está cheio. Escolha menos ou liberte espaço primeiro.
+It needs {0}, and there's room for {1}.	Ela precisa de {0}, e há espaço para {1}.
+They need {0}, and there's room for {1}.	Elas precisam de {0}, e há espaço para {1}.
+It needs {0}, and the disk is full.	Ela precisa de {0}, e o disco está cheio.
+They need {0}, and the disk is full.	Elas precisam de {0}, e o disco está cheio.
+It needs {0:n} GB.	Ela precisa de {0} GB.
+They need {0:n} GB.	Elas precisam de {0} GB.
+It needs {0:n} MB.	Ela precisa de {0} MB.
+They need {0:n} MB.	Elas precisam de {0} MB.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	Todas juntas precisam de {0}, e há espaço para {1}. Escolha as que quer.
+All of them need {0}, and the disk is full. Pick the ones you want.	Todas juntas precisam de {0}, e o disco está cheio. Escolha as que quer.
+Already in Modal.	Já está no Modal.
+The new copy is named {0}.	A nova cópia chama-se {0}.
+It's named {0} in Modal.	No Modal, chama-se {0}.
+Modal leaves out {0}.	O Modal deixa de fora: {0}.
+and	e
+of	de
+{0:n} more	mais {0}
+a Minecraft jar of its own	um JAR do Minecraft próprio
+a part Modal doesn't know	uma parte que o Modal não conhece
+1 jar mod	1 mod de JAR
+{0:n} jar mods	{0} mods de JAR
+1 Java agent	1 agente Java
+{0:n} Java agents	{0} agentes Java
+changes to its version files	alterações nos ficheiros de versão dela
+1 Java argument	1 argumento Java
+{0:n} Java arguments	{0} argumentos Java
+its launch commands	os comandos de início dela
+its environment variables	as variáveis de ambiente dela
+its notes	as notas dela
+the linked folder {0}	a pasta ligada {0}
+the linked file {0}	o ficheiro ligado {0}
+{0:n} linked folders and files	{0} pastas e ficheiros ligados
+{0:n} linked folders	{0} pastas ligadas
+{0:n} linked files	{0} ficheiros ligados
+the sign-ins in {0}	os inícios de sessão em {0}
+{0:n} files with sign-ins	{0} ficheiros com inícios de sessão
+Its settings can't be read.	Não é possível ler as definições dela.
+Its Minecraft version can't be read.	Não é possível ler a versão do Minecraft dela.
+Its {0} version can't be read.	Não é possível ler a versão do {0} dela.
+Modal doesn't have {0} for Minecraft {1}.	O Modal não tem {0} para o Minecraft {1}.
+Modal doesn't have Minecraft {0}.	O Modal não tem o Minecraft {0}.
+Its game folder is a link to another place.	A pasta do jogo dela é uma ligação para outro sítio.
+Part of its game folder can't be read.	Não é possível ler parte da pasta do jogo dela.
+The copying goes on while you take the rest of the tour, and after it.	A cópia continua durante o resto do tour, e depois dele.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	Depois do tour, encontra-as na página Instâncias. O Prism Launcher continua com as dele.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Nada foi copiado. Pode tentar de novo agora, ou depois em Novo na página Instâncias.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	O Modal encontrou uma instância no Prism Launcher e pode copiá-la com os mundos, mods e definições dela. O Prism Launcher fica com a dele.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	O Modal encontrou {0} instâncias no Prism Launcher. Copia as que escolher, com os mundos, mods e definições delas, e o Prism Launcher fica com as dele.
+Make a new instance	Crie uma nova instância
+Getting ready to copy	A preparar a cópia
+Waiting to be copied	A aguardar a cópia
+Copying files	A copiar ficheiros
+Copying {0}	A copiar {0}
+{0:n} of {1:n} copied	{0} de {1} copiadas
+{0:n} instances are in your library	{0} instâncias estão na sua biblioteca
+Import more	Importar mais
+{0} couldn't be copied.	Não foi possível copiar: {0}.
+There isn't enough free space on the disk.	Não há espaço livre suficiente no disco.
+The world {0} is open in the game. Close the game, then try again.	O mundo {0} está aberto no jogo. Feche o jogo e tente de novo.
+{0} couldn't be read. Close the game, then try again.	Não foi possível ler {0}. Feche o jogo e tente de novo.
+A world changed while it was being copied. Close the game, then try again.	Um mundo mudou enquanto estava a ser copiado. Feche o jogo e tente de novo.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Use a conta da Microsoft que tem a Java Edition. O Modal não copia a sua conta do Prism Launcher.
+Open your instances	Abrir as suas instâncias
+Also under New on the Instances page	Também em Novo, na página Instâncias
+Couldn't import {0:n} instances	Não foi possível importar {0} instâncias
+Couldn't import {0}	Não foi possível importar {0}
+Imported {0:n} instances	{0} instâncias importadas
+Imported {0}	Importado: {0}
+They're ready to play.	Estão prontas para jogar.
+{0}. Ready to play.	{0}. Pronta para jogar.
+Stopped importing	Importação cancelada
+Stopped importing {0}	Importação de {0} cancelada
+{0} is still being copied. Try again when it's done.	{0} ainda está a ser copiada. Tente de novo quando terminar.
+Couldn't import a theme	Não foi possível importar um tema
+Couldn't import {0:n} themes	Não foi possível importar {0} temas
+Imported {0:n} themes	{0} temas importados
+Couldn't import the world	Não foi possível importar o mundo
+Couldn't import the server	Não foi possível importar o servidor
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Algo mudou este ficheiro desde que você o abriu, provavelmente o Minecraft ou um mod. Se você guardar, a sua versão ficará no lugar dele.
+Open in browser	Abrir no navegador
+YouTube Terms of Service	Termos de Serviço do YouTube
+Google Privacy Policy	Política de Privacidade do Google
+YouTube links	Links do YouTube
+They open in your browser.	Eles abrem no seu navegador.
+This video, on its own page	Este vídeo, na própria página
+Channel	Canal
+They apply to videos you watch in Modal too	Também valem para os vídeos que você vê no Modal
+What Google does with your data	O que o Google faz com os seus dados

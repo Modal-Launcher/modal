@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modal.ViewModels"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             xmlns:art="using:Modal.Controls.InstanceIcons"
+             xmlns:conv="using:Modal.Converters"
+             x:Class="Modal.Views.Components.PrismInstanceList"
+             x:DataType="vm:PrismPickerViewModel">
+
+  <!--
+    Prism Launcher's instances, to pick from (the import pop-up and the welcome tour): a whole row is its check box. It's
+    as tall as its rows are, in something that scrolls.
+  -->
+  <UserControl.Styles>
+    <!-- The box stays on the first line, level with the picture, however much there is to say below -->
+    <Style Selector="CheckBox">
+      <Setter Property="Padding" Value="16,0,0,0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="CheckBox.instance">
+      <Setter Property="Margin" Value="0,8" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel>
+    <CheckBox IsVisible="{Binding CanPickAll}" IsChecked="{Binding IsAllPicked, Mode=OneWay}" Command="{Binding PickAllCommand}">
+      <TextBlock Text="Select all" Classes="overline" />
+    </CheckBox>
+    <controls:RowsList ItemsSource="{Binding Rows}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:PrismRow">
+          <CheckBox Classes="instance" IsChecked="{Binding IsPicked}" IsEnabled="{Binding CanPick}" AutomationProperties.Name="{Binding Name}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+              <ui:SquircleBorder Classes="tile" Width="32" Height="32" CornerRadius="9" ClipToBounds="True" VerticalAlignment="Top"
+                                 Background="{Binding Loader, Converter={x:Static conv:LoaderBrushConverter.Instance}, ConverterParameter=soft}">
+                <Panel>
+                  <art:DefaultIconView Seed="{Binding Name}" Title="{Binding Name}" Loader="{Binding Loader}"
+                                       IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNull}}" />
+                  <Image Source="{Binding Picture}" Stretch="UniformToFill" />
+                </Panel>
+              </ui:SquircleBorder>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Name}" Classes.muted="{Binding !CanPick}" />
+                <TextBlock Text="{Binding Detail}" Classes="muted caption wrap" />
+                <TextBlock Text="{Binding Note}" Classes="secondary caption wrap" IsVisible="{Binding HasNote}" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="{Binding SizeText}" Classes="muted caption" Margin="0,2,0,0" />
+            </Grid>
+          </CheckBox>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </controls:RowsList>
+  </StackPanel>
+</UserControl>

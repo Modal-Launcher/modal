@@ -168,6 +168,8 @@ public sealed class WearRuleStore
 
     private void Persist()
     {
+        // (Held by another program as Modal started: the ones in it are here from now on)
+        if (ModalJson.IsUnread(_path)) _rules.AddRange(Load().Where(saved => _rules.All(r => r.Id != saved.Id)).ToList());
         ModalJson.WriteFile(_path, _rules);
         Changed?.Invoke();
     }

@@ -333,13 +333,13 @@ public sealed partial class ModpackInstaller
     }
 
     /// <summary>The undo list of an update under way, in its staging folder.</summary>
-    private const string UndoLogName = "undo.log";
+    internal const string UndoLogName = "undo.log";
 
     /// <summary>
     /// Writes one step of the undo list to disk before the step is taken. Paths are kept relative to the instance's
     /// folder, so the list still holds if the instance is renamed or moved before it's read back.
     /// </summary>
-    private static void Note(string journal, params string[] parts)
+    internal static void Note(string journal, params string[] parts)
     {
         var instanceFolder = Path.GetDirectoryName(Path.GetDirectoryName(journal)!)!;
         for (var i = 1; i < parts.Length; i++) parts[i] = Path.GetRelativePath(instanceFolder, parts[i]);
@@ -350,14 +350,23 @@ public sealed partial class ModpackInstaller
     }
 
     /// <summary>
-    /// Puts back a modpack update that didn't finish (Modal closed or crashed, the PC lost power, or a step failed): the
-    /// files it set aside return to their places and the ones it brought in go, newest first. Returns false when some
-    /// couldn't be put back yet (held open by a game); they stay set aside and are tried again next time. Safe to call
-    /// any time: with no unfinished update it does nothing.
+    /// Puts back a modpack update, or a change of many mods (<see cref="ModMatch"/>), that didn't finish (Modal closed or
+    /// crashed, the PC lost power, or a step failed): the files it set aside return to their places and the ones it
+    /// brought in go, newest first. Returns false when some couldn't be put back yet (held open by a game); they stay set
+    /// aside and are tried again next time. Safe to call any time: with nothing unfinished it does nothing.
     /// </summary>
     public static bool RecoverInterruptedUpdate(Instance instance)
     {
-        var staging = Path.Combine(instance.Directory, ".pack-update");
+        var whole = PutBack(instance, Path.Combine(instance.Directory, ".pack-update"));
+        if (!Directory.Exists(instance.Directory)) return whole;
+        foreach (var staging in Directory.GetDirectories(instance.Directory, ModMatch.StagingPrefix + "*").Where(f => !Util.SafeFiles.IsLink(f)))
+            whole &= PutBack(instance, staging);
+        return whole;
+    }
+
+    /// <summary>What the undo list in one staging folder says (<see cref="RecoverInterruptedUpdate"/>).</summary>
+    internal static bool PutBack(Instance instance, string staging)
+    {
         var journal = Path.Combine(staging, UndoLogName);
         if (!File.Exists(journal)) return true;
         string[] lines;
@@ -374,10 +383,19 @@ public sealed partial class ModpackInstaller
         // in its own staging folder.
         var root = Path.GetFullPath(instance.Directory);
         var left = new List<string>();
+        // Places a step couldn't be undone at yet: the steps before it there wait too, or an old file would find the new
+        // one still in its place.
+        var waiting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = lines.Length - 1; i >= 0; i--)
         {
             var parts = lines[i].Split('\t');
             for (var p = 1; p < parts.Length; p++) parts[p] = Path.GetFullPath(Path.Combine(root, parts[p]));
+            if (parts.Skip(1).Any(waiting.Contains))
+            {
+                left.Insert(0, lines[i]);
+                waiting.UnionWith(parts.Skip(1));
+                continue;
+            }
             try
             {
                 switch (parts)
@@ -398,6 +416,9 @@ public sealed partial class ModpackInstaller
                             File.Move(saved, full + ".modal-kept", overwrite: true);
                         }
                         break;
+                    case ["renamed", var now, var before] when IsInside(now, root) && IsInside(before, root):
+                        if (File.Exists(now) && !File.Exists(before)) File.Move(now, before);
+                        break;
                     // The last line cut off by a power cut: its step was never taken (each is written down first).
                     case var _ when i == lines.Length - 1:
                         break;
@@ -410,6 +431,7 @@ public sealed partial class ModpackInstaller
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 left.Insert(0, lines[i]);
+                waiting.UnionWith(parts.Skip(1));
             }
         }
 
@@ -523,6 +545,12 @@ public sealed partial class ModpackInstaller
     private static void ForEachOverride(string archive, string root, IReadOnlyList<string>? folders, Action<ZipArchiveEntry, string> file)
     {
         using var zip = ZipFile.OpenRead(archive);
+        // A world the player has is theirs whole: not even a chunk they never made is added from the pack's copy of it.
+        var saves = Path.Combine(root, "saves");
+        var worlds = Directory.Exists(saves)
+            ? Directory.GetDirectories(saves).Where(d => File.Exists(Path.Combine(d, "level.dat")) || File.Exists(Path.Combine(d, "level.dat_old")))
+                .Select(d => Path.GetFileName(d)).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>();
         foreach (var prefix in folders ?? new[] { "overrides/", "client-overrides/" })
         {
             foreach (var entry in zip.Entries)
@@ -533,7 +561,7 @@ public sealed partial class ModpackInstaller
                 var target = Path.GetFullPath(Path.Combine(root, relative));
                 if (!IsInside(target, root) || entry.FullName.EndsWith('/')) continue;
                 var top = relative.Replace('\\', '/');
-                if (PlayersOwn.Contains(top) || top.StartsWith("saves/", StringComparison.OrdinalIgnoreCase) && File.Exists(target)) continue;
+                if (PlayersOwn.Contains(top) || top.StartsWith("saves/", StringComparison.OrdinalIgnoreCase) && (File.Exists(target) || worlds.Contains(top.Split('/')[1]))) continue;
                 file(entry, target);
             }
         }

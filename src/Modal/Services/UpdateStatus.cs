@@ -57,15 +57,18 @@ public sealed partial class UpdateStatus : ObservableObject
     /// <summary>The sidebar button's tooltip.</summary>
     public string UpdateTip => Phase switch
     {
-        UpdatePhase.Available => $"Modal {Version} is out",
-        UpdatePhase.Ready => $"Modal {Version} is ready: restart to install it",
-        UpdatePhase.Downloading or UpdatePhase.Installing => $"Updating to Modal {Version}",
+        UpdatePhase.Available => $"Modal {Shown} is out",
+        UpdatePhase.Ready => $"Modal {Shown} is ready: restart to install it",
+        UpdatePhase.Downloading or UpdatePhase.Installing => $"Updating to Modal {Shown}",
         _ => PackageUpdate is { } newer ? $"Modal {newer} is out" : "Check for updates",
     };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(Detail), nameof(UpdateTip))]
     private string _version = "";
+
+    /// <summary>The version as it's written for people ("2.0").</summary>
+    private string Shown => Core.Net.ModalHttp.Shown(Version);
 
     /// <summary>0 to 1 while downloading; below 0 until the first report.</summary>
     [ObservableProperty]
@@ -117,11 +120,11 @@ public sealed partial class UpdateStatus : ObservableObject
     // Short titles that fit the sidebar; the version goes underneath, where there's room for it to wrap.
     public string Detail => Phase switch
     {
-        UpdatePhase.Available => $"Modal {Version}",
-        UpdatePhase.Downloading => $"Downloading {Version}",
-        UpdatePhase.Ready => $"Version {Version} installs when you close Modal.",
+        UpdatePhase.Available => $"Modal {Shown}",
+        UpdatePhase.Downloading => $"Downloading {Shown}",
+        UpdatePhase.Ready => $"Version {Shown} installs when you close Modal.",
         UpdatePhase.Installing => "Modal opens again in a moment",
-        UpdatePhase.Updated => $"You're now on version {Version}.",
+        UpdatePhase.Updated => $"You're now on version {Shown}.",
         _ => "",
     };
 

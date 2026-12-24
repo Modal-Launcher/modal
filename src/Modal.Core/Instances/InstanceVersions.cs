@@ -60,7 +60,12 @@ public static partial class InstanceVersions
         // waits in is never emptied for this one
         if (Claimed(instance, folder, exceptKey: null))
             throw new InvalidOperationException("Another of this instance's versions keeps its files where this one would go.");
-        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        if (Directory.Exists(folder))
+        {
+            // Worlds there were played (a switch that failed left them): kept beside it
+            if (HasAny(Path.Combine(folder, "minecraft", "saves"))) Directory.Move(folder, folder + "~" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"));
+            else Directory.Delete(folder, recursive: true);
+        }
         Directory.CreateDirectory(Path.Combine(folder, "minecraft"));
         var config = new InstanceConfig
         {
@@ -119,6 +124,10 @@ public static partial class InstanceVersions
     public static void Switch(Instance instance, string key, string currentLabel, Action<Instance> save)
     {
         Repair(instance);
+        // (Its record is all that says where those files go: a new switch would write its own over it)
+        if (File.Exists(JournalPath(instance)))
+            throw new IOException("An earlier switch of this instance couldn't be undone yet, because one of its files is open in another program. Close it and try again.");
+        FinishUpdate(instance);
         var config = instance.Config;
         var target = config.OtherVersions.FirstOrDefault(v => v.Key == key)
                      ?? throw new InvalidOperationException("That version isn't one of this instance's.");
@@ -191,9 +200,13 @@ public static partial class InstanceVersions
             {
                 journal = ModalJson.Deserialize<Journal>(File.ReadAllText(journalPath));
             }
-            catch (Exception ex) when (ex is IOException or JsonException)
+            catch (JsonException)
             {
-                // unreadable: as if there were none
+                // damaged: as if there were none
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return; // held by another program: it still says where files go, so it waits for the next time
             }
             if (journal is null || Finished(instance, journal)) TryDelete(journalPath);
             else Undo(instance, journal);
@@ -221,6 +234,17 @@ public static partial class InstanceVersions
             }
             DeleteEmpty(folder);
         }
+    }
+
+    /// <summary>
+    /// A pack update (or a change of many mods) cut short is put back before the instance's files are moved, kept or
+    /// replaced: its undo list names places in the game folder, and followed later it would put this version's files into
+    /// another. Throws when it can't be yet.
+    /// </summary>
+    internal static void FinishUpdate(Instance instance)
+    {
+        if (!Mods.ModpackInstaller.RecoverInterruptedUpdate(instance))
+            throw new IOException("A file of the instance is open in another program. Close it and try again.");
     }
 
     private static bool Finished(Instance instance, Journal journal) => journal.Kept.StartsWith(LoaderMark, StringComparison.Ordinal)
@@ -287,7 +311,19 @@ public static partial class InstanceVersions
             // Only the places a switch moves things between: anything else in a record wasn't written by Modal (a file a
             // game got into the instance folder could otherwise be moved over instance.json, say).
             if (!IsSwitchPlace(instance, from) || !IsSwitchPlace(instance, to)) continue;
-            if (!Exists(to) || Exists(from)) continue; // never made (or already back)
+            if (!Exists(to)) continue; // never made (or already back)
+            if (left.Any(m => m[1].Equals(journal.Moves[i][0], StringComparison.OrdinalIgnoreCase)))
+            {
+                left.Insert(0, journal.Moves[i]); // the other version's is still in its place: that one goes back first
+                continue;
+            }
+            if (Exists(from))
+            {
+                // Played since: the game made the folder (its worlds) again, and what was moved goes back into it. (A
+                // waiting version's folder isn't made again by anything: that move was written down, but never made.)
+                if (IsInside(from, instance.GameDirectory) && Directory.Exists(to) && Directory.Exists(from) && !IsLink(from) && !IsLink(to) && !Merge(to, from)) left.Insert(0, journal.Moves[i]);
+                continue;
+            }
             if (!TryMove(to, from)) left.Insert(0, journal.Moves[i]);
         }
         journal.Moves = left;
@@ -302,17 +338,22 @@ public static partial class InstanceVersions
         return left.Count == 0;
     }
 
-    /// <summary>What's in <paramref name="from"/> into <paramref name="to"/>, where the same name isn't there already.</summary>
-    private static void Merge(string from, string to)
+    /// <summary>
+    /// What's in <paramref name="from"/> into <paramref name="to"/>, where the same name isn't there already. False when
+    /// something couldn't move (another program has it open). Two worlds of one name stay two: never one made of both.
+    /// </summary>
+    private static bool Merge(string from, string to)
     {
-        if (!Directory.Exists(from) || IsLink(from)) return;
+        if (!Directory.Exists(from) || IsLink(from)) return true;
+        var all = true;
         Directory.CreateDirectory(to);
         foreach (var entry in Directory.EnumerateFileSystemEntries(from).ToList())
         {
             var there = Path.Combine(to, Path.GetFileName(entry));
-            if (!Exists(there)) TryMove(entry, there);
-            else if (Directory.Exists(entry) && Directory.Exists(there) && !IsLink(there)) Merge(entry, there);
+            if (!Exists(there)) all &= TryMove(entry, there);
+            else if (Directory.Exists(entry) && Directory.Exists(there) && !IsLink(there) && !File.Exists(Path.Combine(there, "level.dat"))) all &= Merge(entry, there);
         }
+        return all;
     }
 
     private static bool TryMove(string from, string to)

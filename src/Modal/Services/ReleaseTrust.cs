@@ -16,7 +16,9 @@ namespace Modal.Services;
 /// <item>GitHub's: since the release was published, or since its update files were last uploaded if that's later
 /// (measured against the Date of GitHub's own answer).</item>
 /// <item>This copy's own: since it first saw that exact package (version and SHA-256) offered. Nothing on GitHub can wind
-/// this one forward: renaming an old release to a new version, or swapping a file, still waits a full day.</item>
+/// this one forward: renaming an old release to a new version, or swapping a file, still waits a full day. The delta
+/// packages an update is put together from count too: they can come from any older release, and Velopack doesn't check
+/// that what they make is the package the release named.</item>
 /// </list>
 /// It covers updates found on their own, "Check for updates" and critical-update locks alike.
 /// </remarks>
@@ -27,18 +29,29 @@ public static class ReleaseTrust
     private const string ReleaseApi = "https://api.github.com/repos/Modal-Launcher/modal/releases/tags/v";
     private const string SeenFile = "update-hold.json";
 
-    /// <summary>Null when <paramref name="target"/> may be downloaded and put in; otherwise why not yet, for the log.</summary>
-    public static Task<string?> ProblemAsync(string root, VelopackAsset target, CancellationToken ct = default)
-        => ProblemAsync(root, target.Version.ToString(), target.FileName, target.SHA256, ct);
+    /// <summary>Null when <paramref name="update"/> may be downloaded and put in; otherwise why not yet, for the log.</summary>
+    public static Task<string?> ProblemAsync(string root, UpdateInfo update, CancellationToken ct = default)
+        => ProblemAsync(root, update.TargetFullRelease.Version.ToString(), update.TargetFullRelease.FileName, Packages(update), ct);
+
+    /// <summary>Null when version <paramref name="version"/> may lock Modal until it's in; otherwise why not yet.</summary>
+    public static Task<string?> ProblemAsync(string root, string version, CancellationToken ct = default)
+        => ProblemAsync(root, version, null, new[] { version }, ct);
 
     /// <summary>
-    /// Null when version <paramref name="version"/> may go in; otherwise why not yet. <paramref name="package"/> and
-    /// <paramref name="sha256"/> are its update package's, when known.
+    /// Everything downloaded for <paramref name="update"/>, as <see cref="SeenFor"/> knows it: its package, and the deltas
+    /// it may be put together from. By the checksum Velopack will hold each to (SHA-1 only when there's no SHA-256).
     /// </summary>
-    public static async Task<string?> ProblemAsync(string root, string version, string? package, string? sha256, CancellationToken ct = default)
+    public static IReadOnlyList<string> Packages(UpdateInfo update)
     {
-        // This copy's clock first: it starts now if this package is new to it
-        var seenFor = SeenFor(Path.Combine(root, SeenFile), $"{version} {sha256}".Trim(), DateTimeOffset.UtcNow);
+        static string Sum(VelopackAsset a) => string.IsNullOrEmpty(a.SHA256) ? "sha1 " + a.SHA1 : a.SHA256;
+        return update.DeltasToTarget.Select(d => $"{d.Version} delta {Sum(d)}")
+            .Prepend($"{update.TargetFullRelease.Version} {Sum(update.TargetFullRelease)}").ToList();
+    }
+
+    private static async Task<string?> ProblemAsync(string root, string version, string? package, IReadOnlyList<string> packages, CancellationToken ct)
+    {
+        // This copy's clocks first: each starts now if that package is new to it (ToList: all of them are noted at once)
+        var seenFor = packages.Select(p => SeenFor(Path.Combine(root, SeenFile), p, DateTimeOffset.UtcNow)).ToList().Min();
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, ReleaseApi + version);
@@ -105,8 +118,8 @@ public static class ReleaseTrust
             if (!seen.TryGetValue(key, out var first) || first > now)
             {
                 seen[key] = now;
-                // The last few are plenty: one per version offered
-                foreach (var old in seen.OrderByDescending(p => p.Value).Skip(20).Select(p => p.Key).ToList()) seen.Remove(old);
+                // The last few are plenty: one per version offered, and up to ten deltas with it
+                foreach (var old in seen.OrderByDescending(p => p.Value).Skip(200).Select(p => p.Key).ToList()) seen.Remove(old);
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(file)!);

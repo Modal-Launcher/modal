@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace Modal.Core.Files;
 
@@ -56,6 +57,8 @@ public sealed class YamlConfig : IConfigDocument
         var stack = new List<ConfigEntry>(); // the keys the current line sits under
         var comments = new List<string>();
         var blockIndent = -1; // inside a | or > block: its lines are text, not keys
+        ConfigEntry? going = null; // what the last line's value belongs to: text can go on on the next, deeper line
+        var goingIndent = 0;
 
         for (var i = 0; i < lines.Count; i++)
         {
@@ -97,6 +100,7 @@ public sealed class YamlConfig : IConfigDocument
             {
                 while (stack.Count > 0 && stack[^1].Indent > indent) stack.RemoveAt(stack.Count - 1);
                 comments.Clear();
+                going = null;
                 if (stack.Count == 0) continue;
                 var owner = stack[^1];
                 if (owner.Type == ConfigEntryType.Raw) continue;
@@ -107,13 +111,20 @@ public sealed class YamlConfig : IConfigDocument
                 var itemStart = indent + 1 + (trimmed.Length > 1 ? 1 : 0);
                 var itemText = line[itemStart..];
                 var (raw, rawEnd) = SplitComment(itemText);
-                if (raw.Length == 0 || LooksLikeMap(raw) || raw.StartsWith('[') || raw.StartsWith('{') || raw.StartsWith('|') || raw.StartsWith('>'))
+                if (raw.Length == 0 || LooksLikeMap(raw) || GoesOn(raw) || raw.StartsWith('[') || raw.StartsWith('{') || raw.StartsWith('|') || raw.StartsWith('>'))
                 {
                     owner.Type = ConfigEntryType.Raw; // a list of maps (or nested lists): beyond a simple list
                     owner.RawValue = "(a list of groups)";
                     continue;
                 }
                 var (value, quote) = Unquote(raw);
+                if (value.Contains('\n') || value.Contains('\r'))
+                {
+                    owner.Type = ConfigEntryType.Raw; // edited one item a line, it would come apart
+                    owner.RawValue = "(several lines of text)";
+                    continue;
+                }
+                (going, goingIndent) = (owner, indent);
                 owner._items.Add(new ConfigListItem
                 {
                     Line = i, Value = value, Quote = quote, ValueStart = itemStart, ValueEnd = itemStart + rawEnd,
@@ -125,8 +136,14 @@ public sealed class YamlConfig : IConfigDocument
             if (!TryKey(trimmed, out var key, out var afterColon))
             {
                 comments.Clear();
+                if (going is not null && indent > goingIndent)
+                {
+                    going.Type = ConfigEntryType.Raw; // only its first line would be changed, and the rest left behind it
+                    going.RawValue = "(several lines of text)";
+                }
                 continue;
             }
+            going = null;
             while (stack.Count > 0 && stack[^1].Indent >= indent) stack.RemoveAt(stack.Count - 1);
             var parentPath = stack.Count > 0 ? stack[^1].Path + "." : "";
             var rest = trimmed[afterColon..];
@@ -169,12 +186,14 @@ public sealed class YamlConfig : IConfigDocument
                 foreach (var part in SplitInline(valueRaw[1..^1]))
                 {
                     var (value, quote) = Unquote(part.Trim());
-                    if (value.Length > 0 || quote != '\0') entry._items.Add(new ConfigListItem { Line = i, Value = value, Quote = quote });
+                    if (value.Length > 0 || quote != '\0') entry._items.Add(new ConfigListItem { Line = i, Value = value, Quote = quote, Raw = part.Trim() });
                 }
+                if (entry._items.Any(item => item.Value.Contains('\n') || item.Value.Contains('\r'))) entry.Type = ConfigEntryType.Raw; // (as above)
             }
-            else if (valueRaw[0] is '[' or '{' or '&' or '*' or '!' || (valueRaw[0] is '"' or '\'' && Unquote(valueRaw).Quote == '\0'))
+            else if (valueRaw[0] is '[' or '{' or '&' or '*' or '!' || GoesOn(valueRaw))
             {
                 entry.Type = ConfigEntryType.Raw; // an inline map, an anchor or tag, a quote that goes on to the next line
+                if (valueRaw[0] is not ('&' or '!')) stack.Add(entry); // the deeper lines after it are its own
             }
             else
             {
@@ -184,6 +203,7 @@ public sealed class YamlConfig : IConfigDocument
                 entry.Quote = quote;
                 entry.Kind = quote != '\0' ? ConfigValueKind.Text : KindOf(value);
                 if (entry.Kind == ConfigValueKind.Null) entry.Value = ""; // "~" or "null" shows as an empty field
+                if (quote == '\0') (going, goingIndent) = (entry, indent);
             }
         }
 
@@ -287,8 +307,9 @@ public sealed class YamlConfig : IConfigDocument
         for (var i = 0; i < inner.Length; i++)
         {
             var c = inner[i];
+            if (quote == '"' && c == '\\') { i++; continue; }
             if (quote != '\0') { if (c == quote) quote = '\0'; continue; }
-            if (c is '"' or '\'') quote = c;
+            if (c is '"' or '\'' && inner[start..i].Trim().Length == 0) quote = c; // (one inside a word is a plain letter)
             else if (c == ',')
             {
                 yield return inner[start..i];
@@ -298,14 +319,54 @@ public sealed class YamlConfig : IConfigDocument
         if (inner[start..].Trim().Length > 0) yield return inner[start..];
     }
 
+    /// <summary>Whether a value starts with a quote that isn't closed on its line.</summary>
+    private static bool GoesOn(string raw) => raw[0] is '"' or '\'' && Unquote(raw).Quote == '\0';
+
     /// <summary>A value without its quotes; Quote is '\0' when it wasn't quoted (or the quote isn't closed).</summary>
     private static (string Value, char Quote) Unquote(string raw)
     {
-        if (raw.Length >= 2 && raw[0] == '"' && raw[^1] == '"')
-            return (raw[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\"), '"');
+        if (raw.Length >= 2 && raw[0] == '"' && raw[^1] == '"' && Unescape(raw[1..^1]) is { } text)
+            return (text, '"');
         if (raw.Length >= 2 && raw[0] == '\'' && raw[^1] == '\'')
             return (raw[1..^1].Replace("''", "'"), '\'');
         return (raw, '\0');
+    }
+
+    /// <summary>What's between double quotes, its escapes read (\n, \u00a7…); null when the last one escapes the quote after it.</summary>
+    private static string? Unescape(string text)
+    {
+        if (!text.Contains('\\')) return text;
+        var sb = new StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] != '\\')
+            {
+                sb.Append(text[i]);
+                continue;
+            }
+            if (++i >= text.Length) return null;
+            var digits = text[i] switch { 'x' => 2, 'u' => 4, 'U' => 8, _ => 0 };
+            if (digits > 0)
+            {
+                if (i + digits < text.Length && int.TryParse(text.AsSpan(i + 1, digits), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code)
+                    && (digits < 8 || Rune.IsValid(code)))
+                {
+                    if (digits == 8) sb.Append(new Rune(code).ToString());
+                    else sb.Append((char)code);
+                    i += digits;
+                }
+                else sb.Append('\\').Append(text[i]);
+                continue;
+            }
+            sb.Append(text[i] switch
+            {
+                '0' => "\0", 'a' => "\a", 'b' => "\b", 't' or '\t' => "\t", 'n' => "\n", 'v' => "\v", 'f' => "\f", 'r' => "\r", 'e' => "\u001b",
+                'N' => "\u0085", '_' => "\u00a0", 'L' => "\u2028", 'P' => "\u2029",
+                '"' or '\\' or '/' or ' ' => text[i].ToString(),
+                var other => "\\" + other, // not one of YAML's: as it's written
+            });
+        }
+        return sb.ToString();
     }
 
     // ------------------------------------------------------------ writing
@@ -321,7 +382,7 @@ public sealed class YamlConfig : IConfigDocument
                 : (char.IsUpper(entry.Value.FirstOrDefault()) ? "False" : "false"),
             ConfigValueKind.Integer or ConfigValueKind.Number => value.Trim(),
             ConfigValueKind.Null => value.Length == 0 ? entry.RawValue : Plain(value) ?? Quoted(value, '"'),
-            _ => entry.Quote != '\0' ? Quoted(value, entry.Quote) : (NeedsQuotes(value) ? Quoted(value, '"') : value),
+            _ => entry.Quote != '\0' ? Quoted(value, entry.Quote, Escapes(entry.RawValue)) : (NeedsQuotes(value) ? Quoted(value, '"') : value),
         };
         var line = _lines[entry.Line];
         if (entry.ValueStart > 0 && entry.ValueStart == entry.ValueEnd && line[entry.ValueStart - 1] == ':' && written.Length > 0)
@@ -345,13 +406,26 @@ public sealed class YamlConfig : IConfigDocument
     {
         if (entry.Type != ConfigEntryType.List) throw new InvalidOperationException("Not a list: " + entry.Path);
         var lines = new List<string>(_lines);
-        string Item(string v, char quote) => quote != '\0' ? Quoted(v, quote) : NeedsQuotes(v) ? Quoted(v, '"') : v;
-        var quoteStyle = entry._items.FirstOrDefault()?.Quote ?? '\0';
+        var old = entry._items;
+        // A number or true/false is written plain in a list that has plain ones: in quotes it would be text
+        var plain = old.Any(i => i.Quote == '\0' && Plain(i.Value) is not null);
+        string Item(string v, char quote, bool escaped = false) =>
+            quote != '\0' ? Quoted(v, quote, escaped) : plain && Plain(v) is { } p ? p : NeedsQuotes(v) ? Quoted(v, '"') : v;
+        // New ones are quoted when all the others are
+        var quoteStyle = old.Count > 0 && old.All(i => i.Quote != '\0') ? old[0].Quote : '\0';
+        // Only what changed is written: the others stay as they are, and so do the comments beside and between them.
+        var (start, gone, added) = ConfigListItem.Difference(old, values);
 
         if (entry.InlineList || entry._items.Count == 0)
         {
             var line = lines[entry.Line];
-            var written = "[" + string.Join(", ", values.Select(v => Item(v, quoteStyle))) + "]";
+            // (In a list on one line a comma ends an item, and brackets are the list's own)
+            string Inline(string v, char quote, bool escaped = false) => Item(v, quote, escaped) is var item && quote == '\0' && item == v && v.IndexOfAny(new[] { ',', '[', ']', '{', '}' }) >= 0 ? Quoted(v, '"') : item;
+            var written = "[" + string.Join(", ", values.Select((v, i) =>
+                i < start ? old[i].Raw
+                : i >= start + added ? old[i - added + gone].Raw
+                : i < start + gone ? Inline(v, old[i].Quote, Escapes(old[i].Raw))
+                : Inline(v, quoteStyle))) + "]";
             if (entry._items.Count == 0 && !entry.InlineList)
             {
                 // "key:" with nothing under it yet: the items go on the next lines.
@@ -365,19 +439,22 @@ public sealed class YamlConfig : IConfigDocument
         }
         else
         {
-            var first = entry._items[0];
-            var prefix = lines[first.Line][..first.ValueStart]; // "  - "
-            var itemLines = entry._items.Select(i => i.Line).Distinct().OrderByDescending(l => l).ToList();
-            foreach (var l in itemLines) lines.RemoveAt(l);
-            var at = itemLines.Min();
+            var prefix = lines[old[0].Line][..old[0].ValueStart]; // "  - "
+            for (var i = start; i < start + Math.Min(gone, added); i++)
+            {
+                var line = lines[old[i].Line];
+                lines[old[i].Line] = line[..old[i].ValueStart] + Item(values[i], old[i].Quote, Escapes(line[old[i].ValueStart..old[i].ValueEnd])) + line[old[i].ValueEnd..];
+            }
+            for (var i = start + gone - 1; i >= start + added; i--) lines.RemoveAt(old[i].Line); // (from the last: the lines before it stay where they are)
+            if (added > gone)
+            {
+                var at = start + gone < old.Count ? old[start + gone].Line : old[^1].Line + 1;
+                lines.InsertRange(at, values.Skip(start + gone).Take(added - gone).Select(v => prefix + Item(v, quoteStyle)));
+            }
             if (values.Count == 0)
             {
                 var line = lines[entry.Line];
                 lines[entry.Line] = line[..entry.ValueStart].TrimEnd() + " []" + line[entry.ValueEnd..];
-            }
-            else
-            {
-                lines.InsertRange(at, values.Select(v => prefix + Item(v, quoteStyle)));
             }
         }
         var text = string.Join(_newline, lines);
@@ -395,9 +472,33 @@ public sealed class YamlConfig : IConfigDocument
         || "-?:,[]{}#&*!|>'\"%@`".Contains(value[0])
         || value.Contains(": ")
         || value.Contains(" #")
-        || value.EndsWith(':');
+        || value.EndsWith(':')
+        || value.Any(char.IsControl);
 
-    private static string Quoted(string value, char quote) => quote == '\''
-        ? "'" + value.Replace("'", "''") + "'"
-        : "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    /// <summary>Whether text in double quotes is written with escapes for letters beyond ASCII (\u00a7): then it stays that way.</summary>
+    private static bool Escapes(string raw) =>
+        raw.StartsWith('"') && (raw.Contains("\\u", StringComparison.OrdinalIgnoreCase) || raw.Contains("\\x")) && raw.All(char.IsAscii);
+
+    private static string Quoted(string value, char quote, bool ascii = false)
+    {
+        // (Between single quotes nothing is escaped, so a line end can't be written there)
+        if (quote == '\'' && !value.Any(char.IsControl)) return "'" + value.Replace("'", "''") + "'";
+        var sb = new StringBuilder(value.Length + 2).Append('"');
+        foreach (var c in value)
+        {
+            switch (c)
+            {
+                case '\\': sb.Append("\\\\"); break;
+                case '"': sb.Append("\\\""); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                default:
+                    if (char.IsControl(c) || (ascii && !char.IsAscii(c))) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                    else sb.Append(c);
+                    break;
+            }
+        }
+        return sb.Append('"').ToString();
+    }
 }

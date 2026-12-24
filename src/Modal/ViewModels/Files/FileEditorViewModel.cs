@@ -4,8 +4,10 @@ using System.Text;
 using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modal.Controls.Scenes;
 using Modal.Core.Files;
 using Modal.Services;
+using Modal.ViewModels.Dialogs;
 
 namespace Modal.ViewModels.Files;
 
@@ -238,8 +240,21 @@ public sealed partial class FileEditorViewModel : ObservableObject
         JustSaved = false;
     }
 
+    /// <summary>The game or a mod wrote the file since it was opened (or last saved) here.</summary>
+    private bool ChangedMeanwhile()
+    {
+        try
+        {
+            return File.Exists(FilePath) && TextFile.Read(_owner.Root, FilePath).Text != _file!.Text;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false; // (saving says what's wrong)
+        }
+    }
+
     [RelayCommand]
-    private void Save()
+    private async Task SaveAsync()
     {
         if (_file is null || !IsDirty) return;
         if (IsReadOnly)
@@ -247,9 +262,14 @@ public sealed partial class FileEditorViewModel : ObservableObject
             _services.Toasts.Info("Can't save right now", _owner.ReadOnlyReason);
             return;
         }
+        if (ChangedMeanwhile() && !await ConfirmViewModel.ShowAsync(_services, $"Replace {Name}?",
+                "Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.",
+                "Replace", danger: true, picture: new(ConfirmAct.Swap, BlockArt.File, BlockArt.NewFile)))
+            return;
         try
         {
             _file.Write(Text);
+            _file = TextFile.Read(_owner.Root, FilePath);
             IsDirty = false;
             JustSaved = true;
             // If it was edited as text, the settings show what's in it now.

@@ -417,7 +417,7 @@ internal static class IntegrityWorldsSmoke
         var image = store.NewImagePath("inst", "Other");
         File.WriteAllBytes(image, new byte[] { 1 });
         store.Set("inst", "Other", image, null, 0, 0, 1, 1);
-        Check(File.Exists(index + ".damaged") && File.ReadAllText(index + ".damaged").Contains("inst/World"),
+        Check(Directory.GetFiles(Path.GetDirectoryName(index)!, "worlds.json.damaged-*").Any(f => File.ReadAllText(f).Contains("inst/World")),
             "a damaged banner list is kept aside before a new one is written");
         Check(new WorldBannerStore(paths).Get("inst", "Other") is not null, "the new banner is saved");
     }

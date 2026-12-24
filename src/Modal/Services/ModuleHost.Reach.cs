@@ -817,7 +817,8 @@ public sealed partial class ModuleHost
                 var (host, port) = ServerPinger.Locate(address);
                 var found = await Dns.GetHostAddressesAsync(host, cts.Token);
                 if (found.Length == 0 || found.Any(a => !ModuleNetwork.IsPublic(a))) return new { online = false, reason = "It isn't on the public internet." };
-                var s = await ServerPinger.PingAsync(address, cts.Token);
+                // (Those very addresses: looked up again, the name could lead into that network by now)
+                var s = await ServerPinger.PingAsync(host, port, found, cts.Token);
                 return new { online = true, version = s.VersionName, players = s.PlayersOnline, maxPlayers = s.PlayersMax, text = ServerPinger.StripFormatting(s.Motd), latency = s.LatencyMs };
             }
             catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException or InvalidDataException or JsonException or FormatException)

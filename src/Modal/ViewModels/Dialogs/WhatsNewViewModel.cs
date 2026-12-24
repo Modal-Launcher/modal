@@ -17,14 +17,7 @@ public sealed partial class WhatsNewViewModel : DialogViewModel
     public ReleaseNotes Notes { get; }
 
     /// <summary>"2.0", or "2.0.1" for a fix; a development build shows the version it's for.</summary>
-    public string Number
-    {
-        get
-        {
-            var version = Notes.Version.Split('-')[0];
-            return version.EndsWith(".0", StringComparison.Ordinal) && version.Count(c => c == '.') > 1 ? version[..^2] : version;
-        }
-    }
+    public string Number => Core.Net.ModalHttp.Shown(Notes.Version.Split('-')[0]);
 
     public string Released => "Released " + Formatting.Date(Notes.Released, d => d.Long, "d MMMM yyyy");
 

@@ -87,7 +87,7 @@ public static class CrashFixer
                 {
                     // The paths come from the crash log: only files in the game folder, not reached through a link.
                     Core.Util.SafeFiles.EnsureNoLink(game, path);
-                    File.Move(path, path + InstalledModsService.DisabledSuffix, overwrite: true);
+                    InstalledModsService.TurnOff(path);
                     turnedOff.Add(NameOf(mods, path));
                     changes.Add((path, "Turned off"));
                 }
@@ -166,7 +166,16 @@ public static class CrashFixer
                         // (unless the new one landed under the same name, replacing it).
                         var before = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
                         if (await InstallMissingAsync(services, instance, id, null, status, ct) is not { } installed) continue;
-                        if (File.Exists(path) && File.GetLastWriteTimeUtc(path) == before) TryDelete(path);
+                        if (File.Exists(path) && File.GetLastWriteTimeUtc(path) == before)
+                        {
+                            // Found by its name only: when it turns out to be another mod, the player's own file stays.
+                            if (!installed.Files.Any(f => id.Equals(InstalledModsService.ModIdOf(File.Exists(f) ? f : f + InstalledModsService.DisabledSuffix), StringComparison.OrdinalIgnoreCase)))
+                            {
+                                changes.AddRange(installed.Files.Select(f => (f, "Just installed")));
+                                continue;
+                            }
+                            TryDelete(path);
+                        }
                         updated.Add(installed.Title);
                         changes.AddRange(installed.Files.Select(f => (f, "Updated")));
                     }
@@ -390,7 +399,8 @@ public static class CrashFixer
         if (!path.EndsWith(InstalledModsService.DisabledSuffix, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
         Core.Util.SafeFiles.EnsureNoLink(game, path);
         var on = path[..^InstalledModsService.DisabledSuffix.Length];
-        File.Move(path, on, overwrite: true);
+        if (File.Exists(on)) return null; // (a jar of that name is on already: it isn't written over)
+        File.Move(path, on);
         return on;
     }
 

@@ -686,3 +686,118 @@ Drag instances into it to keep them together. It opens and closes, so they're ou
 Its instances stay in it.	Jej inštancie v nej zostanú.
 Create category	Vytvoriť kategóriu
 Category name	Názov kategórie
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Importovať z Prism Launchera
+Copies of the instances you have there	Kópie inštancií, ktoré tam máš
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	Modal nenašiel inštancie Prism Launchera. Ak je to prenosná verzia alebo ich má inde, vyber jeho priečinok.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	Modal skopíruje tie, ktoré vyberieš, aj s ich svetmi, modmi a nastaveniami. Prism Launcheru zostanú jeho vlastné. Z jeho skupín sa stanú kategórie.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	Modal skopíruje tie, ktoré vyberieš, aj s ich svetmi, modmi a nastaveniami. Prism Launcheru zostanú jeho vlastné.
+Choose folder	Vybrať priečinok
+Folder	Priečinok
+Select all	Vybrať všetko
+Import 1 instance	Importovať (1)
+Import {0:n} instances	Importovať ({0})
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Tu nie sú žiadne inštancie Prism Launchera: {0}. Vyber priečinok, v ktorom je, jeho priečinok s inštanciami alebo priečinok jednej inštancie.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	Svet {0} v inštancii {1} je otvorený v hre. Zavri hru alebo inštanciu {2} vynechaj.
+The world {0} in {1} is open in the game. Close the game first.	Svet {0} v inštancii {1} je otvorený v hre. Najprv zavri hru.
+Working out how much space they need	Zisťuje sa, koľko miesta potrebujú
+The disk is full.	Disk je plný.
+There's room for {0}.	Voľné miesto: {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Potrebuje {0}, voľné miesto: {1}. Najprv uvoľni miesto.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	Potrebujú {0}, voľné miesto: {1}. Vyber ich menej alebo najprv uvoľni miesto.
+It needs {0}, and the disk is full. Free up some space first.	Potrebuje {0} a disk je plný. Najprv uvoľni miesto.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	Potrebujú {0} a disk je plný. Vyber ich menej alebo najprv uvoľni miesto.
+It needs {0}, and there's room for {1}.	Potrebuje {0}, voľné miesto: {1}.
+They need {0}, and there's room for {1}.	Potrebujú {0}, voľné miesto: {1}.
+It needs {0}, and the disk is full.	Potrebuje {0} a disk je plný.
+They need {0}, and the disk is full.	Potrebujú {0} a disk je plný.
+It needs {0:n} GB.	Potrebuje {0} GB.
+They need {0:n} GB.	Potrebujú {0} GB.
+It needs {0:n} MB.	Potrebuje {0} MB.
+They need {0:n} MB.	Potrebujú {0} MB.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	Všetky spolu potrebujú {0}, voľné miesto: {1}. Vyber tie, ktoré chceš.
+All of them need {0}, and the disk is full. Pick the ones you want.	Všetky spolu potrebujú {0} a disk je plný. Vyber tie, ktoré chceš.
+Already in Modal.	Už je v Modale.
+The new copy is named {0}.	Nová kópia sa volá {0}.
+It's named {0} in Modal.	V Modale sa volá {0}.
+Modal leaves out {0}.	Neprenesie sa: {0}.
+and	a
+of	z
+{0:n} more	ďalšie ({0})
+a Minecraft jar of its own	vlastný JAR Minecraftu
+a part Modal doesn't know	časť, ktorú Modal nepozná
+1 jar mod	1 JAR mod
+{0:n} jar mods	JAR mody ({0})
+1 Java agent	1 agent Javy
+{0:n} Java agents	agenti Javy ({0})
+changes to its version files	zmeny v jej súboroch verzie
+1 Java argument	1 argument Javy
+{0:n} Java arguments	argumenty Javy ({0})
+its launch commands	jej spúšťacie príkazy
+its environment variables	jej premenné prostredia
+its notes	jej poznámky
+the linked folder {0}	odkazovaný priečinok {0}
+the linked file {0}	odkazovaný súbor {0}
+{0:n} linked folders and files	odkazované priečinky a súbory ({0})
+{0:n} linked folders	odkazované priečinky ({0})
+{0:n} linked files	odkazované súbory ({0})
+the sign-ins in {0}	prihlásenia v súbore {0}
+{0:n} files with sign-ins	súbory s prihlásením ({0})
+Its settings can't be read.	Jej nastavenia sa nedajú prečítať.
+Its Minecraft version can't be read.	Jej verzia Minecraftu sa nedá prečítať.
+Its {0} version can't be read.	Jej verzia {0} sa nedá prečítať.
+Modal doesn't have {0} for Minecraft {1}.	Modal nemá {0} pre Minecraft {1}.
+Modal doesn't have Minecraft {0}.	Modal nemá Minecraft {0}.
+Its game folder is a link to another place.	Jej priečinok hry je odkaz na iné miesto.
+Part of its game folder can't be read.	Časť jej priečinka hry sa nedá prečítať.
+The copying goes on while you take the rest of the tour, and after it.	Kopírovanie pokračuje počas zvyšku prehliadky aj po nej.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	Po prehliadke ich nájdeš na stránke Inštancie. Prism Launcher má stále svoje vlastné.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Nič sa neskopírovalo. Môžeš to skúsiť znova teraz alebo neskôr cez Nový na stránke Inštancie.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	Modal našiel v Prism Launcheri jednu inštanciu a môže ju skopírovať aj s jej svetmi, modmi a nastaveniami. Prism Launcheru zostane jeho vlastná.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	Počet inštancií, ktoré Modal našiel v Prism Launcheri: {0}. Skopíruje tie, ktoré vyberieš, aj s ich svetmi, modmi a nastaveniami, a Prism Launcheru zostanú jeho vlastné.
+Make a new instance	Vytvor novú inštanciu
+Getting ready to copy	Príprava kopírovania
+Waiting to be copied	Čaká na kopírovanie
+Copying files	Kopírovanie súborov
+Copying {0}	Kopíruje sa {0}
+{0:n} of {1:n} copied	Skopírované: {0} z {1}
+{0:n} instances are in your library	Inštancie v tvojej knižnici: {0}
+Import more	Importovať ďalšie
+{0} couldn't be copied.	Nepodarilo sa skopírovať: {0}.
+There isn't enough free space on the disk.	Na disku nie je dosť voľného miesta.
+The world {0} is open in the game. Close the game, then try again.	Svet {0} je otvorený v hre. Zavri hru a skús to znova.
+{0} couldn't be read. Close the game, then try again.	{0} sa nepodarilo prečítať. Zavri hru a skús to znova.
+A world changed while it was being copied. Close the game, then try again.	Niektorý svet sa počas kopírovania zmenil. Zavri hru a skús to znova.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Použi účet Microsoft, ku ktorému patrí Java Edition. Modal tvoj účet z Prism Launchera nekopíruje.
+Open your instances	Otvoriť tvoje inštancie
+Also under New on the Instances page	Aj pod Nový na stránke Inštancie
+Couldn't import {0:n} instances	Nepodarilo sa importovať inštancie ({0})
+Couldn't import {0}	Nepodarilo sa importovať {0}
+Imported {0:n} instances	Importované inštancie: {0}
+Imported {0}	Importované: {0}
+They're ready to play.	Môžeš ich hneď hrať.
+{0}. Ready to play.	{0}. Môžeš hneď hrať.
+Stopped importing	Import zrušený
+Stopped importing {0}	Import zrušený: {0}
+Wait for {0}	Počkaj na {0}
+{0}. Try again once it's done.	{0}. Skús to znova, keď to bude hotové.
+{0} is still being copied. Try again when it's done.	{0} sa ešte kopíruje. Skús to znova, keď to bude hotové.
+Couldn't import a theme	Motív sa nepodarilo importovať
+Couldn't import {0:n} themes	Nepodarilo sa importovať motívy ({0})
+Imported {0:n} themes	Importované motívy: {0}
+Couldn't import the world	Svet sa nepodarilo importovať
+Couldn't import the server	Server sa nepodarilo importovať
+Replace	Nahradiť
+Replace {0}?	Nahradiť {0}?
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Odkedy je tento súbor otvorený, niečo ho zmenilo, najskôr Minecraft alebo mod. Uložením ho nahradíš svojou verziou.
+A file of the instance is open in another program. Close it and try again.	Súbor inštancie je otvorený v inom programe. Zavri ho a skús to znova.
+Open in browser	Otvoriť v prehliadači
+YouTube Terms of Service	Zmluvné podmienky YouTube
+Google Privacy Policy	Pravidlá ochrany súkromia Google
+YouTube links	Odkazy na YouTube
+They open in your browser.	Otvoria sa v prehliadači.
+This video, on its own page	Toto video na vlastnej stránke
+Channel	Kanál
+They apply to videos you watch in Modal too	Platia aj pre videá, ktoré pozeráte v Modale
+What Google does with your data	Čo Google robí s vašimi údajmi

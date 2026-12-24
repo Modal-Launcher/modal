@@ -686,3 +686,118 @@ Drag instances into it to keep them together. It opens and closes, so they're ou
 Its instances stay in it.	A példányai benne maradnak.
 Create category	Kategória létrehozása
 Category name	Kategória neve
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Importálás a Prism Launcherből
+Copies of the instances you have there	Másolatok az ottani példányaidról
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	A Modal nem találta meg a Prism Launcher példányait. Ha hordozható változat, vagy máshol tartja őket, válaszd ki a mappáját.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	A Modal átmásolja azokat, amelyeket kiválasztasz, a világaikkal, modjaikkal és beállításaikkal együtt. A Prism Launcher megtartja a sajátjait. A csoportjaiból kategóriák lesznek.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	A Modal átmásolja azokat, amelyeket kiválasztasz, a világaikkal, modjaikkal és beállításaikkal együtt. A Prism Launcher megtartja a sajátjait.
+Choose folder	Mappa kiválasztása
+Folder	Mappa
+Select all	Összes kijelölése
+Import 1 instance	1 importálása
+Import {0:n} instances	{0} importálása
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Itt nincsenek Prism Launcher-példányok: {0}. Válaszd ki azt a mappát, amelyben a Prism Launcher van, a példányai mappáját vagy egyetlen példány mappáját.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	A(z) {0} világ ({1}) meg van nyitva a játékban. Zárd be a játékot, vagy hagyd ki ezt: {2}.
+The world {0} in {1} is open in the game. Close the game first.	A(z) {0} világ ({1}) meg van nyitva a játékban. Előbb zárd be a játékot.
+Working out how much space they need	Szükséges hely kiszámítása
+The disk is full.	A lemez megtelt.
+There's room for {0}.	Szabad hely: {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Szükséges hely: {0}, szabad hely: {1}. Előbb szabadíts fel helyet.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	Szükséges hely: {0}, szabad hely: {1}. Válassz ki kevesebbet, vagy előbb szabadíts fel helyet.
+It needs {0}, and the disk is full. Free up some space first.	Szükséges hely: {0}, és a lemez megtelt. Előbb szabadíts fel helyet.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	Szükséges hely: {0}, és a lemez megtelt. Válassz ki kevesebbet, vagy előbb szabadíts fel helyet.
+It needs {0}, and there's room for {1}.	Szükséges hely: {0}, szabad hely: {1}.
+They need {0}, and there's room for {1}.	Szükséges hely: {0}, szabad hely: {1}.
+It needs {0}, and the disk is full.	Szükséges hely: {0}, és a lemez megtelt.
+They need {0}, and the disk is full.	Szükséges hely: {0}, és a lemez megtelt.
+It needs {0:n} GB.	Szükséges hely: {0} GB.
+They need {0:n} GB.	Szükséges hely: {0} GB.
+It needs {0:n} MB.	Szükséges hely: {0} MB.
+They need {0:n} MB.	Szükséges hely: {0} MB.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	Az összeshez szükséges hely: {0}, szabad hely: {1}. Válaszd ki, melyeket szeretnéd.
+All of them need {0}, and the disk is full. Pick the ones you want.	Az összeshez szükséges hely: {0}, és a lemez megtelt. Válaszd ki, melyeket szeretnéd.
+Already in Modal.	Már benne van a Modalban.
+The new copy is named {0}.	Az új másolat neve: {0}.
+It's named {0} in Modal.	A neve a Modalban: {0}.
+Modal leaves out {0}.	Nem kerül át: {0}.
+and	és
+of	/
+{0:n} more	még {0}
+a Minecraft jar of its own	saját Minecraft JAR
+a part Modal doesn't know	egy rész, amelyet a Modal nem ismer
+1 jar mod	1 JAR-mod
+{0:n} jar mods	{0} JAR-mod
+1 Java agent	1 Java-ügynök
+{0:n} Java agents	{0} Java-ügynök
+changes to its version files	a verziófájljainak módosításai
+1 Java argument	1 Java-argumentum
+{0:n} Java arguments	{0} Java-argumentum
+its launch commands	az indítási parancsai
+its environment variables	a környezeti változói
+its notes	a jegyzetei
+the linked folder {0}	a linkelt mappa ({0})
+the linked file {0}	a linkelt fájl ({0})
+{0:n} linked folders and files	{0} linkelt mappa és fájl
+{0:n} linked folders	{0} linkelt mappa
+{0:n} linked files	{0} linkelt fájl
+the sign-ins in {0}	a bejelentkezések itt: {0}
+{0:n} files with sign-ins	{0} fájl bejelentkezésekkel
+Its settings can't be read.	A beállításai nem olvashatók.
+Its Minecraft version can't be read.	A Minecraft-verziója nem olvasható.
+Its {0} version can't be read.	A(z) {0} verziója nem olvasható.
+Modal doesn't have {0} for Minecraft {1}.	A Modalban nincs {0} a Minecraft {1} verzióhoz.
+Modal doesn't have Minecraft {0}.	A Modalban nincs Minecraft {0}.
+Its game folder is a link to another place.	A játékmappája egy máshová mutató hivatkozás.
+Part of its game folder can't be read.	A játékmappájának egy része nem olvasható.
+The copying goes on while you take the rest of the tour, and after it.	A másolás a bemutató hátralévő része alatt és utána is folytatódik.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	A bemutató után a Példányok oldalon találod őket. A Prism Launcherben is megmaradtak.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Semmi sem lett átmásolva. Megpróbálhatod újra most, vagy később az Új gombbal a Példányok oldalon.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	A Modal talált egy példányt a Prism Launcherben, és át tudja másolni a világaival, modjaival és beállításaival együtt. A Prism Launcher megtartja a sajátját.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	A Modal {0} példányt talált a Prism Launcherben. Átmásolja azokat, amelyeket kiválasztasz, a világaikkal, modjaikkal és beállításaikkal együtt, a Prism Launcher pedig megtartja a sajátjait.
+Make a new instance	Hozz létre egy új példányt
+Getting ready to copy	Másolás előkészítése
+Waiting to be copied	Másolásra vár
+Copying files	Fájlok másolása
+Copying {0}	Másolás: {0}
+{0:n} of {1:n} copied	{0} / {1} átmásolva
+{0:n} instances are in your library	{0} példány van a könyvtáradban
+Import more	Továbbiak importálása
+{0} couldn't be copied.	Nem sikerült átmásolni: {0}.
+There isn't enough free space on the disk.	Nincs elég szabad hely a lemezen.
+The world {0} is open in the game. Close the game, then try again.	A(z) {0} világ meg van nyitva a játékban. Zárd be a játékot, majd próbáld újra.
+{0} couldn't be read. Close the game, then try again.	Nem sikerült beolvasni: {0}. Zárd be a játékot, majd próbáld újra.
+A world changed while it was being copied. Close the game, then try again.	Egy világ megváltozott másolás közben. Zárd be a játékot, majd próbáld újra.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Azt a Microsoft-fiókot használd, amelyikhez a Java Edition tartozik. A Modal nem másolja át a fiókodat a Prism Launcherből.
+Open your instances	A példányaid megnyitása
+Also under New on the Instances page	Az Új alatt is megtalálod a Példányok oldalon
+Couldn't import {0:n} instances	Nem sikerült importálni {0} példányt
+Couldn't import {0}	Nem sikerült importálni: {0}
+Imported {0:n} instances	{0} példány importálva
+Imported {0}	{0} importálva
+They're ready to play.	Máris játszhatsz velük.
+{0}. Ready to play.	{0}. Máris játszhatsz vele.
+Stopped importing	Importálás leállítva
+Stopped importing {0}	Importálás leállítva: {0}
+Wait for {0}	Várj erre: {0}
+{0}. Try again once it's done.	{0}. Próbáld újra, ha kész.
+{0} is still being copied. Try again when it's done.	Még tart a másolás: {0}. Próbáld újra, ha kész.
+Couldn't import a theme	Nem sikerült importálni egy témát
+Couldn't import {0:n} themes	Nem sikerült importálni {0} témát
+Imported {0:n} themes	{0} téma importálva
+Couldn't import the world	Nem sikerült importálni a világot
+Couldn't import the server	Nem sikerült importálni a szervert
+Replace	Csere
+Replace {0}?	Lecseréled: {0}?
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Valami módosította ezt a fájlt, mióta megnyitottad, valószínűleg a Minecraft vagy egy mod. Mentéskor a te változatod kerül a helyére.
+A file of the instance is open in another program. Close it and try again.	A példány egyik fájlja meg van nyitva egy másik programban. Zárd be, és próbáld újra.
+Open in browser	Megnyitás böngészőben
+YouTube Terms of Service	A YouTube Általános Szerződési Feltételei
+Google Privacy Policy	A Google adatvédelmi irányelvei
+YouTube links	YouTube-linkek
+They open in your browser.	A böngésződben nyílnak meg.
+This video, on its own page	Ez a videó a saját oldalán
+Channel	Csatorna
+They apply to videos you watch in Modal too	A Modalban nézett videókra is vonatkoznak
+What Google does with your data	Mit tesz a Google az adataiddal

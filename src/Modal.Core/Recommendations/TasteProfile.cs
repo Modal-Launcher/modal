@@ -104,11 +104,11 @@ public sealed class TasteProfile
     {
         try
         {
-            if (File.Exists(path)) return ModalJson.Deserialize<TasteProfile>(File.ReadAllText(path)) ?? new TasteProfile();
+            if (ModalJson.ReadKept<TasteProfile>(path) is { } profile) return profile;
         }
         catch
         {
-            // A damaged file just means starting to learn again.
+            // One that can't be read just means starting to learn again (it's kept aside when that's saved).
         }
         return new TasteProfile();
     }

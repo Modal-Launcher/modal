@@ -50,7 +50,7 @@ public static class Platform
     }
 
     private static bool IsLocalPath(string path)
-        => Path.IsPathFullyQualified(path) && !path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith("//", StringComparison.Ordinal);
+        => Path.IsPathFullyQualified(path) && !Core.Security.SafePaths.IsNetworkPath(path);
 
     /// <summary>
     /// Opens a file with the app the system uses for it (a text editor for configs, and so on). Never a program or

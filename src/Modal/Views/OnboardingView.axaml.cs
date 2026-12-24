@@ -23,6 +23,8 @@ public partial class OnboardingView : UserControl
     private const double DemoMinWidth = 960;
 
     private readonly Control? _demoFrame;
+    private readonly ScrollViewer? _words;
+    private OnboardingViewModel? _tour;
 
     public OnboardingView()
     {
@@ -32,6 +34,8 @@ public partial class OnboardingView : UserControl
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         _demoFrame = this.FindControl<Control>("DemoFrame");
         if (_demoFrame is not null) _demoFrame.SizeChanged += (_, e) => FitDemo(e.NewSize);
+        _words = this.FindControl<ScrollViewer>("WordsScroll");
+        if (_words is not null) _words.ScrollChanged += (_, _) => ShowLines();
     }
 
     private void FitDemo(Size frame)
@@ -39,6 +43,48 @@ public partial class OnboardingView : UserControl
         if (this.FindControl<LayoutTransformControl>("DemoZoom") is not { } zoom || frame.Width <= 2) return;
         var scale = Math.Min(1, (frame.Width - 2) / DemoMinWidth); // (inside its 1 px edge)
         zoom.LayoutTransform = scale >= 1 ? null : new Avalonia.Media.ScaleTransform(scale, scale);
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_tour is not null) _tour.PropertyChanged -= OnTourChanged;
+        _tour = DataContext as OnboardingViewModel;
+        if (_tour is not null) _tour.PropertyChanged += OnTourChanged;
+    }
+
+    private void OnTourChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(OnboardingViewModel.Index) or nameof(OnboardingViewModel.Import))) return;
+        Place();
+        // Each step starts at its top, however far down the one before was scrolled
+        if (_words is not null) _words.Offset = default;
+        ShowLines();
+    }
+
+    /// <summary>
+    /// The words start a fixed way down for the window's height (higher in a short window), the same on every step. In a
+    /// low one everything around them moves closer, so the longest step still fits.
+    /// </summary>
+    private void Place()
+    {
+        var low = Bounds.Height < LowWindow;
+        // A list that scrolls stays clear of the logo and the buttons
+        var clear = _tour is { IsPrismStep: true } ? low ? 8 : 16 : 0;
+        if (this.FindControl<Control>("Room") is { } room) room.Margin = new Thickness(0, clear);
+        if (this.FindControl<Control>("Words") is { } words)
+            words.Margin = new Thickness(64, (low ? 24 : Math.Clamp((Bounds.Height - 420) * 0.3, 40, 220)) - clear, 56, 0);
+        if (this.FindControl<Control>("Brand") is { } brand) brand.Margin = new Thickness(64, low ? 24 : 40, 0, 0);
+        if (this.FindControl<Control>("Ways") is { } ways) ways.Margin = new Thickness(48, low ? 8 : 0, 56, low ? 16 : 48);
+    }
+
+    /// <summary>A line where the list goes on above, and one where it goes on below.</summary>
+    private void ShowLines()
+    {
+        if (_words is null || this.FindControl<Control>("LineAbove") is not { } above || this.FindControl<Control>("LineBelow") is not { } below) return;
+        var isList = _tour is { IsPrismStep: true };
+        above.IsVisible = isList && _words.Offset.Y > 0.5;
+        below.IsVisible = isList && _words.Offset.Y + _words.Viewport.Height < _words.Extent.Height - 0.5;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -55,13 +101,7 @@ public partial class OnboardingView : UserControl
         art.IsVisible = !narrow;
         Grid.SetColumnSpan(steps, narrow ? 2 : 1);
         steps.HorizontalAlignment = narrow ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Left;
-        // The words start a fixed way down for the window's height (higher in a short window), the same on every step.
-        // In a low one everything around them moves closer, so the longest step still fits.
-        var low = e.NewSize.Height < LowWindow;
-        if (this.FindControl<Control>("Words") is { } words)
-            words.Margin = new Thickness(64, low ? 24 : Math.Clamp((e.NewSize.Height - 420) * 0.3, 40, 220), 56, 0);
-        if (this.FindControl<Control>("Brand") is { } brand) brand.Margin = new Thickness(64, low ? 24 : 40, 0, 0);
-        if (this.FindControl<Control>("Ways") is { } ways) ways.Margin = new Thickness(48, low ? 8 : 0, 56, low ? 16 : 48);
+        Place();
     }
 
     private void OnKey(object? sender, KeyEventArgs e)
@@ -69,6 +109,8 @@ public partial class OnboardingView : UserControl
         if (DataContext is not OnboardingViewModel vm || vm.IsSigningIn) return;
         if (e.Source is TextBox || (e.Source as Visual)?.FindAncestorOfType<ListBox>(includeSelf: true) is not null) return;
         if (_demoFrame is not null && e.Source is Visual source && _demoFrame.IsVisualAncestorOf(source)) return;
+        // Picking from Prism Launcher's instances, Enter ticks one or presses Import, whichever has the focus
+        if (e.Key == Key.Enter && vm.IsPrismStep && (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is not null) return;
         switch (e.Key)
         {
             case Key.Right or Key.Enter when vm.IsTourStep:

@@ -2,54 +2,56 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Modal.Services;
 using Modal.UI.Controls;
 using Modal.UI.Icons;
+using Modal.ViewModels.Dialogs;
 
 namespace Modal.Controls;
 
 /// <summary>
-/// A video from a project description (YouTube, Vimeo, …) embedded in the page at 16:9. It shows the video's
-/// thumbnail with a play button first and turns into the real player in place when clicked: every player is a
-/// browser engine, so they only start on demand. The player is drawn by Avalonia (WebView2's offscreen mode),
-/// so it scrolls and clips with the page and dialogs cover it. Without the WebView2 runtime the video opens in
-/// the browser instead.
+/// A video (YouTube, Vimeo, …) embedded in a page at 16:9. It shows the video's thumbnail with a play button first and
+/// turns into the site's own player in place when clicked: every player is a browser engine, so they only start on
+/// demand. The player is drawn by Avalonia (WebView2's offscreen mode), so it scrolls and clips with the page. Without
+/// the WebView2 runtime the video opens in the browser instead.
+/// <para>YouTube's rules for its player (developers.google.com/youtube/terms/required-minimum-functionality) decide a
+/// lot here. Its player is shown exactly as YouTube makes it: nothing is drawn over it, no script or style goes into
+/// its page, its corners aren't rounded off and it's never under 200 pixels high. Modal says who it is in the Referer,
+/// one video plays at a time, and one that can't be seen stops. The title and the channel are under
+/// the video, with a button for the links (YouTube's terms are one an app has to have).</para>
 /// </summary>
 public sealed class VideoEmbed : Decorator
 {
     private const double Radius = 16;
+    private const double MinHeightOfPlayer = 200;
+
+    /// <summary>Modal's app ID (the same as its Flatpak and Mac app), as YouTube asks apps to send it.</summary>
+    private const string Referer = "https://io.github.modallauncher.modal";
+
+
+    /// <summary>The one playing: starting another puts this one's thumbnail back.</summary>
+    private static VideoEmbed? _active;
 
     private readonly string _embedUrl;
     private readonly string _watchUrl;
-    private readonly bool _isYouTube;
     private readonly SquircleBorder _frame;
-    private bool _playing;
-
-    // The poster's parts that change once it's clicked
-    private TextBlock? _posterTitle;
-    private Border? _playBadge;
-    private Panel? _posterPanel;
+    private readonly Control _poster;
+    private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private Panel _posterPanel = null!;
+    private Border _playBadge = null!;
+    private NativeWebView? _web;
     private bool _cantPlay;
-    private YouTubePlayer? _player;
-
-    // Its page closed while it was full screen (the mouse's back button): the player goes with the page.
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnDetachedFromVisualTree(e);
-        _player?.ExitFullScreen();
-    }
 
     public VideoEmbed(string embedUrl, string watchUrl, string[] thumbnails, string? title, bool isYouTube = false)
     {
         _embedUrl = embedUrl;
         _watchUrl = watchUrl;
-        _isYouTube = isYouTube;
         MaxWidth = 760;
 
         _frame = new SquircleBorder
@@ -57,18 +59,27 @@ public sealed class VideoEmbed : Decorator
             CornerRadius = new CornerRadius(Radius),
             ClipToBounds = true,
             Background = Brushes.Black,
-            Child = Poster(thumbnails, title, isYouTube ? watchUrl : null),
+            Child = _poster = Poster(thumbnails),
         };
-        Child = _frame;
+        Child = new StackPanel { Spacing = 8, Children = { new SixteenByNine { Child = _frame }, Caption(title, isYouTube) } };
+
+        // A player nobody can see (its page or tab is hidden, or Modal is) mustn't keep playing.
+        _watch.Tick += (_, _) =>
+        {
+            if (!IsEffectivelyVisible) Stop();
+        };
     }
 
-    /// <summary>
-    /// What shows before the player starts: the video's own 16:9 thumbnail in full, its title and channel over a soft
-    /// shade at the bottom, and a round play button in the middle (YouTube red while hovered).
-    /// </summary>
-    private Control Poster(string[] thumbnails, string? title, string? youTubeWatch)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        var panel = new Panel();
+        base.OnDetachedFromVisualTree(e);
+        Stop();
+    }
+
+    /// <summary>What shows before the player starts: the video's own thumbnail as it is, with a play button in the middle.</summary>
+    private Control Poster(string[] thumbnails)
+    {
+        var panel = _posterPanel = new Panel();
         var skeleton = new Skeleton { CornerRadius = new CornerRadius(Radius), IsVisible = thumbnails.Length > 0 };
         panel.Children.Add(skeleton);
         if (thumbnails.Length > 0)
@@ -80,68 +91,22 @@ public sealed class VideoEmbed : Decorator
             image.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Image.SourceProperty) skeleton.IsVisible = image.Source is null;
-                if (e.Property == RemoteImage.IsLoadedProperty && RemoteImage.GetIsLoaded(image) && image.Source is null && ++next < thumbnails.Length)
-                    RemoteImage.SetUrl(image, thumbnails[next]);
+                if (e.Property != RemoteImage.IsLoadedProperty || !RemoteImage.GetIsLoaded(image) || image.Source is not null) return;
+                if (++next < thumbnails.Length) RemoteImage.SetUrl(image, thumbnails[next]);
+                else skeleton.IsVisible = false;
             };
             RemoteImage.SetDecodeWidth(image, 1280);
             RemoteImage.SetUrl(image, thumbnails[0]);
             panel.Children.Add(image);
         }
 
-        // A shade rising from the bottom, for the title to sit on.
-        panel.Children.Add(new Panel
-        {
-            IsHitTestVisible = false,
-            Background = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.45),
-                    new GradientStop(Color.FromArgb(90, 0, 0, 0), 0.7),
-                    new GradientStop(Color.FromArgb(200, 0, 0, 0), 1),
-                },
-            },
-        });
-
-        var titleText = _posterTitle = new TextBlock
-        {
-            Text = title,
-            Foreground = Brushes.White,
-            FontWeight = FontWeight.SemiBold,
-            FontSize = 16,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            IsVisible = !string.IsNullOrWhiteSpace(title),
-        };
-        var channelText = new TextBlock
-        {
-            Foreground = new SolidColorBrush(Color.FromArgb(215, 255, 255, 255)),
-            FontSize = 12.5,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Text = youTubeWatch is not null ? "YouTube" : null,
-            IsVisible = youTubeWatch is not null,
-        };
-        panel.Children.Add(new StackPanel
-        {
-            Spacing = 4,
-            Margin = new Thickness(16, 0, 96, 16),
-            VerticalAlignment = VerticalAlignment.Bottom,
-            IsHitTestVisible = false,
-            Children = { titleText, channelText },
-        });
-
-        // The real title and channel, when the page only said "YouTube video player".
-        if (youTubeWatch is not null) _ = LoadDetailsAsync(youTubeWatch, titleText, channelText, keepTitle: !string.IsNullOrWhiteSpace(title));
-
-        // A frosted round play button with a solid triangle, set a touch right so it looks centred.
-        var playBack = new SolidColorBrush(Color.FromArgb(150, 12, 14, 18));
+        // A round play button with a solid triangle, set a touch right so it looks centred.
         var play = _playBadge = new Border
         {
-            Width = 68,
-            Height = 68,
-            CornerRadius = new CornerRadius(34),
-            Background = playBack,
+            Width = 72,
+            Height = 72,
+            CornerRadius = new CornerRadius(36),
+            Background = new SolidColorBrush(Color.FromArgb(176, 12, 14, 18)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
             BorderThickness = new Thickness(1.5),
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -150,7 +115,6 @@ public sealed class VideoEmbed : Decorator
             RenderTransformOrigin = RelativePoint.Center,
             Transitions = new Transitions
             {
-                new BrushTransition { Property = Border.BackgroundProperty, Duration = TimeSpan.FromMilliseconds(140) },
                 new TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = TimeSpan.FromMilliseconds(160) },
             },
             Child = new Avalonia.Controls.Shapes.Path
@@ -166,7 +130,6 @@ public sealed class VideoEmbed : Decorator
             },
         };
         panel.Children.Add(play);
-        _posterPanel = panel;
 
         var button = new Button
         {
@@ -177,19 +140,8 @@ public sealed class VideoEmbed : Decorator
         };
         if (Application.Current?.TryFindResource("ModalCardButton", out var theme) == true && theme is ControlTheme controlTheme)
             button.Theme = controlTheme;
-        var red = new SolidColorBrush(Color.Parse("#FF0033"));
-        button.PointerEntered += (_, _) =>
-        {
-            if (_playing || _cantPlay) return;
-            play.Background = red;
-            play.RenderTransform = TransformOperations.Parse("scale(1.07)");
-        };
-        button.PointerExited += (_, _) =>
-        {
-            if (_playing || _cantPlay) return;
-            play.Background = playBack;
-            play.RenderTransform = TransformOperations.Parse("scale(1)");
-        };
+        button.PointerEntered += (_, _) => play.RenderTransform = TransformOperations.Parse("scale(1.07)");
+        button.PointerExited += (_, _) => play.RenderTransform = TransformOperations.Parse("scale(1)");
         ToolTip.SetTip(button, "Play here");
         button.Click += (_, _) =>
         {
@@ -199,7 +151,37 @@ public sealed class VideoEmbed : Decorator
         return button;
     }
 
-    private static readonly Dictionary<string, (string Title, string Channel)> Details = new();
+    /// <summary>Under the video: its title, and for YouTube its channel and a button for its links.</summary>
+    private Control Caption(string? title, bool isYouTube)
+    {
+        var name = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, IsVisible = !string.IsNullOrWhiteSpace(title) };
+        var stack = new StackPanel { Spacing = 4, Children = { name } };
+        if (!isYouTube) return stack;
+
+        var channel = new TextBlock { Text = "YouTube", FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
+        channel.Classes.Add("secondary");
+        stack.Children.Add(channel);
+        var links = new Button { Content = "YouTube links", VerticalAlignment = VerticalAlignment.Center };
+        links.Classes.Add("quiet");
+        links.Classes.Add("small");
+        links.Click += (_, _) => ShowLinks(name.Text);
+        Grid.SetColumn(links, 1);
+        stack.VerticalAlignment = VerticalAlignment.Center;
+        // The real title and channel, when the page only said "YouTube video player".
+        _ = LoadDetailsAsync(_watchUrl, name, channel, keepTitle: !string.IsNullOrWhiteSpace(title));
+        return new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 16, Children = { stack, links } };
+    }
+
+    /// <summary>The pop-up with the video's links. It lies over the page, and nothing may lie over YouTube's player, so that stops.</summary>
+    private void ShowLinks(string? title)
+    {
+        if (AppServices.Current is not { } services) return;
+        Stop();
+        Details.TryGetValue(_watchUrl, out var details);
+        _ = YouTubeLinksViewModel.ShowAsync(services.Dialogs, _watchUrl, title, details.Channel, details.ChannelUrl);
+    }
+
+    private static readonly Dictionary<string, (string Title, string Channel, string ChannelUrl)> Details = new();
 
     /// <summary>A YouTube video's title and channel, from YouTube's public oEmbed (no key, remembered for the session).</summary>
     private static async Task LoadDetailsAsync(string watchUrl, TextBlock title, TextBlock channel, bool keepTitle)
@@ -211,7 +193,7 @@ public sealed class VideoEmbed : Decorator
                 var json = await Core.Net.ModalHttp.Client.GetStringAsync(
                     "https://www.youtube.com/oembed?format=json&url=" + Uri.EscapeDataString(watchUrl));
                 var node = System.Text.Json.Nodes.JsonNode.Parse(json);
-                details = (node?["title"]?.GetValue<string>() ?? "", node?["author_name"]?.GetValue<string>() ?? "");
+                details = (node?["title"]?.GetValue<string>() ?? "", node?["author_name"]?.GetValue<string>() ?? "", node?["author_url"]?.GetValue<string>() ?? "");
                 Details[watchUrl] = details;
             }
             if (!keepTitle && details.Title.Length > 0)
@@ -226,37 +208,35 @@ public sealed class VideoEmbed : Decorator
             // Offline or a private video: the thumbnail and play button are enough.
         }
     }
+
     private void Play()
     {
-        if (_playing) return;
+        if (_web is not null) return;
         if (!CurseForgeKeyWindow.IsAvailable())
         {
             Platform.OpenUrl(_watchUrl);
             return;
         }
-        _playing = true;
-        if (_isYouTube)
-        {
-            PlayYouTube();
-            return;
-        }
+        _active?.Stop();
+        _active = this;
 
-        var web = new NativeWebView();
+        var web = _web = new NativeWebView();
         web.EnvironmentRequested += (_, e) =>
         {
             if (e is not WindowsWebView2EnvironmentRequestedEventArgs webView2) return;
-            // Drawn through Avalonia, so it clips to the page while scrolling and sits under dialogs.
+            // Drawn through Avalonia, so it clips to the page while scrolling.
             webView2.ExperimentalOffscreen = true;
             webView2.IsInPrivateModeEnabled = true;
             webView2.AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required";
             if (AppServices.Current is { } services)
                 webView2.UserDataFolder = Path.Combine(services.Paths.Cache, "webview");
         };
-        // YouTube refuses to play embeds that don't say which page they're on (error 153).
+        // A page in an app has no Referer of its own, and YouTube wants to know which app it's in (error 153 without).
+        var page = new Uri(_embedUrl + (_embedUrl.Contains('?') ? "&" : "?") + "autoplay=1");
         web.WebResourceRequested += (_, e) =>
         {
-            if (e.Request.Uri.Host.Contains("youtube", StringComparison.OrdinalIgnoreCase))
-                e.Request.Headers.TrySet("Referer", "https://modrinth.com/");
+            if (e.Request.Uri.Host == page.Host && e.Request.Uri.AbsolutePath == page.AbsolutePath)
+                e.Request.Headers.TrySet("Referer", Referer);
         };
         // "Watch on YouTube", channel links, etc. open in the browser instead of inside the little player.
         web.NewWindowRequested += (_, e) =>
@@ -264,77 +244,38 @@ public sealed class VideoEmbed : Decorator
             e.Handled = true;
             if (e.Request is { } uri) Platform.OpenUrl(uri.ToString());
         };
+        web.NavigationCompleted += (_, e) =>
+        {
+            if (e.IsSuccess || _web != web) return;
+            Stop();
+            ShowCantPlay();
+        };
+        _frame.CornerRadius = default;
         _frame.Child = web;
-        web.Navigate(new Uri(_embedUrl + (_embedUrl.Contains('?') ? "&" : "?") + "autoplay=1"));
+        web.Navigate(page);
+        _watch.Start();
     }
 
-    /// <summary>
-    /// Modal's own player (<see cref="YouTubePlayer"/>) starts under the poster, which shows it's loading and fades
-    /// away once the first frame plays. If YouTube won't play it here, the poster says so and opens it on YouTube.
-    /// </summary>
-    private void PlayYouTube()
+    /// <summary>Ends the player and puts the thumbnail back.</summary>
+    private void Stop()
     {
-        if (_frame.Child is not Control poster) return;
-        Details.TryGetValue(_watchUrl, out var details);
-        var title = _posterTitle is { IsVisible: true, Text: { Length: > 0 } shown } ? shown : null;
-        var player = _player = new YouTubePlayer(_embedUrl, _watchUrl, title, string.IsNullOrEmpty(details.Channel) ? null : details.Channel);
-
-        _frame.Child = null;
-        var stage = new Panel { Children = { player, poster } };
-        _frame.Child = stage;
-        ToolTip.SetTip(poster, null);
-        if (_playBadge is { } badge)
-        {
-            var spinner = new LucideIcon { Kind = LucideIconKind.LoaderCircle, Size = 30, Foreground = Brushes.White };
-            spinner.Classes.Add("spin");
-            badge.Child = spinner;
-            badge.RenderTransform = TransformOperations.Parse("scale(1)");
-        }
-
-        player.Started += () =>
-        {
-            poster.IsHitTestVisible = false;
-            poster.Transitions = new Transitions { new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(260) } };
-            poster.Opacity = 0;
-            Avalonia.Threading.DispatcherTimer.RunOnce(() => stage.Children.Remove(poster), TimeSpan.FromMilliseconds(320));
-            player.Focus();
-        };
-        player.Failed += reason =>
-        {
-            stage.Children.Remove(player);
-            ShowCantPlay(reason);
-        };
+        _watch.Stop();
+        if (_active == this) _active = null;
+        if (_web is null) return;
+        _web = null;
+        _frame.CornerRadius = new CornerRadius(Radius);
+        _frame.Child = _poster;
     }
 
-    /// <summary>The poster again, darker, saying why the video can't play here, and opening it on YouTube when clicked.</summary>
-    private void ShowCantPlay(string? reason)
+    /// <summary>The thumbnail again, darker, saying the player didn't load, and opening the video's page when clicked.</summary>
+    private void ShowCantPlay()
     {
+        if (_cantPlay) return;
         _cantPlay = true;
-        _playing = false;
-        if (_playBadge is { } badge) badge.IsVisible = false;
-        if (_posterPanel is not { } panel) return;
-        if (_frame.Child is Panel stage && stage.Children.FirstOrDefault() is Control poster) ToolTip.SetTip(poster, "Watch on YouTube");
-
-        panel.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)), IsHitTestVisible = false });
-        var pill = new Border
-        {
-            Background = Brushes.White,
-            CornerRadius = new CornerRadius(17),
-            Padding = new Thickness(16, 8),
-            Margin = new Thickness(0, 8, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Child = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 8,
-                Children =
-                {
-                    new TextBlock { Text = "Watch on YouTube", FontWeight = FontWeight.SemiBold, Foreground = Brushes.Black, VerticalAlignment = VerticalAlignment.Center },
-                    new LucideIcon { Kind = LucideIconKind.ExternalLink, Size = 15, Foreground = Brushes.Black, VerticalAlignment = VerticalAlignment.Center },
-                },
-            },
-        };
-        panel.Children.Add(new StackPanel
+        _playBadge.IsVisible = false;
+        ToolTip.SetTip(_poster, null);
+        _posterPanel.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(176, 0, 0, 0)), IsHitTestVisible = false });
+        _posterPanel.Children.Add(new StackPanel
         {
             Spacing = 8,
             MaxWidth = 440,
@@ -345,32 +286,48 @@ public sealed class VideoEmbed : Decorator
             Children =
             {
                 new TextBlock { Text = "This video can't play in Modal", Foreground = Brushes.White, FontSize = 16, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center },
-                new TextBlock
+                new StackPanel
                 {
-                    Text = string.IsNullOrWhiteSpace(reason) ? "It didn't load. YouTube may be unreachable." : reason,
-                    Foreground = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), FontSize = 12.5,
-                    TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxLines = 3,
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Spacing = 8,
+                    Children =
+                    {
+                        new TextBlock { Text = "Open in browser", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center },
+                        new LucideIcon { Kind = LucideIconKind.ExternalLink, Size = 16, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center },
+                    },
                 },
-                pill,
             },
         });
     }
 
-    // Always 16:9, as wide as allowed.
-    protected override Size MeasureOverride(Size availableSize)
+    /// <summary>16:9, as wide as allowed, and never lower than YouTube allows its player to be.</summary>
+    private sealed class SixteenByNine : Decorator
     {
-        var width = double.IsInfinity(availableSize.Width) ? 640 : availableSize.Width;
-        var size = new Size(width, width * 9 / 16);
-        Child?.Measure(size);
-        return size;
+        private static double HeightFor(double width) => Math.Max(MinHeightOfPlayer, width * 9 / 16);
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var width = double.IsInfinity(availableSize.Width) ? 640 : availableSize.Width;
+            var size = new Size(width, HeightFor(width));
+            Child?.Measure(size);
+            return size;
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            var size = new Size(finalSize.Width, HeightFor(finalSize.Width));
+            Child?.Arrange(new Rect(size));
+            return size;
+        }
     }
 
-    protected override Size ArrangeOverride(Size finalSize)
-    {
-        var size = new Size(finalSize.Width, finalSize.Width * 9 / 16);
-        Child?.Arrange(new Rect(size));
-        return size;
-    }
+    /// <summary>A YouTube video by its ID.</summary>
+    public static VideoEmbed YouTube(string id, string? title) => new(
+        $"https://www.youtube-nocookie.com/embed/{id}?rel=0&playsinline=1&fs=0",
+        $"https://www.youtube.com/watch?v={id}",
+        new[] { $"https://i.ytimg.com/vi/{id}/maxresdefault.jpg", $"https://i.ytimg.com/vi/{id}/sddefault.jpg", $"https://i.ytimg.com/vi/{id}/hqdefault.jpg" },
+        title, isYouTube: true);
 
     /// <summary>
     /// Builds an embed for an iframe address (YouTube gets its thumbnail and a watch link), or null when the
@@ -384,13 +341,9 @@ public sealed class VideoEmbed : Decorator
         var youtube = System.Text.RegularExpressions.Regex.Match(url, @"youtube(?:-nocookie)?\.com/embed/([\w-]{6,})");
         if (youtube.Success)
         {
-            var id = youtube.Groups[1].Value;
             // An iframe's title is often just "YouTube video player": then the video's real one is looked up.
             var meaningful = string.IsNullOrWhiteSpace(title) || title.Contains("YouTube video", StringComparison.OrdinalIgnoreCase) ? null : title;
-            return new VideoEmbed($"https://www.youtube-nocookie.com/embed/{id}?rel=0&modestbranding=1",
-                $"https://www.youtube.com/watch?v={id}",
-                new[] { $"https://i.ytimg.com/vi/{id}/maxresdefault.jpg", $"https://i.ytimg.com/vi/{id}/sddefault.jpg", $"https://i.ytimg.com/vi/{id}/hqdefault.jpg" },
-                meaningful, isYouTube: true);
+            return YouTube(youtube.Groups[1].Value, meaningful);
         }
         return new VideoEmbed(url, url, Array.Empty<string>(), string.IsNullOrWhiteSpace(title) ? uri.Host : title);
     }

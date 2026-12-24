@@ -46,20 +46,19 @@ public sealed class WorldBannerStore
     {
         get
         {
-            if (_banners is not null) return _banners;
-            try
-            {
-                _banners = File.Exists(_index)
-                    ? ModalJson.Deserialize<Dictionary<string, WorldBanner>>(File.ReadAllText(_index)) ?? new()
-                    : new();
-            }
-            catch
-            {
-                // Starting over would write the empty list over it at the next change: keep a copy of what was there.
-                try { File.Copy(_index, _index + ".damaged", overwrite: true); } catch { /* nothing to keep */ }
-                _banners = new();
-            }
-            return _banners;
+            return _banners ??= Load();
+        }
+    }
+
+    private Dictionary<string, WorldBanner> Load()
+    {
+        try
+        {
+            return ModalJson.ReadKept<Dictionary<string, WorldBanner>>(_index) ?? new();
+        }
+        catch
+        {
+            return new(); // held by another program: read again before the next change is saved
         }
     }
 
@@ -133,6 +132,8 @@ public sealed class WorldBannerStore
     private void Save()
     {
         Directory.CreateDirectory(_directory);
+        if (ModalJson.IsUnread(_index))
+            foreach (var (key, saved) in Load()) All.TryAdd(key, saved);
         ModalJson.WriteFile(_index, All);
     }
 }

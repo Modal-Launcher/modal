@@ -110,6 +110,13 @@ public sealed class DialogBody : Control
         // How tall it is by itself, whatever padding it has now: so whether it scrolls can't go back and forth
         _scroll.Measure(new Size(availableSize.Width, double.PositiveInfinity));
         var content = _scroll.DesiredSize.Height - _padding.Padding.Top - _padding.Padding.Bottom;
+        if (content <= 0 && IsUnderTitle && IsOverButtons)
+        {
+            // Nothing in it is shown, so there's only the space between the title and the buttons
+            _above.IsVisible = _below.IsVisible = false;
+            settled = true;
+            return new Size(0, Gap);
+        }
         var scrolls = content + 2 * Gap > availableSize.Height + 0.5;
         var padding = new Thickness(Side, !IsUnderTitle || scrolls ? Gap : Air, Side, !IsOverButtons || scrolls ? Gap : Air);
         settled = _padding.Padding == padding;

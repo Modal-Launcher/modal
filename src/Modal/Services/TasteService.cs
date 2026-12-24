@@ -46,6 +46,8 @@ public sealed class TasteService
 
     public void SetLiked(ModSearchHit hit, bool liked)
     {
+        // (Held by another program as Modal started: the ones in it are here from now on)
+        if (Core.Util.ModalJson.IsUnread(_likesPath)) _likes.InsertRange(0, LoadLikes().Where(saved => _likes.All(l => l.ProjectId != saved.ProjectId)).ToList());
         _likes.RemoveAll(l => l.ProjectId == hit.ProjectId);
         if (liked)
         {
@@ -76,11 +78,11 @@ public sealed class TasteService
     {
         try
         {
-            if (File.Exists(_likesPath)) return Core.Util.ModalJson.Deserialize<List<TasteEvent>>(File.ReadAllText(_likesPath)) ?? new();
+            return Core.Util.ModalJson.ReadKeptList<TasteEvent>(_likesPath) ?? new();
         }
         catch
         {
-            // a damaged file only loses the likes
+            // held by another program: it's kept aside before the next like is saved over it
         }
         return new();
     }

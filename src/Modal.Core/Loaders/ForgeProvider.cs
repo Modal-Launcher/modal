@@ -108,6 +108,27 @@ public sealed class ForgeProvider : ILoaderProvider
         };
     }
 
+    /// <summary>
+    /// Forge's own name for a version. Up to Minecraft 1.12.2 there can be something behind the number ("10.13.4.1614-1.7.10"),
+    /// which packs and other launchers leave out.
+    /// </summary>
+    private static async Task<string> ForgeNameAsync(string mc, string version, CancellationToken ct)
+    {
+        if (!Version.TryParse(mc, out var game) || game >= new Version(1, 13)) return version;
+        try
+        {
+            return NameIn((await GetForgeVersionsAsync(mc, ct)).Select(v => v.Version).ToList(), version);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return version; // the download says what's wrong
+        }
+    }
+
+    /// <summary>The name in a list that's this version's: the same, or the same with something behind it.</summary>
+    internal static string NameIn(IReadOnlyList<string> names, string version) =>
+        names.Contains(version) ? version : names.FirstOrDefault(n => n.StartsWith(version + "-", StringComparison.Ordinal)) ?? version;
+
     public async Task<string> InstallAsync(string minecraftVersion, string loaderVersion, LoaderInstallContext context, CancellationToken ct = default)
     {
         var name = LoaderInfo.DisplayName(Type);
@@ -120,7 +141,7 @@ public sealed class ForgeProvider : ILoaderProvider
         string url, file;
         if (Type == LoaderType.Forge)
         {
-            var full = $"{minecraftVersion}-{loaderVersion}";
+            var full = $"{minecraftVersion}-{await ForgeNameAsync(minecraftVersion, loaderVersion, ct)}";
             url = $"{ForgeMaven}/{full}/forge-{full}-installer.jar";
             file = $"forge-{full}-installer.jar";
         }

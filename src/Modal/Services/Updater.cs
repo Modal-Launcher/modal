@@ -25,7 +25,7 @@ public sealed class Updater
     public const string RepositoryUrl = "https://github.com/Modal-Launcher/modal";
 
     /// <summary>A version's page on Modal's website: where a copy Velopack doesn't update gets a critical update.</summary>
-    public static string ChangelogUrl(string version) => "https://modallauncher.com/changelogs/" + version.TrimStart('v', 'V');
+    public static string ChangelogUrl(string version) => "https://modallauncher.com/changelogs/" + Modal.Core.Net.ModalHttp.Shown(version.TrimStart('v', 'V'));
 
     public static readonly TimeSpan Every = TimeSpan.FromHours(2);
 
@@ -133,7 +133,7 @@ public sealed class Updater
             var target = update.TargetFullRelease;
             // The one that was chosen goes in first; what's newer still is offered after it (unless it's critical)
             if (_ready is not null && (_ready.Version == target.Version || !CriticalUpdate.IsBlocking)) return UpdateCheck.Found;
-            if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, target).ConfigureAwait(false) is { } problem)
+            if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, update).ConfigureAwait(false) is { } problem)
             {
                 Log(_services, problem);
                 Waiting = target.Version.ToString();
@@ -177,7 +177,7 @@ public sealed class Updater
         await _checking.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, offered.TargetFullRelease).ConfigureAwait(false) is { } problem)
+            if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, offered).ConfigureAwait(false) is { } problem)
                 throw new InvalidOperationException(problem);
             await DownloadAsync(offered).ConfigureAwait(false);
         }
@@ -228,7 +228,7 @@ public sealed class Updater
                     ?? throw new InvalidOperationException("GitHub doesn't offer the update to this copy yet.");
                 if (need is not null && update.TargetFullRelease.Version < need)
                     throw new InvalidOperationException($"GitHub offers {update.TargetFullRelease.Version}, not {need} yet.");
-                if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, update.TargetFullRelease).ConfigureAwait(false) is { } problem)
+                if (await ReleaseTrust.ProblemAsync(_services.Paths.Root, update).ConfigureAwait(false) is { } problem)
                 {
                     Log(_services, problem);
                     throw new InvalidOperationException(problem);
@@ -253,6 +253,13 @@ public sealed class Updater
         // left open wouldn't get to stop its servers.
         if (Status.IsInstalling) return null; // already on its way
         if (OtherCopiesRunning() > 0) return "Close the other Modal windows first";
+        // Edits only a button saves are asked about first, as when the window closes (a critical update covers them up)
+        if (!CriticalUpdate.IsBlocking && Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
+                { MainWindow.DataContext: ViewModels.MainWindowViewModel { CurrentPage: { HasUnsavedChanges: true } page } })
+        {
+            _ = AskThenRestartAsync(page);
+            return null;
+        }
         _restart = true;
         // "Updating Modal" covers the window for a beat first, so closing reads as the update starting rather than
         // Modal vanishing (Velopack then swaps the files in and opens it again, which takes a few seconds).
@@ -260,6 +267,11 @@ public sealed class Updater
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             DispatcherTimer.RunOnce(() => desktop.Shutdown(), UpdateStatus.InstallingLead);
         return null;
+    }
+
+    private async Task AskThenRestartAsync(ViewModels.PageViewModel page)
+    {
+        if (await page.DiscardChangesAsync() && RestartNow() is { } problem) _services.Toasts.Info(problem, "Then choose Restart now again, or close this one too.");
     }
 
     /// <summary>The newer version found last time that's still waiting out <see cref="ReleaseTrust.Hold"/>, if any.</summary>

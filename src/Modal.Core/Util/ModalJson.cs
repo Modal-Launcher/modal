@@ -57,6 +57,18 @@ public static class ModalJson
 
     private static readonly ConcurrentDictionary<string, object> Gates = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Files that were there but couldn't be read (held by another program for longer than <see cref="ReadText"/> waits):
+    /// whoever asked carries on without what's in them, so the first save over one keeps a copy of it first.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, bool> Unread = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether the last try to read this file failed because another program held it. A store that began without what's
+    /// in it reads it again before it saves, and adds what changed since.
+    /// </summary>
+    public static bool IsUnread(string path) => Unread.ContainsKey(Path.GetFullPath(path));
+
     private static void Write(string path, byte[] bytes, bool privateFile)
     {
         var full = Path.GetFullPath(path);
@@ -75,6 +87,11 @@ public static class ModalJson
             // still be in the way, so the move is tried again for a little while before giving up.
             lock (Gates.GetOrAdd(full, _ => new object()))
             {
+                if (Unread.ContainsKey(full))
+                {
+                    KeepUnread(full);
+                    Unread.TryRemove(full, out _);
+                }
                 for (var attempt = 1; ; attempt++)
                 {
                     try
@@ -192,14 +209,37 @@ public static class ModalJson
             if (Directory.EnumerateFiles(folder, Path.GetFileName(path) + ".damaged-*")
                 .Any(f => new FileInfo(f).Length == bytes.Length && File.ReadAllBytes(f).AsSpan().SequenceEqual(bytes)))
                 return;
-            var copy = $"{path}.damaged-{DateTime.Now:yyyyMMdd-HHmmss}";
-            for (var i = 2; File.Exists(copy); i++) copy = $"{path}.damaged-{DateTime.Now:yyyyMMdd-HHmmss}-{i}";
-            File.Copy(path, copy);
+            File.Copy(path, DamagedName(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // nothing more can be done for it
         }
+    }
+
+    /// <summary>
+    /// Puts aside a file that couldn't be read, before it's saved over: a copy, or the file itself when it still can't
+    /// be read. Throws when neither works: then the save fails, and the file stays.
+    /// </summary>
+    private static void KeepUnread(string path)
+    {
+        if (!File.Exists(path)) return;
+        try
+        {
+            File.Copy(path, DamagedName(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            File.Move(path, DamagedName(path));
+        }
+    }
+
+    private static string DamagedName(string path)
+    {
+        var name = $"{path}.damaged-{DateTime.Now:yyyyMMdd-HHmmss}";
+        var free = name;
+        for (var i = 2; File.Exists(free); i++) free = $"{name}-{i}";
+        return free;
     }
 
     /// <summary>The file's text, null when there's none. A file held open for a moment (another Modal saving it) is tried again.</summary>
@@ -209,10 +249,17 @@ public static class ModalJson
         {
             try
             {
-                return File.Exists(path) ? File.ReadAllText(path) : null;
+                var text = File.Exists(path) ? File.ReadAllText(path) : null;
+                Unread.TryRemove(Path.GetFullPath(path), out _);
+                return text;
             }
-            catch (IOException) when (attempt < 10)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                if (attempt == 10)
+                {
+                    Unread[Path.GetFullPath(path)] = true;
+                    throw;
+                }
                 Thread.Sleep(20 * attempt);
             }
         }

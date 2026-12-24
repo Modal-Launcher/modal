@@ -33,6 +33,13 @@ public static partial class SafePaths
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), PathComparison);
 
     /// <summary>
+    /// A path on another computer ("\\server\share"), however it's written: Windows takes either slash, in any mix, and
+    /// "\??\UNC\server" too. Opening one signs in to that computer, giving it a hash of the player's Windows password.
+    /// </summary>
+    public static bool IsNetworkPath(string path)
+        => (path.Length > 1 && path[0] is '\\' or '/' && path[1] is '\\' or '/') || path.StartsWith(@"\??\", StringComparison.Ordinal);
+
+    /// <summary>
     /// One plain name for a file or folder: not empty, not "." or "..", no separators, no drive or stream (':'), none of
     /// the characters Windows forbids, and not ending in a dot or space (which Windows quietly drops).
     /// </summary>
