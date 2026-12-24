@@ -96,16 +96,28 @@ public static class InstanceSync
     /// </summary>
     public static List<string> Prepare(Instance instance, IReadOnlyDictionary<SyncItem, SyncTarget> targets, IReadOnlyList<string> modalRoots)
     {
+        try
+        {
+            InstanceVersions.Repair(instance); // a switch cut short: its worlds and settings back before the game looks for them
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // tried again at the next start
+        }
         var log = PrepareFolders(instance, targets, modalRoots);
         var state = LoadState(instance);
         foreach (var (item, file) in Files)
         {
-            if (!targets.TryGetValue(item, out var target) || target.Source is not { } source || IsSourceOf(target, instance)) continue;
+            if (!targets.TryGetValue(item, out var target) || target.Source is not { } source || IsSourceOf(target, instance))
+            {
+                Forget(state, file); // what the game changes from here on is the instance's own
+                continue;
+            }
             try
             {
                 var mine = Path.Combine(instance.GameDirectory, file);
                 var theirs = Path.Combine(source.GameDirectory, file);
-                var recorded = state.GetValueOrDefault(file);
+                var recorded = Recorded(state, file, source);
                 // Changed by the game after the last copy, and never brought back (Modal was closed while it ran):
                 // newer than the source's, so it goes back first instead of being overwritten.
                 if (File.Exists(mine) && recorded != 0 && Stamp(mine) > recorded && (!File.Exists(theirs) || Stamp(mine) > Stamp(theirs)))
@@ -125,7 +137,8 @@ public static class InstanceSync
                 {
                     CopyOver(mine, theirs); // the source has none yet: this instance's start it off
                 }
-                if (File.Exists(mine)) state[file] = Stamp(mine);
+                // (With no file on either side, one the game makes now goes to the source)
+                Record(state, file, source, File.Exists(mine) ? Stamp(mine) : 1);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -136,7 +149,11 @@ public static class InstanceSync
         return log;
     }
 
-    /// <summary>After <paramref name="instance"/> closes: files the game changed go back to each one's source.</summary>
+    /// <summary>
+    /// After <paramref name="instance"/> closes: files the game changed go back to each one's source. Only those that came
+    /// from it at the start (<see cref="Prepare"/>): with sync turned on or another source chosen while the game ran,
+    /// the instance's own file was never the new source's, and mustn't take its place.
+    /// </summary>
     public static List<string> Collect(Instance instance, IReadOnlyDictionary<SyncItem, SyncTarget> targets)
     {
         var log = new List<string>();
@@ -147,9 +164,10 @@ public static class InstanceSync
             try
             {
                 var mine = Path.Combine(instance.GameDirectory, file);
-                if (!File.Exists(mine) || Stamp(mine) <= state.GetValueOrDefault(file)) continue;
+                var recorded = Recorded(state, file, source);
+                if (recorded == 0 || !File.Exists(mine) || Stamp(mine) <= recorded) continue;
                 CopyOver(mine, Path.Combine(source.GameDirectory, file));
-                state[file] = Stamp(mine);
+                Record(state, file, source, Stamp(mine));
                 log.Add($"Saved {Describe(item)} to {source.Config.Name}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -175,16 +193,35 @@ public static class InstanceSync
                 var from = Path.Combine(leaving.GameDirectory, folder);
                 if (!Directory.Exists(from) || IsLink(from)) continue;
                 var to = Path.Combine(heir.GameDirectory, folder);
-                if (IsLink(to)) DeleteLink(to);
-                if (Directory.Exists(to)) Merge(to, from, heir.Config.Name); // the heir's own first, so it keeps them too
-                if (Directory.Exists(to)) Directory.Delete(to, recursive: true);
                 Directory.CreateDirectory(heir.GameDirectory);
-                Directory.Move(from, to);
+                if (!IsLink(to) && Directory.Exists(to))
+                {
+                    Merge(to, from, heir.Config.Name); // the heir's own first, so it keeps them too
+                    Directory.Delete(to);
+                }
+                // The heir may be playing in it right now, through its link: moving it fails then, and the link has to
+                // be there still. So it's moved beside the link first, which only goes once that worked.
+                var beside = to + ".modal-moving";
+                Directory.Move(from, beside);
+                try
+                {
+                    if (IsLink(to)) DeleteLink(to);
+                    Directory.Move(beside, to);
+                }
+                catch
+                {
+                    Directory.Move(beside, from);
+                    throw;
+                }
             }
             else if (Files.TryGetValue(item, out var file))
             {
                 var from = Path.Combine(leaving.GameDirectory, file);
-                if (File.Exists(from)) CopyOver(from, Path.Combine(heir.GameDirectory, file));
+                var to = Path.Combine(heir.GameDirectory, file);
+                if (!File.Exists(from)) continue;
+                // The heir's own, when it never came from here
+                if (File.Exists(to) && Recorded(LoadState(heir), file, leaving) == 0 && !SameFile(to, from)) KeepOwn(to);
+                CopyOver(from, to);
             }
         }
     }
@@ -270,7 +307,7 @@ public static class InstanceSync
             if (SamePath(Path.GetFullPath(path), real)) return false; // this is the shared folder itself
             var moved = Merge(path, real, instanceName);
             if (moved > 0) log.Add($"Moved {moved} {(moved == 1 ? "item" : "items")} from {Path.GetFileName(path)} into the shared folder");
-            Directory.Delete(path, recursive: true);
+            Directory.Delete(path); // (empty now: something that appeared meanwhile isn't deleted with it)
         }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         CreateLink(path, real);
@@ -295,7 +332,7 @@ public static class InstanceSync
     private static int Merge(string from, string into, string name)
     {
         var moved = 0;
-        foreach (var entry in new DirectoryInfo(from).EnumerateFileSystemInfos())
+        foreach (var entry in new DirectoryInfo(from).EnumerateFileSystemInfos().ToList())
         {
             var to = Path.Combine(into, entry.Name);
             if (entry is FileInfo file)
@@ -416,11 +453,38 @@ public static class InstanceSync
     private static bool SameFile(string a, string b) =>
         new FileInfo(a).Length == new FileInfo(b).Length && Hashing.Sha1File(a) == Hashing.Sha1File(b);
 
-    /// <summary>A copy of <paramref name="file"/> as "name.before-sync" beside it (the first one stays: it's the instance's own).</summary>
+    /// <summary>A copy of <paramref name="file"/> as "name.before-sync" beside it (with a number when there's another one already).</summary>
     private static void KeepOwn(string file)
     {
         var copy = file + ".before-sync";
-        if (!File.Exists(copy)) File.Copy(file, copy);
+        for (var i = 2; File.Exists(copy); i++)
+        {
+            if (SameFile(file, copy)) return;
+            copy = $"{file}.before-sync-{i}";
+        }
+        File.Copy(file, copy);
+    }
+
+    // A record is the time of the file as it was last copied, and beside it the source it was copied from or to
+    // ("servers.dat from Main": 1, a number too, so an earlier Modal still reads the list). One of another source says
+    // nothing about this one's file; an earlier Modal's, without a source, counts as this one's.
+
+    private static string FromKey(string file, Instance source) => $"{file} from {source.Id}";
+
+    /// <summary>When <paramref name="file"/> was last copied from or to <paramref name="source"/>, or 0 for never.</summary>
+    private static long Recorded(Dictionary<string, long> state, string file, Instance source) =>
+        state.ContainsKey(FromKey(file, source)) || !state.Keys.Any(k => k.StartsWith(file + " from ", StringComparison.Ordinal)) ? state.GetValueOrDefault(file) : 0;
+
+    private static void Record(Dictionary<string, long> state, string file, Instance source, long stamp)
+    {
+        Forget(state, file);
+        state[file] = stamp;
+        state[FromKey(file, source)] = 1;
+    }
+
+    private static void Forget(Dictionary<string, long> state, string file)
+    {
+        foreach (var key in state.Keys.Where(k => k == file || k.StartsWith(file + " from ", StringComparison.Ordinal)).ToList()) state.Remove(key);
     }
 
     /// <summary>When each synced file was last copied, per instance (beside its instance.json, not in the game's folder).</summary>

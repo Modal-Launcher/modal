@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:components="using:Modal.Views.Components"
+             x:Class="Modal.Views.Dialogs.ImportPrismView"
+             x:DataType="dialogs:ImportPrismViewModel"
+             Classes="dialog large">
+
+  <DockPanel Classes="dialog-frame">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="Import from Prism Launcher" Classes="dialog-title" />
+        <TextBlock Text="{Binding Text}" Classes="dialog-text" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost icon dialog-close" Command="{Binding DismissCommand}" ToolTip.Tip="Close">
+        <ui:LucideIcon Kind="X" />
+      </Button>
+    </Grid>
+
+    <!-- What the copies need stays in view with the button that makes them -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="16">
+      <TextBlock Text="{Binding Picker.RoomText, FallbackValue=''}" Classes="muted caption wrap" Classes.danger="{Binding Picker.IsTooMuch, FallbackValue=False}"
+                 IsVisible="{Binding HasPicker}" />
+      <ui:DialogButtons>
+        <Button Classes="quiet" Content="Cancel" Command="{Binding DismissCommand}" />
+        <Panel>
+          <Button Classes="accent" Content="{Binding Picker.ImportText, FallbackValue=Import}" Command="{Binding ImportCommand}"
+                  IsEnabled="{Binding Picker.CanImport, FallbackValue=False}" IsVisible="{Binding HasPicker}" />
+          <Button Classes="accent" Content="Choose folder" Command="{Binding ChooseFolderCommand}" IsVisible="{Binding !HasPicker}" />
+        </Panel>
+      </ui:DialogButtons>
+    </StackPanel>
+
+    <ui:DialogBody>
+      <StackPanel Spacing="24">
+        <StackPanel Spacing="8" IsVisible="{Binding HasPicker}">
+          <TextBlock Text="Folder" Classes="overline" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <TextBlock Text="{Binding Folder}" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding Folder}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="small" Content="Choose folder" Command="{Binding ChooseFolderCommand}" />
+          </Grid>
+        </StackPanel>
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasFolderProblem}">
+          <TextBlock Text="{Binding FolderProblem}" Classes="wrap" />
+        </ui:SquircleBorder>
+        <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding Picker.HasProblem, FallbackValue=False}">
+          <TextBlock Text="{Binding Picker.Problem, FallbackValue=''}" Classes="wrap" />
+        </ui:SquircleBorder>
+        <components:PrismInstanceList DataContext="{Binding Picker}" IsVisible="{Binding $parent[UserControl].((dialogs:ImportPrismViewModel)DataContext).HasPicker, FallbackValue=False}" />
+      </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
+</UserControl>

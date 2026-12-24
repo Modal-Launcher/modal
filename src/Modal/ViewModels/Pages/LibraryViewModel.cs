@@ -215,6 +215,12 @@ public sealed partial class LibraryViewModel : PageViewModel
     [RelayCommand]
     private Task FriendModsAsync() => FriendListViewModel.RunAsync(_services);
 
+    /// <summary>Not in the welcome tour's working Modal: what's copied there would be gone after the tour.</summary>
+    public bool CanImportFromPrism => !_services.IsDemo;
+
+    [RelayCommand]
+    private Task ImportFromPrismAsync() => ImportPrismViewModel.ShowAsync(_services);
+
     [RelayCommand]
     private async Task ImportAsync()
     {

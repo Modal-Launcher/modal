@@ -86,6 +86,23 @@ public static class InstalledModsService
         return target;
     }
 
+    /// <summary>
+    /// Turns a jar off by its path. Another jar that's off under that name already isn't written over: it stays, off, under
+    /// a name of its own.
+    /// </summary>
+    public static void TurnOff(string path)
+    {
+        var off = path + DisabledSuffix;
+        if (File.Exists(off) && !Util.Hashing.Sha1File(off).Equals(Util.Hashing.Sha1File(path), StringComparison.OrdinalIgnoreCase))
+        {
+            var plain = Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path));
+            var free = $"{plain}-2.jar{DisabledSuffix}";
+            for (var n = 3; File.Exists(free) || File.Exists(free[..^DisabledSuffix.Length]); n++) free = $"{plain}-{n}.jar{DisabledSuffix}";
+            File.Move(off, free);
+        }
+        File.Move(path, off, overwrite: true);
+    }
+
     public static void Delete(Instance instance, InstalledMod mod)
     {
         if (File.Exists(mod.FilePath)) File.Delete(mod.FilePath);
@@ -101,7 +118,7 @@ public static class InstalledModsService
     /// Another copy of a mod that's already here, left in the mods folder (an update that never finished, before
     /// updates went all or nothing): the loader would find the same mod twice and stop. A jar goes only when its mod id
     /// is shared with one Modal installed or the pack ships, and it is neither of those itself; it goes to the Recycle
-    /// Bin. Returns the copies removed.
+    /// Bin. Jars that are turned off aren't loaded, so they neither go nor make another go. Returns the copies removed.
     /// </summary>
     public static IReadOnlyList<InstalledMod> RemoveLeftoverCopies(Instance instance)
     {
@@ -112,9 +129,8 @@ public static class InstalledModsService
 
         var jars = Directory.EnumerateFiles(instance.ModsDirectory)
             .Select(path => (Path: path, Name: Path.GetFileName(path)))
-            .Where(j => j.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) || j.Name.EndsWith(".jar" + DisabledSuffix, StringComparison.OrdinalIgnoreCase))
-            .Select(j => (j.Path, File: j.Name.EndsWith(DisabledSuffix, StringComparison.OrdinalIgnoreCase) ? j.Name[..^DisabledSuffix.Length] : j.Name))
-            .Select(j => (j.Path, j.File, Meta: ReadMetadata(j.Path)))
+            .Where(j => j.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
+            .Select(j => (j.Path, File: j.Name, Meta: ReadMetadata(j.Path)))
             .Where(j => j.Meta.Id is { Length: > 0 })
             .ToList();
 
@@ -142,7 +158,7 @@ public static class InstalledModsService
                 {
                     FileName = file,
                     FilePath = path,
-                    Enabled = !path.EndsWith(DisabledSuffix, StringComparison.OrdinalIgnoreCase),
+                    Enabled = true,
                     Size = 0,
                     DisplayName = meta.Name ?? Path.GetFileNameWithoutExtension(file),
                     Version = meta.Version,

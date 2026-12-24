@@ -71,7 +71,7 @@ public sealed class ModInstaller
         await gate.WaitAsync(ct);
         try
         {
-            var index = LoadIndex(instance);
+            var index = ReadIndex(instance.ModIndexPath);
             change(index);
             SaveIndex(instance, index);
         }
@@ -89,7 +89,7 @@ public sealed class ModInstaller
         await gate.WaitAsync(ct);
         try
         {
-            var index = LoadContentIndex(instance);
+            var index = ReadIndex(instance.ContentIndexPath);
             change(index);
             SaveContentIndex(instance, index);
         }
@@ -175,19 +175,30 @@ public sealed class ModInstaller
         }
     }
 
-    public static Dictionary<string, ModRecord> LoadIndex(Instance instance)
+    public static Dictionary<string, ModRecord> LoadIndex(Instance instance) => TryReadIndex(instance.ModIndexPath);
+
+    private static Dictionary<string, ModRecord> TryReadIndex(string path)
     {
         try
         {
-            if (File.Exists(instance.ModIndexPath))
-                return ModalJson.Deserialize<Dictionary<string, ModRecord>>(File.ReadAllText(instance.ModIndexPath))
-                       ?? new Dictionary<string, ModRecord>(StringComparer.OrdinalIgnoreCase);
+            return ReadIndex(path);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // fall through to an empty index
+            return new Dictionary<string, ModRecord>(StringComparer.OrdinalIgnoreCase); // (only looked at: nothing is saved over it)
         }
-        return new Dictionary<string, ModRecord>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The records in one of the instance's lists, empty when there's none. One that's damaged is kept aside before
+    /// anything is saved over it; one that can't be opened throws, so a change never saves an empty list in its place.
+    /// </summary>
+    private static Dictionary<string, ModRecord> ReadIndex(string path)
+    {
+        var index = new Dictionary<string, ModRecord>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (file, record) in ModalJson.ReadKept<Dictionary<string, ModRecord?>>(path) ?? new())
+            if (record is not null) index[file] = record;
+        return index;
     }
 
     public static void SaveIndex(Instance instance, Dictionary<string, ModRecord> index)
@@ -279,7 +290,21 @@ public sealed class ModInstaller
             ? InstalledModsService.ModIds(instance.ModsDirectory)
             : new Dictionary<string, string>();
         var downloaded = new List<(string FileName, ModRecord Record)>();
-        foreach (var file in toInstall)
+        // What it needs first and the mod itself last: an update cut short (no internet, a full disk) then leaves the old
+        // version as it was, not a new one beside it that the game would load as well.
+        try
+        {
+            foreach (var file in Enumerable.Reverse(toInstall)) await DownloadAsync(file);
+        }
+        finally
+        {
+            // Record them (other installs may be finishing into the same instance right now).
+            if (downloaded.Count > 0) await RecordAsync();
+        }
+        downloaded.Reverse();
+        return new ModInstallResult(downloaded.Select(d => d.Record).ToList(), manual);
+
+        async Task DownloadAsync(ModFile file)
         {
             var project = await provider.GetProjectAsync(file.ProjectId, ct);
             status?.Report($"Downloading {project.Title}");
@@ -294,7 +319,7 @@ public sealed class ModInstaller
                 && !string.Equals(Path.GetFullPath(present), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
             {
                 TryDelete(target);
-                continue;
+                return;
             }
             downloaded.Add((Path.GetFileName(target), new ModRecord
             {
@@ -308,8 +333,7 @@ public sealed class ModInstaller
             }));
         }
 
-        // Record them (other installs may be finishing into the same instance right now).
-        await UpdateIndexAsync(instance, index =>
+        Task RecordAsync() => UpdateIndexAsync(instance, index =>
         {
             foreach (var (fileName, record) in downloaded)
             {
@@ -326,7 +350,6 @@ public sealed class ModInstaller
                 index[fileName] = record;
             }
         }, CancellationToken.None);
-        return new ModInstallResult(downloaded.Select(d => d.Record).ToList(), manual);
     }
 
     /// <summary>
@@ -342,7 +365,10 @@ public sealed class ModInstaller
         var folder = Path.GetDirectoryName(oldPath)!;
         var wasOff = oldPath.EndsWith(InstalledModsService.DisabledSuffix, StringComparison.OrdinalIgnoreCase);
         var world = type == ContentType.DataPack ? Path.GetFileName(Path.GetDirectoryName(folder)) : null;
-        await InstallAsync(update.Source, update.ProjectId, instance, type, world, null, ct, update.VersionId);
+        var result = await InstallAsync(update.Source, update.ProjectId, instance, type, world, null, ct, update.VersionId);
+        // Its author took it off for other apps meanwhile: nothing came in, so the old one stays.
+        if (!result.Installed.Any(r => r.ProjectId == update.ProjectId))
+            throw new ModPlatformException("Its author only allows downloads from CurseForge's own site");
 
         var identity = $"{update.Source}|{update.ProjectId}|{update.Sha1}|{update.DownloadUrl}";
         var isMod = type == ContentType.Mod;
@@ -364,22 +390,7 @@ public sealed class ModInstaller
 
     // ------------------------------------------------------------------ packs, shaders, worlds
 
-    public static Dictionary<string, ModRecord> LoadContentIndex(Instance instance)
-    {
-        try
-        {
-            if (File.Exists(instance.ContentIndexPath))
-                return ModalJson.Deserialize<Dictionary<string, ModRecord>>(File.ReadAllText(instance.ContentIndexPath))
-                       is { } loaded
-                    ? new Dictionary<string, ModRecord>(loaded, StringComparer.OrdinalIgnoreCase)
-                    : new Dictionary<string, ModRecord>(StringComparer.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            // fall through to an empty index
-        }
-        return new Dictionary<string, ModRecord>(StringComparer.OrdinalIgnoreCase);
-    }
+    public static Dictionary<string, ModRecord> LoadContentIndex(Instance instance) => TryReadIndex(instance.ContentIndexPath);
 
     public static void SaveContentIndex(Instance instance, Dictionary<string, ModRecord> index)
         => ModalJson.WriteFile(instance.ContentIndexPath, index);
@@ -543,6 +554,20 @@ public sealed class ModInstaller
         for (var n = 2; Directory.Exists(Path.Combine(savesDirectory, folder)); n++) folder = $"{name} ({n})";
 
         var root = Path.GetFullPath(Path.Combine(savesDirectory, folder));
+        try
+        {
+            Unpack(zip, prefix, root);
+        }
+        catch
+        {
+            ContentFiles.DiscardHalf(root);
+            throw;
+        }
+        return folder;
+    }
+
+    private static void Unpack(ZipArchive zip, string prefix, string root)
+    {
         foreach (var entry in zip.Entries)
         {
             if (!entry.FullName.StartsWith(prefix, StringComparison.Ordinal) || entry.FullName.Length == prefix.Length) continue;
@@ -558,7 +583,6 @@ public sealed class ModInstaller
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             entry.ExtractToFile(target, overwrite: true);
         }
-        return folder;
     }
 
     /// <summary>A platform's file name as one plain name in its folder (no separators, and never "." or "..").</summary>

@@ -186,7 +186,16 @@ public sealed class ServerManager
     {
         var name = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var dir = UniqueDirectory(name);
-        FolderCopy.Copy(folder, dir);
+        try
+        {
+            FolderCopy.Copy(folder, dir);
+        }
+        catch
+        {
+            // Half a server (a file in use, a full disk) is no server
+            try { ServerData.DeleteFolder(dir); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* without a config: not listed */ }
+            throw;
+        }
         var jar = System.IO.Directory.GetFiles(dir, "*.jar")
             .OrderByDescending(j => Path.GetFileName(j).Contains("server", StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();

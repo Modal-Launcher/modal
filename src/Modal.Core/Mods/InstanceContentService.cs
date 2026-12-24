@@ -143,14 +143,16 @@ public static class InstanceContentService
             File.Delete(content.Path);
         }
 
-        var index = ModInstaller.LoadContentIndex(instance);
         var relative = System.IO.Path.GetRelativePath(instance.GameDirectory, content.Path);
         // Deleting a world also forgets the data packs Modal put into it.
-        var removed = index.Keys.Where(k => k.Equals(relative, StringComparison.OrdinalIgnoreCase)
-                                            || k.StartsWith(relative + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        foreach (var key in removed) index.Remove(key);
-        if (removed.Count > 0) ModInstaller.SaveContentIndex(instance, index);
+        bool Gone(string key) => key.Equals(relative, StringComparison.OrdinalIgnoreCase)
+                                 || key.StartsWith(relative + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        if (!ModInstaller.LoadContentIndex(instance).Keys.Any(Gone)) return;
+        // Through the index's lock and off the calling thread, as in InstalledModsService.Delete.
+        Task.Run(() => ModInstaller.UpdateContentIndexAsync(instance, index =>
+        {
+            foreach (var key in index.Keys.Where(Gone).ToList()) index.Remove(key);
+        })).GetAwaiter().GetResult();
     }
 
     /// <summary>World folder names, newest first (for picking where a data pack goes).</summary>

@@ -327,7 +327,7 @@ public static class SafeFiles
         };
     }
 
-    private static bool IsLinkEntry(ref FileSystemEntry entry)
+    internal static bool IsLinkEntry(ref FileSystemEntry entry)
     {
         if ((entry.Attributes & FileAttributes.ReparsePoint) == 0) return false;
         try

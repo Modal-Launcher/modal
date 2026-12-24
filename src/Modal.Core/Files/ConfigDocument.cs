@@ -121,6 +121,7 @@ public sealed class ConfigEntry
     internal char Quote;
     internal int ValueStart, ValueEnd;
     internal bool InlineList;
+    internal bool ListHasComments, HasLines;
     internal readonly List<ConfigListItem> _items = new();
 }
 
@@ -130,4 +131,25 @@ internal sealed class ConfigListItem
     public string Value = "";
     public char Quote;
     public int ValueStart, ValueEnd;
+
+    /// <summary>JSON: where the comma after it is, or -1.</summary>
+    public int Comma = -1;
+
+    /// <summary>YAML's lists on one line: as it's written there.</summary>
+    public string Raw = "";
+
+    /// <summary>
+    /// What changed between a list's items and the ones it gets: the first <c>Start</c> stay as they're written, then
+    /// <c>Old</c> of them make way for <c>New</c> new ones, and the rest stay too. (The list is typed one item a line,
+    /// so spaces around one don't tell it apart.)
+    /// </summary>
+    public static (int Start, int Old, int New) Difference(IReadOnlyList<ConfigListItem> items, IReadOnlyList<string> values)
+    {
+        bool Same(ConfigListItem item, string value) => item.Value == value || item.Value.Trim() == value;
+        var start = 0;
+        while (start < items.Count && start < values.Count && Same(items[start], values[start])) start++;
+        var end = 0;
+        while (end < items.Count - start && end < values.Count - start && Same(items[^(end + 1)], values[^(end + 1)])) end++;
+        return (start, items.Count - start - end, values.Count - start - end);
+    }
 }

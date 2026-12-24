@@ -57,18 +57,22 @@ public static class ServerPlugins
     {
         try
         {
-            var path = IndexPath(server);
-            if (!File.Exists(path)) return new(StringComparer.OrdinalIgnoreCase);
-            var read = ModalJson.Deserialize<Dictionary<string, ServerPluginRecord>>(File.ReadAllText(path));
-            // Only plain names count: an edited index can't point Modal at files outside the plugins folder.
-            return read is null
-                ? new(StringComparer.OrdinalIgnoreCase)
-                : new(read.Where(e => SafePaths.IsSafeName(e.Key) && e.Value is not null), StringComparer.OrdinalIgnoreCase);
+            return ReadIndex(server);
         }
         catch
         {
             return new(StringComparer.OrdinalIgnoreCase); // unreadable: as if Modal had put nothing there
         }
+    }
+
+    /// <summary><see cref="LoadIndex"/> for changing it: throws when another program holds it, so it's never written without what's in it.</summary>
+    private static Dictionary<string, ServerPluginRecord> ReadIndex(ManagedServer server)
+    {
+        var read = ModalJson.ReadKept<Dictionary<string, ServerPluginRecord>>(IndexPath(server));
+        // Only plain names count: an edited index can't point Modal at files outside the plugins folder.
+        return read is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(read.Where(e => SafePaths.IsSafeName(e.Key) && e.Value is not null), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The projects whose file is still in the plugins folder (turned off counts too).</summary>
@@ -92,7 +96,7 @@ public static class ServerPlugins
         await gate.WaitAsync(ct);
         try
         {
-            var index = LoadIndex(server);
+            var index = ReadIndex(server);
             var dir = PluginsDirectory(server);
             Directory.CreateDirectory(dir);
             var present = index

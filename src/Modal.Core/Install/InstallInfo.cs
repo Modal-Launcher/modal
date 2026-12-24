@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using Modal.Core.Net;
 
 namespace Modal.Core.Install;
 
@@ -76,7 +77,7 @@ public static class InstallInfo
     {
         using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
         key.SetValue("DisplayName", ProductName);
-        key.SetValue("DisplayVersion", version);
+        key.SetValue("DisplayVersion", ModalHttp.Shown(version));
         key.SetValue("Publisher", Publisher);
         key.SetValue("DisplayIcon", exe + ",0");
         key.SetValue("InstallLocation", installDirectory);
@@ -101,7 +102,7 @@ public static class InstallInfo
             if (key?.GetValue("InstallLocation") is not string location || location.Length == 0
                 || !string.Equals(SamePath(location), SamePath(installDirectory), StringComparison.OrdinalIgnoreCase))
                 return;
-            if (string.Equals(key.GetValue("UninstallString") as string, $"\"{exe}\" --uninstall", StringComparison.OrdinalIgnoreCase) && key.GetValue("DisplayVersion") as string == version)
+            if (string.Equals(key.GetValue("UninstallString") as string, $"\"{exe}\" --uninstall", StringComparison.OrdinalIgnoreCase) && key.GetValue("DisplayVersion") as string == ModalHttp.Shown(version))
                 return;
         }
         long size = 0;

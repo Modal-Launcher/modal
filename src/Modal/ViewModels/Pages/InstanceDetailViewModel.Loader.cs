@@ -58,7 +58,7 @@ public sealed partial class InstanceDetailViewModel
     {
         ShowLoaderInUse();
         if (!CanSwitchLoader || !_services.VersionPicker.CanChange(Instance)) return;
-        FlushSettings();
+        if (!await LetGoOfFilesAsync()) return;
         var choice = await _services.Dialogs.ShowAsync<LoaderSwitchChoice>(new LoaderSwitchViewModel(_services, Instance, loader, kept));
         if (choice is null) return;
         // (The page follows by itself: see OnContentChanged)

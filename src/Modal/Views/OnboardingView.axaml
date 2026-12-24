@@ -4,6 +4,7 @@
              xmlns:ui="using:Modal.UI.Controls"
              xmlns:controls="using:Modal.Controls"
              xmlns:views="using:Modal.Views"
+             xmlns:components="using:Modal.Views.Components"
              x:Class="Modal.Views.OnboardingView"
              x:DataType="vm:OnboardingViewModel"
              Focusable="True">
@@ -151,8 +152,12 @@
         <TextBlock Text="Modal" FontSize="28" FontWeight="Bold" LetterSpacing="-0.6" VerticalAlignment="Center" />
       </StackPanel>
 
-      <!-- Where it starts is set by the window's height (see OnSizeChanged), the same on every step, so nothing jumps -->
-      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <!--
+        Where it starts is set by the window's height (see Place), the same on every step, so nothing jumps. A long list
+        of instances to import ends in a line where it goes under the logo or the buttons.
+      -->
+      <Panel x:Name="Room" Grid.Row="1">
+      <ScrollViewer x:Name="WordsScroll" HorizontalScrollBarVisibility="Disabled">
       <StackPanel x:Name="Words" Margin="64,120,56,0" VerticalAlignment="Top">
         <!-- The dots' buttons reach 5 past their dots: pulled left by that, the first dot lines up with the words -->
         <ItemsControl ItemsSource="{Binding Marks}" Margin="-4,0,0,24">
@@ -201,6 +206,43 @@
                 <TextBlock Text="Theme" />
                 <ListBox Grid.Column="1" Theme="{StaticResource ModalSegmented}" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" />
               </Grid>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Only for someone with instances in Prism Launcher (OnboardingViewModel.Prism): which to copy, then how that's going -->
+          <StackPanel ui:Reveal.IsShown="{Binding IsPrismStep}" ui:Reveal.Distance="8">
+            <TextBlock Classes="step-title" Text="Import from Prism Launcher" ui:Reveal.Order="0" />
+            <TextBlock Classes="step-text" Text="{Binding PrismText}" ui:Reveal.Order="1" />
+
+            <StackPanel Margin="0,24,0,0" Spacing="16" IsVisible="{Binding IsPickingFromPrism}" ui:Reveal.Order="2">
+              <TextBlock Text="{Binding Prism.RoomText, FallbackValue=''}" Classes="muted caption wrap" Classes.danger="{Binding Prism.IsTooMuch, FallbackValue=False}" />
+              <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding Prism.HasProblem, FallbackValue=False}">
+                <TextBlock Text="{Binding Prism.Problem, FallbackValue=''}" Classes="wrap" />
+              </ui:SquircleBorder>
+              <components:PrismInstanceList DataContext="{Binding Prism}" />
+            </StackPanel>
+
+            <!-- Being copied, for real: it doesn't wait for the end of the tour -->
+            <StackPanel Margin="0,32,0,0" Spacing="16" IsVisible="{Binding IsCopying}" ui:Reveal.Order="2">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Import.Title, FallbackValue=''}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                <ProgressBar Value="{Binding Import.Progress, FallbackValue=0}" MinWidth="0" />
+                <TextBlock Text="{Binding Import.Detail, FallbackValue=''}" Classes="muted caption" />
+              </StackPanel>
+              <Button Classes="ghost" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding StopCopyingCommand}" Content="Cancel" />
+            </StackPanel>
+
+            <StackPanel Margin="0,32,0,0" Spacing="16" IsVisible="{Binding IsCopied}" ui:Reveal.Order="2">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" IsVisible="{Binding HasCopied}">
+                <ui:SquircleBorder Classes="tile" Width="44" Height="44" Background="{DynamicResource ModalSuccessSoftBrush}">
+                  <ui:LucideIcon Kind="Check" Foreground="{DynamicResource ModalSuccessBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </ui:SquircleBorder>
+                <TextBlock Grid.Column="1" Text="{Binding CopiedText}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+              <ui:SquircleBorder Classes="notice warning" IsVisible="{Binding HasNotCopied}">
+                <TextBlock Text="{Binding NotCopiedText}" Classes="wrap" />
+              </ui:SquircleBorder>
+              <Button Classes="ghost" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding PickAgainCommand}" Content="{Binding PickAgainText}" IsVisible="{Binding CanPickAgain}" />
             </StackPanel>
           </StackPanel>
 
@@ -309,7 +351,14 @@
                     <TextBlock Text="{Binding FinalOpenText}" />
                   </StackPanel>
                 </Button>
-                <Button Classes="accent large" Command="{Binding StartWithInstanceCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding IsMakingFirst}">
+                <!-- or the ones that came along from Prism Launcher -->
+                <Button Classes="accent large" Command="{Binding StartWithInstancesCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding EndsWithImported}">
+                  <StackPanel Classes="label">
+                    <ui:LucideIcon Kind="ArrowRight" />
+                    <TextBlock Text="Open your instances" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="accent large" Command="{Binding StartWithInstanceCommand}" HorizontalAlignment="Stretch" IsVisible="{Binding EndsWithNew}">
                   <StackPanel Classes="label">
                     <ui:LucideIcon Kind="Plus" />
                     <TextBlock Text="Create an instance" />
@@ -328,6 +377,9 @@
         </Panel>
       </StackPanel>
       </ScrollViewer>
+      <Border x:Name="LineAbove" Classes="divider" VerticalAlignment="Top" Margin="64,0,56,0" IsVisible="False" />
+      <Border x:Name="LineBelow" Classes="divider" VerticalAlignment="Bottom" Margin="64,0,56,0" IsVisible="False" />
+      </Panel>
 
       <!-- Back, and Next (or, on the last step, skipping): Back's text lines up with the words above -->
       <Grid x:Name="Ways" Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="48,0,56,48">
@@ -339,8 +391,17 @@
           </StackPanel>
         </Button>
         <!-- Every step can be skipped (Esc too): straight to signing in -->
-        <Button Grid.Column="1" Classes="ghost large" Command="{Binding SkipTourCommand}" IsVisible="{Binding IsTourStep}"
+        <Button Grid.Column="1" Classes="ghost large" Command="{Binding SkipTourCommand}" IsVisible="{Binding ShowSkipTour}"
                 HorizontalAlignment="Right" Margin="0,0,8,0" ToolTip.Tip="Straight to signing in (Esc)" Content="{Binding SkipTourText}" />
+        <!-- Picking from Prism Launcher's instances: leaving them out only leaves this step. When both don't fit (a long
+             language, hundreds of instances), Import's words give way, never "Not now", which would then read "Now" in some -->
+        <DockPanel Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Right" IsVisible="{Binding IsPickingFromPrism}">
+          <Button DockPanel.Dock="Left" Classes="ghost large" Command="{Binding NextCommand}" Margin="0,0,8,0"
+                  ToolTip.Tip="Also under New on the Instances page" Content="Not now" />
+          <Button Classes="accent large" MinWidth="120" Command="{Binding ImportFromPrismCommand}" IsEnabled="{Binding Prism.CanImport, FallbackValue=False}">
+            <TextBlock Text="{Binding Prism.ImportText, FallbackValue=Import}" TextTrimming="CharacterEllipsis" />
+          </Button>
+        </DockPanel>
         <Button Grid.Column="2" Classes="accent large" MinWidth="120" Command="{Binding NextCommand}" IsVisible="{Binding ShowNext}">
           <StackPanel HorizontalAlignment="Center" Classes="label">
             <TextBlock Text="Next" />

@@ -211,8 +211,7 @@ public sealed class ImageCache
     public static bool IsLocal(string url)
     {
         if (!Path.IsPathFullyQualified(url) || url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return false;
-        var network = url.StartsWith(@"\\", StringComparison.Ordinal) || url.StartsWith("//", StringComparison.Ordinal);
-        return !network || AppServices.Current?.Paths.Root is { } root && Core.Security.SafePaths.IsInside(url, root);
+        return !Core.Security.SafePaths.IsNetworkPath(url) || AppServices.Current?.Paths.Root is { } root && Core.Security.SafePaths.IsInside(url, root);
     }
 
     // Big local pictures decode a few at a time, so a grid of screenshots doesn't swamp the CPU.

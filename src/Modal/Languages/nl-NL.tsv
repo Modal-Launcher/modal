@@ -686,3 +686,118 @@ Drag instances into it to keep them together. It opens and closes, so they're ou
 Its instances stay in it.	De instanties erin blijven erin.
 Create category	Categorie maken
 Category name	Naam van de categorie
+
+# Modal 2.0: importing from Prism Launcher
+Import from Prism Launcher	Importeren uit Prism Launcher
+Copies of the instances you have there	Kopieën van de instanties die je daar hebt
+Modal didn't find Prism Launcher's instances. If it's a portable copy or keeps them somewhere else, choose its folder.	Modal heeft de instanties van Prism Launcher niet gevonden. Is het een portable versie of staan ze ergens anders, kies dan de map.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own. Its groups become categories.	Modal kopieert de instanties die je kiest, met hun werelden, mods en instellingen. Prism Launcher houdt die van zichzelf. De groepen worden categorieën.
+Modal copies the ones you pick, with their worlds, mods and settings. Prism Launcher keeps its own.	Modal kopieert de instanties die je kiest, met hun werelden, mods en instellingen. Prism Launcher houdt die van zichzelf.
+Choose folder	Map kiezen
+Folder	Map
+Select all	Alles selecteren
+Import 1 instance	1 importeren
+Import {0:n} instances	{0} importeren
+There are no Prism Launcher instances in {0}. Choose the folder it's in, its instances folder, or one instance's folder.	Er staan geen instanties van Prism Launcher in {0}. Kies de map waar hij in staat, zijn instantiemap of de map van één instantie.
+The world {0} in {1} is open in the game. Close the game, or leave {2} out.	De wereld {0} in {1} is open in het spel. Sluit het spel of laat {2} weg.
+The world {0} in {1} is open in the game. Close the game first.	De wereld {0} in {1} is open in het spel. Sluit eerst het spel.
+Working out how much space they need	Berekenen hoeveel ruimte ze nodig hebben
+The disk is full.	De schijf is vol.
+There's room for {0}.	Er is ruimte voor {0}.
+It needs {0}, and there's room for {1}. Free up some space first.	Er is {0} nodig en er is ruimte voor {1}. Maak eerst wat ruimte vrij.
+They need {0}, and there's room for {1}. Pick fewer, or free up some space first.	Er is {0} nodig en er is ruimte voor {1}. Kies er minder of maak eerst wat ruimte vrij.
+It needs {0}, and the disk is full. Free up some space first.	Er is {0} nodig en de schijf is vol. Maak eerst wat ruimte vrij.
+They need {0}, and the disk is full. Pick fewer, or free up some space first.	Er is {0} nodig en de schijf is vol. Kies er minder of maak eerst wat ruimte vrij.
+It needs {0}, and there's room for {1}.	Er is {0} nodig en er is ruimte voor {1}.
+They need {0}, and there's room for {1}.	Er is {0} nodig en er is ruimte voor {1}.
+It needs {0}, and the disk is full.	Er is {0} nodig en de schijf is vol.
+They need {0}, and the disk is full.	Er is {0} nodig en de schijf is vol.
+It needs {0:n} GB.	Er is {0} GB nodig.
+They need {0:n} GB.	Er is {0} GB nodig.
+It needs {0:n} MB.	Er is {0} MB nodig.
+They need {0:n} MB.	Er is {0} MB nodig.
+All of them need {0}, and there's room for {1}. Pick the ones you want.	Samen hebben ze {0} nodig en er is ruimte voor {1}. Kies de instanties die je wilt.
+All of them need {0}, and the disk is full. Pick the ones you want.	Samen hebben ze {0} nodig en de schijf is vol. Kies de instanties die je wilt.
+Already in Modal.	Al in Modal.
+The new copy is named {0}.	De nieuwe kopie heet {0}.
+It's named {0} in Modal.	In Modal heet die {0}.
+Modal leaves out {0}.	Gaat niet mee: {0}.
+and	en
+of	van
+{0:n} more	nog {0}
+a Minecraft jar of its own	een eigen Minecraft-jar
+a part Modal doesn't know	een onderdeel dat Modal niet kent
+1 jar mod	1 jar-mod
+{0:n} jar mods	{0} jar-mods
+1 Java agent	1 Java-agent
+{0:n} Java agents	{0} Java-agents
+changes to its version files	wijzigingen in de versiebestanden
+1 Java argument	1 Java-argument
+{0:n} Java arguments	{0} Java-argumenten
+its launch commands	de startopdrachten
+its environment variables	de omgevingsvariabelen
+its notes	de notities
+the linked folder {0}	de gekoppelde map {0}
+the linked file {0}	het gekoppelde bestand {0}
+{0:n} linked folders and files	{0} gekoppelde mappen en bestanden
+{0:n} linked folders	{0} gekoppelde mappen
+{0:n} linked files	{0} gekoppelde bestanden
+the sign-ins in {0}	de aanmeldingen in {0}
+{0:n} files with sign-ins	{0} bestanden met aanmeldingen
+Its settings can't be read.	De instellingen kunnen niet worden gelezen.
+Its Minecraft version can't be read.	De Minecraft-versie kan niet worden gelezen.
+Its {0} version can't be read.	De versie van {0} kan niet worden gelezen.
+Modal doesn't have {0} for Minecraft {1}.	Modal heeft {0} niet voor Minecraft {1}.
+Modal doesn't have Minecraft {0}.	Modal heeft Minecraft {0} niet.
+Its game folder is a link to another place.	De spelmap is een koppeling naar een andere plek.
+Part of its game folder can't be read.	Een deel van de spelmap kan niet worden gelezen.
+The copying goes on while you take the rest of the tour, and after it.	Het kopiëren gaat door tijdens de rest van de rondleiding, en daarna.
+You'll find them on the Instances page after the tour. Prism Launcher still has its own.	Je vindt ze na de rondleiding op de pagina Instanties. Prism Launcher heeft die van zichzelf nog.
+Nothing was copied. You can try again now, or later from New on the Instances page.	Er is niets gekopieerd. Je kunt het nu opnieuw proberen, of later via Nieuw op de pagina Instanties.
+Modal found an instance in Prism Launcher, and can copy it with its worlds, mods and settings. Prism Launcher keeps its own.	Modal heeft een instantie in Prism Launcher gevonden en kan die kopiëren, met de werelden, mods en instellingen. Prism Launcher houdt die van zichzelf.
+Modal found {0:n} instances in Prism Launcher. It copies the ones you pick, with their worlds, mods and settings, and Prism Launcher keeps its own.	Modal heeft {0} instanties in Prism Launcher gevonden. De instanties die je kiest worden gekopieerd, met hun werelden, mods en instellingen, en Prism Launcher houdt die van zichzelf.
+Make a new instance	Maak een nieuwe instantie
+Getting ready to copy	Kopiëren voorbereiden
+Waiting to be copied	Wacht op kopiëren
+Copying files	Bestanden kopiëren
+Copying {0}	{0} kopiëren
+{0:n} of {1:n} copied	{0} van {1} gekopieerd
+{0:n} instances are in your library	{0} instanties staan in je bibliotheek
+Import more	Meer importeren
+{0} couldn't be copied.	Kan niet kopiëren: {0}.
+There isn't enough free space on the disk.	Er is niet genoeg vrije ruimte op de schijf.
+The world {0} is open in the game. Close the game, then try again.	De wereld {0} is open in het spel. Sluit het spel en probeer het opnieuw.
+{0} couldn't be read. Close the game, then try again.	{0} kan niet worden gelezen. Sluit het spel en probeer het opnieuw.
+A world changed while it was being copied. Close the game, then try again.	Een wereld is veranderd tijdens het kopiëren. Sluit het spel en probeer het opnieuw.
+Use the Microsoft account that owns Java Edition. Modal doesn't copy your account from Prism Launcher.	Gebruik het Microsoft-account waar Java Edition op staat. Modal kopieert je account niet uit Prism Launcher.
+Open your instances	Je instanties openen
+Also under New on the Instances page	Ook onder Nieuw op de pagina Instanties
+Couldn't import {0:n} instances	Kan {0} instanties niet importeren
+Couldn't import {0}	Kan {0} niet importeren
+Imported {0:n} instances	{0} instanties geïmporteerd
+Imported {0}	{0} geïmporteerd
+They're ready to play.	Ze zijn klaar om te spelen.
+{0}. Ready to play.	{0}. Klaar om te spelen.
+Stopped importing	Importeren gestopt
+Stopped importing {0}	Importeren van {0} gestopt
+Wait for {0}	Wacht op {0}
+{0}. Try again once it's done.	{0}. Probeer het opnieuw als het klaar is.
+{0} is still being copied. Try again when it's done.	{0} wordt nog gekopieerd. Probeer het opnieuw als het klaar is.
+Couldn't import a theme	Kan een thema niet importeren
+Couldn't import {0:n} themes	Kan {0} thema's niet importeren
+Imported {0:n} themes	{0} thema's geïmporteerd
+Couldn't import the world	Kan de wereld niet importeren
+Couldn't import the server	Kan de server niet importeren
+Replace	Vervangen
+Replace {0}?	{0} vervangen?
+Something else changed this file since you opened it, most likely Minecraft or a mod. Saving puts your version in its place.	Iets heeft dit bestand gewijzigd sinds je het opende, waarschijnlijk Minecraft of een mod. Als je opslaat, komt jouw versie ervoor in de plaats.
+A file of the instance is open in another program. Close it and try again.	Een bestand van de instantie is geopend in een ander programma. Sluit het en probeer het opnieuw.
+Open in browser	Openen in browser
+YouTube Terms of Service	Servicevoorwaarden van YouTube
+Google Privacy Policy	Privacybeleid van Google
+YouTube links	YouTube-links
+They open in your browser.	Ze openen in je browser.
+This video, on its own page	Deze video, op zijn eigen pagina
+Channel	Kanaal
+They apply to videos you watch in Modal too	Ze gelden ook voor video's die je in Modal bekijkt
+What Google does with your data	Wat Google met je gegevens doet

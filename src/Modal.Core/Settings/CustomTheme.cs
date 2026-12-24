@@ -208,6 +208,8 @@ public sealed class CustomThemeStore
 
     private void Persist()
     {
+        // (Held by another program as Modal started: the ones in it are here from now on)
+        if (ModalJson.IsUnread(_path)) _themes.AddRange(Load().Where(saved => _themes.All(t => t.Id != saved.Id)).ToList());
         ModalJson.WriteFile(_path, _themes);
         Changed?.Invoke();
     }

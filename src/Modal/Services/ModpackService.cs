@@ -135,7 +135,15 @@ public sealed class ModpackService
 
     internal async Task<InstanceViewModel?> InstallPlanAsync(ModpackPlan plan, string? iconUrl)
     {
-        var instance = _services.Instances.Create(UniqueName(plan.Title), plan.GameVersion, plan.Loader, plan.LoaderVersion);
+        // A draft until it's whole: one left half installed when Modal closed isn't listed as a finished pack, but cleared away.
+        using var draft = _services.Instances.Draft(new InstanceConfig
+        {
+            Name = UniqueName(plan.Title),
+            GameVersion = plan.GameVersion,
+            Loader = plan.Loader,
+            LoaderVersion = plan.Loader == LoaderType.Vanilla ? null : plan.LoaderVersion,
+        });
+        var instance = draft.Instance;
         // A pack from a file Modrinth doesn't know has no project to remember.
         if (plan.ProjectId.Length > 0)
         {
@@ -162,6 +170,7 @@ public sealed class ModpackService
             await Task.Run(() => _installer.InstallAsync(plan, instance, progress, cts.Token));
             // Isolated: which files are the pack's, so updating it later leaves everything else alone.
             ModpackInstaller.SaveOwnedFiles(instance, plan);
+            draft.Keep();
             vm.State = InstanceState.Idle;
             vm.Refresh();
             var loader = plan.Loader == LoaderType.Vanilla ? "Minecraft" : LoaderInfo.DisplayName(plan.Loader);
@@ -197,14 +206,7 @@ public sealed class ModpackService
             // A half-installed pack is no use: take the instance away again.
             vm.State = InstanceState.Idle;
             _services.InstanceStore.Remove(vm);
-            try
-            {
-                _services.Instances.Delete(instance);
-            }
-            catch
-            {
-                // files still in use; the folder is harmless
-            }
+            draft.Dispose(); // (its files go; any still in use, the next time Modal starts)
             if (ex is OperationCanceledException) _services.Toasts.Info($"Stopped installing {plan.Title}");
             else _services.Toasts.Error($"Couldn't install {plan.Title}", Message(ex));
             return null;
@@ -227,7 +229,8 @@ public sealed class ModpackService
         var (looked, found) = await FindBannerAsync(config.ModpackSource ?? ModSource.Modrinth, projectId);
         if (!looked) return null; // offline: try again another time
         config.ModpackBannerUrl = found ?? "";
-        _services.Instances.Save(vm.Model);
+        // Deleted while this was looked up: saving would make its folder again
+        if (_services.InstanceStore.All.Contains(vm) && !vm.IsDeleting) _services.Instances.Save(vm.Model);
         return found;
     }
 
@@ -384,9 +387,15 @@ public sealed class ModpackService
         var plan = await PlanAsync(vm, version.Id);
         var key = InstanceVersions.KeyForPack(version.Id);
         var prepared = InstanceVersions.Prepare(vm.Model, key, plan.GameVersion, plan.Loader, plan.LoaderVersion, version.Id);
-        await Task.Run(() => _installer.InstallAsync(plan, prepared, progress, ct), ct);
+        try
+        {
+            await Task.Run(() => _installer.InstallAsync(plan, prepared, progress, ct), ct);
+        }
+        finally
+        {
+            _plans.Remove((vm.Id, version.Id)); // its download was used up, also when it was stopped: the next try gets it again
+        }
         ModpackInstaller.SaveOwnedFiles(prepared, plan);
-        _plans.Remove((vm.Id, version.Id)); // its download was used up
         return (prepared, plan.VersionName);
     }
 

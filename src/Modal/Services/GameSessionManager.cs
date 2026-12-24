@@ -67,19 +67,25 @@ public sealed class GameSessionManager
             account = _services.Accounts.Active ?? await LoginViewModel.ShowAsync(_services);
             if (account is null) return;
         }
+        // Another Play, an update or a delete of it may have begun while this looked for the internet or an account.
+        if (!vm.IsIdle || !_services.InstanceStore.All.Contains(vm)) return;
 
         using var cts = new CancellationTokenSource();
         vm.PrepareCancellation = cts;
         vm.State = InstanceState.Preparing;
         vm.Report(new LaunchProgress("Signing in"));
         vm.Log.Clear();
-        vm.AppendLog($"Modal {Core.Net.ModalHttp.LauncherVersion} — launching {vm.Name} ({vm.Subtitle})");
+        vm.AppendLog($"Modal {Core.Net.ModalHttp.ShownVersion} — launching {vm.Name} ({vm.Subtitle})");
 
         // Once the game is running, nothing that goes wrong after can make the instance look stopped (Play would start
         // it a second time).
         var started = false;
         try
         {
+            // A modpack update cut short (Modal closed or the power went halfway) is put back first, so the game never
+            // starts with half of one version and half of the other.
+            if (!await Task.Run(() => Core.Mods.ModpackInstaller.RecoverInterruptedUpdate(vm.Model), cts.Token))
+                throw new Core.Mods.ModPlatformException("This file is in use, most likely by Minecraft. Close the game and try again.");
             // An instance that keeps to a friend's list: what differs is shown first
             await _services.SharedMods.BeforeLaunchAsync(vm, cts.Token);
             // Modules that do something first (a backup, a setting), before anything of the instance is read
@@ -90,9 +96,6 @@ public sealed class GameSessionManager
             var accountTask = playOffline
                 ? _services.Accounts.GetOfflineLaunchAccountAsync(account, cts.Token)
                 : _services.Accounts.GetLaunchAccountAsync(account, cts.Token);
-            // A modpack update cut short (Modal closed or the power went halfway) is put back first, so the game never
-            // starts with half of one version and half of the other.
-            await Task.Run(() => Core.Mods.ModpackInstaller.RecoverInterruptedUpdate(vm.Model), cts.Token);
             // Modgrade's malware list, downloaded again (alongside the rest) once the copy here is three days old
             var modgradeTask = _services.Modgrade.RefreshIfStaleAsync(cts.Token);
             var progress = new Progress<LaunchProgress>(vm.Report);
@@ -124,6 +127,7 @@ public sealed class GameSessionManager
                     vm.AppendLog($"[Modal] Modgrade found malware in {Path.GetFileName(found.Path)} ({found.Title}): {found.Url}", LogLevel.Error);
                 if (!await MalwareFoundViewModel.ShowAsync(_services, vm.Name, malware)) throw new OperationCanceledException();
                 await Core.Security.ModgradeList.RemoveAsync(vm.Model, malware);
+                vm.NotifyContentChanged(Array.Empty<(string, string)>()); // its Content tab may be open: they are gone from it
                 vm.AppendLog($"[Modal] Removed {malware.Count} file(s) with malware");
                 _services.Toasts.Success(malware.Count == 1 ? "Removed 1 file with malware" : $"Removed {malware.Count} files with malware");
             }
@@ -267,7 +271,7 @@ public sealed class GameSessionManager
         vm.PrepareCancellation = cts;
         vm.State = InstanceState.Preparing;
         vm.Log.Clear();
-        vm.AppendLog($"Modal {Core.Net.ModalHttp.LauncherVersion} — launching {vm.Name} ({vm.Subtitle})");
+        vm.AppendLog($"Modal {Core.Net.ModalHttp.ShownVersion} — launching {vm.Name} ({vm.Subtitle})");
         var java = JavaFor(vm.GameVersion);
         var started = false;
         try

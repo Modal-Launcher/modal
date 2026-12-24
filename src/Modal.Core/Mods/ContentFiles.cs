@@ -70,7 +70,7 @@ public static class ContentFiles
                     _ => new AddedContent(path, null, "it isn't a mod, resource pack, shader pack or world"),
                 });
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
             {
                 results.Add(new AddedContent(path, null, ex.Message));
             }
@@ -105,6 +105,30 @@ public static class ContentFiles
         // The folder's name comes from the zip: "C:" or ".." would put the world somewhere else entirely.
         if (!Security.SafePaths.IsSafeName(name)) name = Security.SafePaths.IsSafeName(fileName) ? fileName : "World";
         var target = FreeName(instance.SavesDirectory, name);
+        try
+        {
+            Unpack(zip, root, target);
+        }
+        catch
+        {
+            DiscardHalf(target);
+            throw;
+        }
+        return new AddedContent(path, ContentType.World, null, target);
+    }
+
+    /// <summary>
+    /// A new world's folder that couldn't be unpacked whole (a full disk, a damaged zip): the game would list half a world
+    /// as a real one.
+    /// </summary>
+    internal static void DiscardHalf(string folder)
+    {
+        try { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* in use: it stays */ }
+    }
+
+    private static void Unpack(ZipArchive zip, string root, string target)
+    {
         var full = System.IO.Path.GetFullPath(target) + System.IO.Path.DirectorySeparatorChar;
         foreach (var entry in zip.Entries)
         {
@@ -121,7 +145,6 @@ public static class ContentFiles
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(dest)!);
             entry.ExtractToFile(dest, overwrite: true);
         }
-        return new AddedContent(path, ContentType.World, null, target);
     }
 
     /// <summary>"name", or "name (2)" and so on when a world by that name is already there.</summary>

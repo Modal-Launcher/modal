@@ -179,6 +179,23 @@ public partial class MainWindow : Window
         FitToScreen();
     }
 
+    /// <summary>Closing saves what's about to be saved, and asks first about edits only a button saves.</summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || DataContext is not MainWindowViewModel { CurrentPage: { } page } main) return;
+        page.SaveNow();
+        // Not when the PC shuts down or an update is going in, nor over a pop-up that has to stay up.
+        if (e.CloseReason != WindowCloseReason.WindowClosing || !page.HasUnsavedChanges || main.Dialog is { Locks: true } && main.IsDialogOpen) return;
+        e.Cancel = true;
+        _ = AskThenCloseAsync(page);
+    }
+
+    private async System.Threading.Tasks.Task AskThenCloseAsync(PageViewModel page)
+    {
+        if (await page.DiscardChangesAsync()) Close();
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _idleTimer.Stop();

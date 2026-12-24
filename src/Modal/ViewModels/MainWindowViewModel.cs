@@ -182,6 +182,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
                 case OnboardingNext.FirstInstance when tour.FirstMade is { } first:
                     OpenInstance(first);
                     break;
+                case OnboardingNext.Instances:
+                    OpenLibrary();
+                    break;
                 case OnboardingNext.NewInstance:
                     if (!ReferenceEquals(CurrentPage, Home)) OpenHome();
                     DispatcherTimer.RunOnce(() => Home.NewInstanceCommand.Execute(null), TimeSpan.FromMilliseconds(450));
@@ -294,7 +297,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     {
         if (_services.IsDemo)
         {
-            _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
+            _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.ShownVersion}.");
             return;
         }
         if (Update.IsReady)
@@ -313,7 +316,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
                 switch (await updater.CheckAsync())
                 {
                     case UpdateCheck.UpToDate:
-                        _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
+                        _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.ShownVersion}.");
                         break;
                     case UpdateCheck.Waiting:
                         _services.Toasts.Info($"Modal {updater.Waiting} is out", "For safety, Modal offers an update once it's been out for a day.");
@@ -330,7 +333,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             if (newer is not null)
                 Platform.OpenUrl($"{Updater.RepositoryUrl}/releases/tag/v{newer}");
             else
-                _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.LauncherVersion}.");
+                _services.Toasts.Success("Modal is up to date", $"You're on version {Core.Net.ModalHttp.ShownVersion}.");
         }
         finally
         {
@@ -391,8 +394,21 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
         if (!_syncingNav && value is not null) Show(value.Page);
     }
 
+    /// <summary>To another page once what isn't saved on this one is let go of; the sidebar shows this one until then.</summary>
+    private async Task LeaveAsync(PageViewModel from, PageViewModel to)
+    {
+        LightSection(from);
+        if (await from.DiscardChangesAsync() && ReferenceEquals(CurrentPage, from)) Show(to);
+    }
+
     private void Show(PageViewModel page)
     {
+        if (!ReferenceEquals(CurrentPage, page) && CurrentPage is { HasUnsavedChanges: true } open)
+        {
+            // (After the sidebar's own click is done with: it's put back on the section the player is still in)
+            Dispatcher.UIThread.Post(() => _ = LeaveAsync(open, page));
+            return;
+        }
         if (!ReferenceEquals(CurrentPage, page))
         {
             UsageLog.Note("open", $"{ScreenName(page)} (after {(DateTime.UtcNow - _pageSince).TotalSeconds:0} s on {ScreenName(CurrentPage)})");
@@ -406,6 +422,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             page.OnNavigatedTo();
         }
 
+        LightSection(page);
+        TellPresenceScreen();
+    }
+
+    private void LightSection(PageViewModel page)
+    {
         _syncingNav = true;
         // Detail pages light up the section they belong to.
         PageViewModel? section = page switch
@@ -417,7 +439,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
         };
         SelectedNav = NavItems.FirstOrDefault(n => n.Page == section);
         _syncingNav = false;
-        TellPresenceScreen();
     }
 
     /// <summary>Discord's status (while nothing runs) says what's written for the screen in view: Settings over a page, else the page.</summary>

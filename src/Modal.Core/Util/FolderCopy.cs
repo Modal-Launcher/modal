@@ -14,7 +14,13 @@ public static class FolderCopy
     {
         Directory.CreateDirectory(to);
         foreach (var file in SafeFiles.FilesIn(from, recursive: false))
-            SafeFiles.CopyBetween(fromRoot, file, toRoot, Path.Combine(to, Path.GetFileName(file)));
+        {
+            var target = Path.Combine(to, Path.GetFileName(file));
+            if (SafeFiles.CopyBetween(fromRoot, file, toRoot, target) || !OperatingSystem.IsWindows() || SafeFiles.IsLink(file)) continue;
+            // Not a link but a file another program holds: a copy without it would pass for a whole one
+            File.OpenRead(file).Dispose();
+            if (!SafeFiles.CopyBetween(fromRoot, file, toRoot, target)) throw new IOException($"Another program is using {file}.");
+        }
         foreach (var dir in Directory.EnumerateDirectories(from))
             if (!SafeFiles.IsLink(dir))
                 Copy(fromRoot, dir, toRoot, Path.Combine(to, Path.GetFileName(dir)));

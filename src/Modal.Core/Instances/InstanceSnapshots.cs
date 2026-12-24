@@ -96,6 +96,7 @@ public static class InstanceSnapshots
     /// <summary>Keeps the instance as it is now (written aside first, so one that's listed is whole).</summary>
     public static InstanceSnapshot Create(Instance instance, string folder, string? note, bool before = false, bool modsOnly = false)
     {
+        InstanceVersions.FinishUpdate(instance); // (half of an update is nothing to go back to)
         Directory.CreateDirectory(folder);
         string name, target;
         for (var tries = 0; ; tries++)
@@ -177,11 +178,13 @@ public static class InstanceSnapshots
     /// </summary>
     public static void Restore(Instance instance, string path)
     {
+        InstanceVersions.FinishUpdate(instance);
         var work = Path.Combine(instance.Directory, ".modal-back-" + Guid.NewGuid().ToString("N")[..8]);
         var fresh = Path.Combine(work, "new");
         var old = Path.Combine(work, "old");
         Directory.CreateDirectory(old);
         var undo = new Stack<Action>();
+        var stuck = false;
         try
         {
             Setup setup;
@@ -208,7 +211,7 @@ public static class InstanceSnapshots
             catch
             {
                 while (undo.TryPop(out var back))
-                    try { back(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the rest still goes back */ }
+                    try { back(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { stuck = true; /* the rest still goes back */ }
                 throw;
             }
             if (setup.GameVersion.Length > 0 && !setup.ModsOnly)
@@ -220,7 +223,8 @@ public static class InstanceSnapshots
         }
         finally
         {
-            try { Directory.Delete(work, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* left over, harmless */ }
+            // What couldn't go back is only in "old" now: it stays there, for the player to find
+            try { Directory.Delete(stuck ? fresh : work, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* left over, harmless */ }
         }
     }
 }

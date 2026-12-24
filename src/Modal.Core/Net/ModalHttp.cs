@@ -14,6 +14,13 @@ public static class ModalHttp
         typeof(ModalHttp).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? "1.0.0";
 
+    /// <summary>The version as people see it: "2.0" for 2.0.0, and "2.0.1" for a fix. (Updates and their tags need all three numbers.)</summary>
+    public static string ShownVersion { get; } = Shown(LauncherVersion);
+
+    /// <summary>"2.0.0" as "2.0"; anything else stays as it is.</summary>
+    public static string Shown(string version)
+        => version.EndsWith(".0", StringComparison.Ordinal) && version.Count(c => c == '.') == 2 ? version[..^2] : version;
+
     /// <summary>Modrinth asks API clients to send a user agent that uniquely identifies them.</summary>
     public static string UserAgent { get; } = $"ModalLauncher/{LauncherVersion}";
 

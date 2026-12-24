@@ -120,7 +120,7 @@ internal static class ScreenshotsSmoke
 
         File.WriteAllText(file, "{ not json");
         c = Open();
-        Check(c.All.Count == 0 && File.ReadAllText(file + ".damaged") == "{ not json", "a damaged file is kept beside the new one");
+        Check(c.All.Count == 0 && Directory.GetFiles(Path.GetDirectoryName(file)!, Path.GetFileName(file) + ".damaged-*").Any(f => File.ReadAllText(f) == "{ not json"), "a damaged file is kept beside the new one");
         c.Create("New");
         Check(Open().All.Count == 1, "and it carries on");
     }

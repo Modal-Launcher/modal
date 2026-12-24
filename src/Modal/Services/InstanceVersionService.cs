@@ -294,6 +294,9 @@ public sealed class InstanceVersionService(AppServices services)
         try
         {
             var progress = new Progress<(string Stage, double? Fraction)>(p => vm.Report(new LaunchProgress(p.Stage, p.Fraction)));
+            // (An update cut short is put back first: the new version is made from what the instance has)
+            if (!await Task.Run(() => ModpackInstaller.RecoverInterruptedUpdate(vm.Model)))
+                throw new IOException("A file of the instance is open in another program. Close it and try again.");
             var (prepared, label, note) = await work(progress, cts.Token);
             added = true;
             InstanceVersions.Add(vm.Model, prepared, newKey, label);

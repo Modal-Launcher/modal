@@ -106,7 +106,7 @@ public sealed class MatchPlan
 public sealed class ModMatch(IModLookup lookup)
 {
     public const int MaxChanges = 500;
-    private const string StagingPrefix = ".modal-match-";
+    internal const string StagingPrefix = ".modal-match-";
 
     // A file's hash, and what a hash is on Modrinth, don't change: only looked at once while Modal is open. (That a hash
     // isn't there can: it's asked again after a while.)
@@ -249,6 +249,7 @@ public sealed class ModMatch(IModLookup lookup)
         var staging = Path.Combine(instance.Directory, StagingPrefix + Guid.NewGuid().ToString("N")[..8]);
         var fresh = Path.Combine(staging, "new");
         var old = Path.Combine(staging, "old");
+        var journal = Path.Combine(staging, ModpackInstaller.UndoLogName);
         Directory.CreateDirectory(fresh);
         Directory.CreateDirectory(old);
         try
@@ -285,34 +286,46 @@ public sealed class ModMatch(IModLookup lookup)
             var doubles = new List<string>();
             await Task.Run(() => ModInstaller.UpdateIndexAsync(instance, index =>
             {
-                var undo = new Stack<Action>();
-                void Move(string from, string to)
+                // Each step is written down before it's taken, as in a modpack's update: whatever stops this half way (a
+                // file held open, Modal closed), the mods set aside go back, now or before the next start.
+                void Rename(string from, string to)
                 {
+                    ModpackInstaller.Note(journal, "renamed", to, from);
                     File.Move(from, to);
-                    undo.Push(() => File.Move(to, from));
                 }
                 var asideCount = 0;
+                void SetAside(string path, string place)
+                {
+                    ModpackInstaller.Note(journal, "move", place, path);
+                    File.Move(path, place);
+                }
                 void Aside(string path)
                 {
-                    if (File.Exists(path)) Move(path, Path.Combine(old, $"{++asideCount}-{Path.GetFileName(path)}"));
+                    if (File.Exists(path)) SetAside(path, Path.Combine(old, $"{++asideCount}-{Path.GetFileName(path)}"));
                 }
                 void Off(string path)
                 {
                     Aside(path + InstalledModsService.DisabledSuffix); // (an older copy that was off already)
-                    Move(path, path + InstalledModsService.DisabledSuffix);
+                    Rename(path, path + InstalledModsService.DisabledSuffix);
                 }
                 try
                 {
                     Directory.CreateDirectory(instance.ModsDirectory);
+                    if (File.Exists(instance.ModIndexPath))
+                    {
+                        File.Copy(instance.ModIndexPath, Path.Combine(old, "mods.json"));
+                        ModpackInstaller.Note(journal, "copy", Path.Combine(old, "mods.json"), instance.ModIndexPath);
+                    }
+                    else ModpackInstaller.Note(journal, "placed", instance.ModIndexPath);
                     foreach (var mod in plan.Add.SelectMany(a => a.Replaces)) Aside(mod.FilePath);
                     // (One goes off and another copy with the same file name comes on: they trade places)
                     var trading = plan.TurnOn.Where(m => plan.TurnOff.Any(o => o.FileName.Equals(m.FileName, StringComparison.OrdinalIgnoreCase))).ToList();
                     var waiting = trading.ToDictionary(m => m, m => Path.Combine(old, $"trade-{++asideCount}.jar"));
-                    foreach (var (mod, place) in waiting) Move(mod.FilePath, place);
+                    foreach (var (mod, place) in waiting) SetAside(mod.FilePath, place);
                     foreach (var mod in plan.TurnOff) Off(mod.FilePath);
-                    foreach (var (mod, place) in waiting) Move(place, Path.Combine(instance.ModsDirectory, mod.FileName));
+                    foreach (var (mod, place) in waiting) Rename(place, Path.Combine(instance.ModsDirectory, mod.FileName));
                     foreach (var mod in plan.TurnOn.Except(trading))
-                        if (!File.Exists(Path.Combine(instance.ModsDirectory, mod.FileName))) Move(mod.FilePath, Path.Combine(instance.ModsDirectory, mod.FileName));
+                        if (!File.Exists(Path.Combine(instance.ModsDirectory, mod.FileName))) Rename(mod.FilePath, Path.Combine(instance.ModsDirectory, mod.FileName));
                     // The same mod under another project's name: two of one stop the game
                     if (arrivingIds.Count > 0)
                         foreach (var mod in InstalledModsService.List(instance).Where(m => m.Enabled))
@@ -324,7 +337,8 @@ public sealed class ModMatch(IModLookup lookup)
                     foreach (var (name, _) in arriving)
                     {
                         Aside(Path.Combine(instance.ModsDirectory, name)); // (one put there since the plan was made)
-                        Move(Path.Combine(fresh, name), Path.Combine(instance.ModsDirectory, name));
+                        ModpackInstaller.Note(journal, "placed", Path.Combine(instance.ModsDirectory, name));
+                        File.Move(Path.Combine(fresh, name), Path.Combine(instance.ModsDirectory, name));
                     }
                     foreach (var file in index.Keys.ToList())
                         if (!File.Exists(Path.Combine(instance.ModsDirectory, file)) && !File.Exists(Path.Combine(instance.ModsDirectory, file + InstalledModsService.DisabledSuffix))
@@ -341,11 +355,17 @@ public sealed class ModMatch(IModLookup lookup)
                             WebUrl = add.Project.WebUrl,
                         };
                     ModInstaller.SaveIndex(instance, index); // (here as well: if it can't be written, the files go back)
+                    File.Delete(journal); // done: nothing is put back from here on
                 }
-                catch
+                catch (Exception ex)
                 {
-                    while (undo.TryPop(out var back))
-                        try { back(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the rest still goes back */ }
+                    // A file can be held for a moment (an antivirus looking at a new jar): tried again for a few seconds.
+                    // What still can't go back stays set aside, and goes back before the next try or start.
+                    for (var attempt = 1; !ModpackInstaller.PutBack(instance, staging); attempt++)
+                    {
+                        if (attempt == 10) throw new ModPlatformException("This file is in use, most likely by Minecraft. Close the game and try again.", ex);
+                        Thread.Sleep(400);
+                    }
                     throw;
                 }
             }, CancellationToken.None), CancellationToken.None);
@@ -353,13 +373,15 @@ public sealed class ModMatch(IModLookup lookup)
         }
         finally
         {
-            Delete(staging);
+            if (!File.Exists(journal)) Delete(staging);
         }
     }
 
-    /// <summary>What an attempt cut short (Modal closed while it downloaded) left beside the instance.</summary>
+    /// <summary>What an attempt cut short (Modal closed while it ran) left beside the instance: mods it had set aside go back first.</summary>
     private static void DiscardLeftovers(Instance instance)
     {
+        if (!ModpackInstaller.RecoverInterruptedUpdate(instance))
+            throw new ModPlatformException("This file is in use, most likely by Minecraft. Close the game and try again.");
         foreach (var folder in Directory.EnumerateDirectories(instance.Directory, StagingPrefix + "*")) Delete(folder);
     }
 

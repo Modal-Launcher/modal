@@ -31,7 +31,7 @@ public sealed partial class CriticalUpdateViewModel : DialogViewModel
     /// <summary>This copy can download and put the update in by itself.</summary>
     public bool CanUpdateItself => Updater.Current is not null;
 
-    public string VersionText => "Modal " + Release.Version;
+    public string VersionText => "Modal " + Core.Net.ModalHttp.Shown(Release.Version);
 
     /// <summary>The release's own title on GitHub, when it says more than the version number.</summary>
     public string? Headline => string.IsNullOrWhiteSpace(Release.Title) || Release.Title.TrimStart('v', 'V') == Release.Version

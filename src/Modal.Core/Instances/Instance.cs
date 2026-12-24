@@ -40,6 +40,12 @@ public sealed class InstanceConfig
     /// </summary>
     public string? ModpackBannerUrl { get; set; }
 
+    /// <summary>
+    /// The other launcher's instance it's a copy of (that one's folder), so a second copy is only made on purpose; null
+    /// when it isn't one.
+    /// </summary>
+    public string? ImportedFrom { get; set; }
+
     // Per-instance overrides; null means "use the launcher default".
     public int? MemoryMb { get; set; }
     public string? JvmArguments { get; set; }

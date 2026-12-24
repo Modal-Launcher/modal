@@ -67,6 +67,8 @@ Modal is out on 15 November 2026 at [modallauncher.com](https://modallauncher.co
 - Each instance has its own folder with an `instance.json` and a `minecraft/` game directory (mods, saves, config and so on).
 - An instance's **Content** tab lists its mods, resource packs, shaders, data packs and worlds.
 - **Drop files in**: mods, resource packs, shaders and worlds dropped on an instance go where they belong.
+- **Import from Prism Launcher**: **New** on the Instances page copies the instances you pick, with their worlds, mods and
+  settings. Prism Launcher keeps its own.
 - Removed packs and worlds go to the Recycle Bin.
 - Instance settings save as you change them.
 
@@ -152,7 +154,8 @@ See [Translation file format](#translation-file-format).
 
 ### Onboarding
 
-A first-run onboarding flow walks new players through getting set up and signing in.
+A first-run onboarding flow walks new players through getting set up and signing in. If you have instances in Prism
+Launcher, it offers to copy them.
 
 ## Installation
 
@@ -194,6 +197,9 @@ environment variables, and a command to start the game through. Each instance ca
   distribution's GLFW with 1.13 to 1.18.2.
 - The Flatpak has no access to Wayland by default. To allow it:
   `flatpak override --user --socket=wayland io.github.ModalLauncher.Modal`
+- The Flatpak can't see Prism Launcher's instances by default. To import them, let it read their folder:
+  `flatpak override --user --filesystem=xdg-data/PrismLauncher/instances:ro io.github.ModalLauncher.Modal`. For Prism
+  Launcher from Flathub, that folder is `~/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/instances`.
 - Your distribution's SDL has to be 3.4 or newer for Minecraft 26.3 and up. With an older one, Modal uses Minecraft's own.
 - Modal is built for x86-64 only.
 

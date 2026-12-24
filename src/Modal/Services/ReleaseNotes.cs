@@ -14,20 +14,23 @@ public sealed record ReleaseChanges(string Title, IReadOnlyList<string> Items);
 /// <param name="Released">The day it came out.</param>
 /// <param name="Description">What it is, a paragraph each.</param>
 /// <param name="Changes">Everything that changed, by part of Modal.</param>
-public sealed record ReleaseNotes(string Version, string Name, DateTime Released, IReadOnlyList<string> Description, IReadOnlyList<ReleaseChanges> Changes)
+/// <param name="Video">The ID of a YouTube video about it, shown above the description.</param>
+public sealed record ReleaseNotes(string Version, string Name, DateTime Released, IReadOnlyList<string> Description, IReadOnlyList<ReleaseChanges> Changes, string? Video = null)
 {
     /// <summary>Newest first.</summary>
     public static IReadOnlyList<ReleaseNotes> All { get; } = new ReleaseNotes[]
     {
-        new("2.0.0-dev.1", "Modal 2.0 Short Developmental Build", new DateTime(2026, 12, 23),
+        new("2.0.0", "Modal 2.0", new DateTime(2026, 12, 24),
             new[]
             {
-                "This is an early build of Modal 2.0, for people who want to try it before it's finished. A lot of it is new and has only been used by a few people, so you may run into bugs. Your instances, worlds, skins and accounts carry over from 1.4.",
+                "Modal 2.0 adds instance categories, mod lists you can share with friends, offline play and a malware check. Your instances, worlds, skins and accounts carry over from 1.4. This text describes everything that's new since then.",
+                "Modal can import instances from Prism Launcher. Choose it from the New menu on the Instances page, or in the welcome tour if you have Prism on your PC. It copies the worlds, mods, settings, icons and play time, sets up the same mod loader, and turns Prism's groups into categories. Prism keeps its own copies, and Modal doesn't change anything in its folder.",
                 "You can sort the Instances page with categories. Add one from the New menu and drag instances into it. Everything on the page can be dragged into a different order too. When you make an instance, you now pick the mod loader from a list, and there's a short explanation if you don't know what a loader is.",
                 "The Settings tab of an instance can switch it to another mod loader, or to another version of the same one. Modal checks your mods first and shows you which of them exist for the new loader. It keeps the old files in case you want to switch back. If you install a different version of a modpack you already have, Modal asks whether to put it in that instance or make a new one.",
                 "There's a Share button beside Play. It gives you a link to your mod list that you can send to a friend. Their Modal then sets up an instance with the same mods and versions, or adds the mods to an instance they have. If you change your mods later, they see the differences the next time they play and decide whether to take them. You can leave mods out of the list and stop sharing whenever you want. Mods have to come from Modrinth or CurseForge for this to work. The list is encrypted on your PC, so Modal's sync server can't read it.",
                 "Modal works offline now. You need to have signed in once with a Microsoft account that owns Minecraft: Java Edition, and Modal has to go online at least every two weeks to check it.",
                 "Before a game starts, Modal compares its files with a list of known Minecraft malware kept by Modgrade. If a file is on it, the game won't start and Modal offers to delete the file. Modal downloads the full list and checks it on your PC, so your mods aren't sent to anyone. Malware that hasn't been reported yet won't be found this way.",
+                "Before the release we went through Modal looking for security holes and for ways to lose your data, and fixed what we found. Modal now asks before it throws away edits to a file or a skin you haven't saved, and before it saves over a file that Minecraft or a mod has changed in the meantime. Updates, version switches and snapshots that stop halfway no longer take your mods or worlds with them.",
                 "Fabric shows an error window when it can't start a game, usually because a mod is missing or doesn't match. If Modal recognizes the problem, it closes that window and shows its own, with a button that fixes it. There's a switch for this in Settings if you prefer Fabric's.",
                 "For Paper and Purpur servers, there's a Plugins tab in Discover. It installs plugins from Modrinth for your server's version, including the plugins they need. You can also give a server a picture, which other players see in their server list.",
                 "Modules can add tabs, menu entries and other parts to Modal's pages. If you don't want one of those parts, you can hide it. Modal lists a module's permissions before you add it, and you can say no to the optional ones. If we've checked a module, it has a verified badge. We took the five modules from 1.4 out of Discover, but if you had one, it's still there.",
@@ -39,7 +42,7 @@ public sealed record ReleaseNotes(string Version, string Name, DateTime Released
                 "We've only tried the Linux settings in a virtual machine, so we don't know yet how they do on real NVIDIA and AMD cards or on a Steam Deck. Modal for Linux needs an x86-64 processor.",
                 "There's a Mac version for the first time, for macOS 12 and newer, on Apple silicon and Intel. We don't have a Mac, so nobody has tested it. It may not even open. If you try it, please tell us what happened on Discord or GitHub. macOS will block it the first time, because Apple hasn't notarized it, and you'll have to allow it in System Settings, under Privacy & Security. On Apple silicon, Minecraft 1.18.2 and older need Rosetta. The game sandbox doesn't work on Macs.",
                 "Modal used to install updates by itself. Now it tells you in the sidebar and waits until you click Update. If an update fixes a serious security problem, we can mark it critical, and then Modal still downloads it and asks you to install it before you can go on.",
-                "The new text in this build hasn't been translated yet, so you'll see some English if you use Modal in another language.",
+                "Videos in mod descriptions play in YouTube's own player now. Modal used to draw its own controls over them, which YouTube's rules don't allow.",
             },
             new ReleaseChanges[]
             {
@@ -52,6 +55,7 @@ public sealed record ReleaseNotes(string Version, string Name, DateTime Released
                     "Vanilla instances don't offer shaders anymore, because shaders need a mod.",
                     "A modpack is installed in its newest version for the newest Minecraft it supports.",
                     "If you install another version of a modpack you have, Modal asks whether it goes into that instance or a new one.",
+                    "Import from Prism Launcher in the New menu copies instances with their worlds, mods, settings, icons and play time. Prism's groups become categories.",
                 }),
                 new("Playing", new[]
                 {
@@ -120,6 +124,20 @@ public sealed record ReleaseNotes(string Version, string Name, DateTime Released
                     "Minecraft 1.18.2 and older need Rosetta on Apple silicon. Modal tells you how to install it.",
                     "Deleted worlds and screenshots go to the Trash.",
                 }),
+                new("Security", new[]
+                {
+                    "A module can't reach files outside the instance it's allowed to use by going through a link in that folder.",
+                    "Modal doesn't open network paths that a file or a link gives it. On Windows, opening one can send your password hash to another computer.",
+                    "Every part of an update waits a day before it's installed. Smaller update packages could skip that wait before.",
+                }),
+                new("Your data", new[]
+                {
+                    "Closing a file or a skin with unsaved changes asks you first, and so does restarting Modal for an update.",
+                    "If Minecraft or a mod changed a config file while you had it open, Modal asks before saving over it.",
+                    "A mod update, a version switch or a snapshot that's interrupted can be finished or undone without losing files.",
+                    "Turning on sync while a game is running doesn't replace that instance's own files.",
+                    "Editing one value in a JSON or YAML config keeps the comments and the rest of the file.",
+                }),
                 new("Updates", new[]
                 {
                     "Modal tells you about a new version in the sidebar and waits for you to click Update.",
@@ -127,10 +145,11 @@ public sealed record ReleaseNotes(string Version, string Name, DateTime Released
                 }),
                 new("Other changes", new[]
                 {
+                    "YouTube videos play in YouTube's own player, one at a time, and stop when you leave the page. A button under the video has the links to YouTube.",
                     "The Windows installer is about a quarter smaller. It shows how much space Modal needs.",
                     "A crash or a full disk can't leave Modal's files half written anymore.",
                 }),
-            }),
+            }, Video: "K-VQ7KPzPR4"),
     };
 
     /// <summary>The notes for a version: its own, or the newest from before it (a small fix has none of its own).</summary>

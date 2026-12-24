@@ -154,8 +154,8 @@ public sealed class ModuleSandbox : IDisposable
             var host = new Dictionary<string, Delegate>
             {
                 ["log"] = new Action<string>(line => _bridge.Log(line)),
-                ["notify"] = new Action<string, string>((title, message) => _bridge.Notify(title, message)),
-                ["card"] = new Action<string, string, string>((title, text, icon) => _bridge.Card(title, text, icon)),
+                ["notify"] = new Action<string, string>((title, message) => { Need("notify"); _bridge.Notify(title, message); }),
+                ["card"] = new Action<string, string, string>((title, text, icon) => { Need("home"); _bridge.Card(title, text, icon); }),
                 ["get"] = new Func<string, string?>(key => _storage?.Get(key)),
                 ["set"] = new Action<string, string?>((key, json) => _storage?.Set(key, json)),
                 ["popup"] = new Action<double, string>((id, json) => _bridge.Popup((int)id, json)),
@@ -174,7 +174,7 @@ public sealed class ModuleSandbox : IDisposable
                 ["action"] = new Action<double, string, string>((id, name, args) => _bridge.Action((int)id, name, args)),
                 ["timer"] = new Action<double, double, bool>((id, ms, repeat) => _bridge.Timer((int)id, ms, repeat)),
                 ["clearTimer"] = new Action<double>(id => _bridge.ClearTimer((int)id)),
-                ["notifyButton"] = new Action<string, string, string, double, double>((title, message, button, id, fn) => _bridge.NotifyButton(title, message, button, (int)id, (int)fn)),
+                ["notifyButton"] = new Action<string, string, string, double, double>((title, message, button, id, fn) => { Need("notify"); _bridge.NotifyButton(title, message, button, (int)id, (int)fn); }),
                 ["instanceTab"] = new Action<string, string>((instance, json) => _bridge.InstanceTab(instance, json)),
                 ["launchAnswer"] = new Action<double, string?>((token, json) => _bridge.LaunchAnswer((int)token, json)),
                 ["slot"] = new Action<string, string, string>((slot, context, json) => _bridge.Slot(slot, context, json)),
@@ -208,6 +208,12 @@ public sealed class ModuleSandbox : IDisposable
                 engine.Execute(_source.Code, _source.Manifest.Main);
             });
         }
+    }
+
+    /// <summary>Checked here too: the script can change what the prelude's own check relies on (Array.prototype.indexOf).</summary>
+    private void Need(string permission)
+    {
+        if (!_permissions.Contains(permission)) throw new ModuleException($"That needs the \"{permission}\" permission");
     }
 
     private static bool IsPicture(string name) => Path.GetExtension(name).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif";

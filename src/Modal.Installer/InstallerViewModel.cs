@@ -38,7 +38,7 @@ public sealed partial class InstallerViewModel : ObservableObject
         }
     }
 
-    public string Version => InstallEngine.Version;
+    public string Version => Modal.Core.Net.ModalHttp.Shown(InstallEngine.Version);
     public bool IsUpdate { get; }
     public string Title => IsUpdate ? "Update Modal" : "Install Modal";
     public string ActionText => IsUpdate ? "Update" : "Install";
