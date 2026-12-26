@@ -45,6 +45,7 @@ public sealed class ViewLocator : IDataTemplate
         WhatsNewViewModel => new WhatsNewView(),
         YouTubeLinksViewModel => new YouTubeLinksView(),
         MalwareFoundViewModel => new MalwareFoundView(),
+        MalwareBlockedViewModel => new MalwareBlockedView(),
         CriticalUpdateViewModel => new CriticalUpdateView(),
         CrashViewModel => new CrashView(),
         WearIfViewModel => new WearIfView(),

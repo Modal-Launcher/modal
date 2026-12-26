@@ -1,5 +1,6 @@
 using Modal.Core.Instances;
 using Modal.Core.Net;
+using Modal.Core.Security;
 using Modal.Core.Util;
 
 namespace Modal.Core.Mods;
@@ -198,10 +199,19 @@ public sealed class ModMatch(IModLookup lookup)
         InstalledMod Named(string file, bool enabled) => mine.FirstOrDefault(m => m.Mod.FileName == file && m.Mod.Enabled == enabled)?.Mod
             ?? mine.FirstOrDefault(m => m.Mod.FileName == file)?.Mod ?? throw new ModPlatformException($"{instance.Config.Name} has no mod {file}.");
 
+        // One of them on Modgrade's malware list, and none go in: a list is followed whole or not at all
+        await MalwareGuard.ReadyAsync(ct);
+        Stop(wanted.Select(w => MalwareGuard.Find(w.Mod.Source, w.Mod.ProjectId)));
+        static void Stop(IEnumerable<FlaggedProject?> flagged)
+        {
+            if (flagged.OfType<FlaggedProject>().ToList() is { Count: > 0 } found) throw new MalwareBlockedException(found, isItself: false);
+        }
+
         var filesTask = lookup.FilesAsync(wanted.Select(w => w.Mod).ToList(), ct);
         var projectsTask = lookup.ProjectsAsync(wanted.Select(w => (w.Mod.Source, w.Mod.ProjectId)).ToList(), ct);
         var files = await filesTask;
         var projects = await projectsTask;
+        Stop(files.Values.Select(MalwareGuard.Find));
 
         var adding = new List<MatchAdd>();
         var byHand = new List<(string, string)>();

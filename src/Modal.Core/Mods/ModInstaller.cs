@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Modal.Core.Instances;
 using Modal.Core.Net;
+using Modal.Core.Security;
 using Modal.Core.Util;
 
 namespace Modal.Core.Mods;
@@ -228,11 +229,13 @@ public sealed class ModInstaller
         if (!instance.SupportsMods)
             throw new ModPlatformException("Vanilla instances can't load mods. Create a Fabric, Forge, NeoForge or Quilt instance.");
 
+        await MalwareGuard.RequireAsync(source, projectId, ct);
         var provider = _providers[source];
         var config = instance.Config;
         var installed = InstalledProjects(instance);
 
         var toInstall = new List<ModFile>();
+        var malware = new List<FlaggedProject>(); // in what it needs
         var manual = new List<(string, string)>();
         var queued = new HashSet<string>();
         var queue = new Queue<(string ProjectId, string? VersionId, bool IsRoot)>();
@@ -243,6 +246,11 @@ public sealed class ModInstaller
             var (id, wantedVersion, isRoot) = queue.Dequeue();
             if (!queued.Add(id)) continue;
             if (!isRoot && installed.Contains((source, id))) continue;
+            if (!isRoot && MalwareGuard.Find(source, id) is { } flagged)
+            {
+                malware.Add(flagged);
+                continue;
+            }
 
             status?.Report(isRoot ? "Finding a compatible version" : "Resolving dependencies");
             var file = wantedVersion is not null
@@ -267,6 +275,13 @@ public sealed class ModInstaller
                 continue;
             }
 
+            if (isRoot) MalwareGuard.Require(file);
+            else if (MalwareGuard.Find(file) is { } bad)
+            {
+                malware.Add(bad);
+                continue;
+            }
+
             if (file.DownloadUrl is null)
             {
                 var project = await provider.GetProjectAsync(id, ct);
@@ -278,6 +293,7 @@ public sealed class ModInstaller
             foreach (var dep in file.RequiredDependencies)
                 queue.Enqueue((dep.ProjectId, dep.VersionId, false));
         }
+        if (malware.Count > 0) throw new MalwareBlockedException(malware, isItself: false);
 
         // Not into a mods folder the game turned into a link (it could lead anywhere). Downloads land under a random
         // name and are renamed into place, so a file link at a mod's name is replaced, not written through.
@@ -313,7 +329,8 @@ public sealed class ModInstaller
             var name = DownloadName(instance, instance.ModsDirectory, "", file.FileName, file.Source, file.ProjectId, identity, isMod: true, file.Sha1);
             var target = Path.Combine(instance.ModsDirectory, name);
             var existed = File.Exists(target);
-            await DownloadOnceAsync(new DownloadItem(file.DownloadUrl!, target, file.Sha1), ct);
+            var download = DownloadOnceAsync(new DownloadItem(file.DownloadUrl!, target, file.Sha1), ct);
+            await (file.ProjectId == projectId ? MalwareGuard.ItselfAsync(download) : download);
             if (file.ProjectId != projectId && !existed && InstalledModsService.ModIdOf(target) is { } modId
                 && presentIds.TryGetValue(modId, out var present)
                 && !string.Equals(Path.GetFullPath(present), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
@@ -441,6 +458,7 @@ public sealed class ModInstaller
         if (ContentTypes.NeedsLoader(type) && !instance.SupportsMods)
             throw new ModPlatformException("Vanilla instances can't load shaders. Use a Fabric, Forge, NeoForge or Quilt instance.");
 
+        await MalwareGuard.RequireAsync(source, projectId, ct);
         var provider = _providers[source];
         var config = instance.Config;
 
@@ -459,6 +477,7 @@ public sealed class ModInstaller
         var project = await provider.GetProjectAsync(projectId, ct);
         if (file is null)
             throw new ModPlatformException($"{project.Title} has no files to download.");
+        MalwareGuard.Require(file);
         if (file.DownloadUrl is null)
             return new ModInstallResult(Array.Empty<ModRecord>(), new[] { (project.Title, file.WebUrl) });
 
@@ -484,7 +503,7 @@ public sealed class ModInstaller
             var archive = Path.Combine(instance.Directory, ".download-" + Guid.NewGuid().ToString("N")[..8] + ".zip");
             try
             {
-                await Downloader.DownloadFileAsync(new DownloadItem(file.DownloadUrl, archive, file.Sha1), ct);
+                await MalwareGuard.ItselfAsync(Downloader.DownloadFileAsync(new DownloadItem(file.DownloadUrl, archive, file.Sha1), ct));
                 status?.Report($"Unpacking {project.Title}");
                 var folder = await Task.Run(() => ExtractWorld(archive, instance.SavesDirectory, project.Title), ct);
                 relative = Path.Combine("saves", folder);
@@ -506,7 +525,7 @@ public sealed class ModInstaller
             var identity = $"{file.Source}|{file.ProjectId}|{file.Sha1}|{file.DownloadUrl}";
             var name = DownloadName(instance, directory, folder, file.FileName, file.Source, file.ProjectId, identity, isMod: false, file.Sha1);
             var target = Path.Combine(directory, name);
-            await DownloadOnceAsync(new DownloadItem(file.DownloadUrl, target, file.Sha1), ct);
+            await MalwareGuard.ItselfAsync(DownloadOnceAsync(new DownloadItem(file.DownloadUrl, target, file.Sha1), ct));
             relative = Path.Combine(folder, name);
             folderForUpdate = folder;
         }

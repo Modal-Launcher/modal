@@ -8,7 +8,7 @@ publish = false
 description = "Runs Minecraft for Modal inside an OS sandbox, using Modrinth's modrinth-sandbox crate"
 
 [dependencies]
-# MIT OR Apache-2.0, (c) Modrinth. A copy of modrinth/code@7824492 (packages/modrinth-sandbox) with Modal's
+# MIT OR Apache-2.0, (c) Modrinth. A copy of modrinth/code@46880e1 (packages/modrinth-sandbox) with Modal's
 # security changes; see vendor/modrinth-sandbox/MODAL-CHANGES.md and THIRD-PARTY-NOTICES.txt.
 modrinth-sandbox = { path = "vendor/modrinth-sandbox" }
 # modrinth-sandbox leaves TLS to the app; its login proxy talks to Mojang over HTTPS.

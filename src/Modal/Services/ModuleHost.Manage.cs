@@ -360,6 +360,7 @@ public sealed partial class ModuleHost
             // A mod is a program that runs with the game: added only when the player says so, like a modpack.
             IModProvider provider = source == ModSource.CurseForge ? _services.CurseForge : _services.Modrinth;
             var info = await Task.Run(() => provider.GetProjectAsync(project, CancellationToken.None));
+            await Core.Security.MalwareGuard.RequireAsync(source, info.ProjectId, CancellationToken.None); // (never even asked about)
             var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Plus, BlockArt.For(instance), What: BlockArt.FromUrl(info.IconUrl, BlockArt.For(info.Title))), $"Add {info.Title} to {instance.Name}?",
                 "A mod from " + (source == ModSource.CurseForge ? "CurseForge" : "Modrinth") + ", with the mods it needs. Mods run as programs on your PC whenever the game starts.",
                 new[]
@@ -480,6 +481,15 @@ public sealed partial class ModuleHost
         if (string.IsNullOrWhiteSpace(project) || project.Length > 80) throw new ModuleException("Which modpack? { project: \"fabulously-optimized\" }");
         Limit($"packadd:{vm.Id}", 5, TimeSpan.FromMinutes(1), "That's more than 5 modpacks asked for in a minute.");
         var (plan, icon) = await _services.Modpacks.PrepareAsync(source, project, Prop(o, "version"));
+        try
+        {
+            await ModpackInstaller.RequireCleanAsync(plan, CancellationToken.None);
+        }
+        catch (Core.Security.MalwareBlockedException)
+        {
+            try { File.Delete(plan.Archive); } catch (IOException) { }
+            throw;
+        }
         var archive = new FileInfo(plan.Archive).Length;
         var total = archive + plan.Files.Where(f => !f.Optional).Sum(f => f.Size);
         var free = FreeBytes();

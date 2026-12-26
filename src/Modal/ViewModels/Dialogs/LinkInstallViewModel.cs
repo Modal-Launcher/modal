@@ -415,6 +415,7 @@ public sealed partial class LinkInstallViewModel : DialogViewModel
         }
         catch (Exception ex)
         {
+            if (MalwareBlockedViewModel.ShowFor(ex, services, BlockedWork.Install, hit.Title, hit.IconUrl)) return;
             services.Toasts.Error($"Couldn't install {hit.Title}",
                 ex is ModPlatformException ? ex.Message : "Check your internet connection and try again.");
         }

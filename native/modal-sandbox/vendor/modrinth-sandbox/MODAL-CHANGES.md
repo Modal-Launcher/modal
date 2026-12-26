@@ -1,7 +1,7 @@
 # Modal's changes to modrinth-sandbox
 
 This is Modrinth's `modrinth-sandbox` crate (MIT OR Apache-2.0, © Modrinth) from
-[modrinth/code](https://github.com/modrinth/code) at commit `7824492ad43c4dfdc131f89323708c8b42037a98`
+[modrinth/code](https://github.com/modrinth/code) at commit `46880e161bf415a2fd1dd5ece43fd2bbaa43b695`
 (`packages/modrinth-sandbox`). The licences are `LICENSE-MIT` and `LICENSE-APACHE` here.
 
 Left out of the copy: the agent's Gradle cache, `agent/obfuscation/mappings.tar.zst` and `generate.py` (not used to
@@ -26,19 +26,23 @@ Modal changed these, each marked "Modal" in the code:
    sandbox API on 127.0.0.1.
 3. **Nothing on `PATH` inside the home folder is exposed** (Linux, `src/backend/linux/bubblewrap.rs`).
    `~/.local/bin`, `~/bin` and the like hold the user's own scripts; only `PATH` entries containing home were skipped.
-4. **Each sandbox has its own app id** (Linux, `fake_flatpak_app_name`), derived from `app_container_name` (Modal
+4. **Each sandbox has its own app id** (Linux, `fake_flatpak_app_name`), derived from `sandbox_name` (Modal
    sends one per instance), so document-portal grants made for one instance aren't open to the others (or to the
    Modrinth App's sandbox).
 5. **Each game's home and AppData are its own on Windows** (`PERSISTENT_ENVIRONMENT` in `src/minecraft.rs`, and
    `src/backend/windows/appcontainer.rs` only filling in what the command doesn't set). `HOME`, `USERPROFILE`,
    `APPDATA`, `LOCALAPPDATA`, `TEMP` and `user.home` pointed at the AppContainer's own folders, which every game in
-   the container shares; with `persistent_dir` set they now point inside it, as on Linux.
+   the container shares; with `persistent_dir` set they now point inside it, as on Linux. The links to shared folders
+   that stand in the home (`linking.rs`) go into that home too. Windows overrides `LOCALAPPDATA`, `TEMP` and `TMP`
+   when it starts the game, with `Packages\<container>\AC` under the `LOCALAPPDATA` it was given: that folder is made in
+   the game's own AppData (`own_local_appdata`).
 6. **The game's home folders are repaired before use** (`repair_dir` in `src/minecraft.rs`). The game can write
    there, so it could leave a file or a link where a folder goes, making the next launch fail (or land elsewhere).
    Anything in the way is removed, never followed.
-7. **The AppContainer's own folders are emptied before each game** (`empty_folder`, Windows): `LocalState`,
-   `RoamingState`, `TempState` and `AC\Temp`, which every game in the container can write, so one instance's game
-   can't leave something there for another's.
+7. **The AppContainer's own folders are emptied before each game** (`empty_folder` and `empty_container_folder`,
+   Windows): `LocalState`, `RoamingState`, `TempState` and all of `AC` but the caches Windows and the graphics drivers
+   keep there (`KEPT_IN_CONTAINER`). Every game in the container can write them, so one instance's game can't leave
+   something there for another's.
 8. **SignalRGB's effects folder is read-only** (`signalrgb_effects_dir`). SignalRGB runs those effects outside any
    sandbox, and every instance shares the folder.
 9. **The game's file dialogs say the game is asking** (`handle_request_open_file_dialog`): the title starts with
@@ -147,7 +151,18 @@ Modal changed these, each marked "Modal" in the code:
 36. **The service listens on the port it was given** (`SandboxApiService::with_listener`). The port used to be
     chosen, let go and bound again, and when something else took it in between, the game was started pointing there
     anyway, sending it the service's secret and the stand-in token.
+37. **No access to Discord** (`get_discord_rpc_paths`, left out of `src/minecraft.rs`). Modrinth lets the game open
+    Discord's local socket for mods that set a status. Whatever can open it can also read which Discord account is
+    signed in, and Modal shows the game's status itself.
+38. **Showing a file in its folder works on Windows** (`src/api/desktop/open_dir.rs`). The path is canonical
+    (`\\?\C:\...`), which `ILCreateFromPathW` doesn't take, so nothing opened. What the game asks to be shown is checked
+    like a file it opens (23).
+39. **Files moved into the game's folders can be read right away** (Windows, `src/backend/windows/moved_in.rs`). A file
+    moved from elsewhere on the drive keeps its permissions, so a shader pack dragged from Downloads into the open
+    shader pack folder couldn't be read until the next launch. The folders the game may change are watched, and what's
+    moved in inherits from its folder. Links, hard links, files that lead outside the folder and ones with inheriting
+    turned off are left alone.
 
-`cargo test modal_tests` checks the first, sixth, fourteenth, eighteenth and twenty-second (X authority
-renumbering, reading abstract socket names, telling an abstract session bus, random display numbers, the proxy's
+`cargo test modal_tests` checks the first, sixth, seventh, fourteenth, eighteenth, twenty-second, thirty-eighth and
+thirty-ninth (X authority renumbering, reading abstract socket names, telling an abstract session bus, random display numbers, the proxy's
 methods); `pulse_proxy`'s own test checks the filter's reading of requests.

@@ -41,7 +41,7 @@ internal readonly record struct Dress()
 /// One piece of a block that comes apart: how far it is from its place, and its size there. <c>Inside</c> colors the
 /// sides that aren't the block's own outside, as strongly as its alpha.
 /// </summary>
-internal readonly record struct Bit(Spot Away, double Size = 1, double Spin = 0, double Yaw = 0, double Fade = 1, double Light = 0, Color Inside = default);
+internal readonly record struct Bit(Spot Away, double Size = 1, double Spin = 0, double Yaw = 0, double Fade = 1, double Light = 0, Color Inside = default, Color Wash = default);
 
 /// <summary>
 /// What a scene draws on: a view from above at the logo's angle (30°), with the pieces every scene is put together from.
@@ -307,7 +307,7 @@ internal sealed class Stage
         using var spin = Turned(P(middle), bit.Spin);
         var (cos, sin) = (Math.Cos(bit.Yaw), Math.Sin(bit.Yaw));
         Point At(double dx, double dy, double dz) => P(middle + new Spot((dx * cos - dy * sin) * h, (dx * sin + dy * cos) * h, dz * h));
-        var dress = new Dress { Light = bit.Light };
+        var dress = new Dress { Light = bit.Light, Wash = bit.Wash };
         Color Inner(Color own, Color tone) => own.Shaded(0.16).Towards(Color.FromRgb(tone.R, tone.G, tone.B), bit.Inside.A / 255.0);
         var part = 1.0 / n;
         var up = (n - 1 - z) * part;

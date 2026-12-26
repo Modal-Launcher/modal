@@ -979,6 +979,7 @@ public sealed partial class ModuleHost
         if (!server.HasPlugins) throw new ModuleException($"{server.SoftwareName} servers don't run plugins.");
         if (project.Length is 0 or > 80) throw new ModuleException("Which plugin?");
         var info = await Task.Run(() => _services.Modrinth.GetProjectAsync(project, CancellationToken.None));
+        await Core.Security.MalwareGuard.RequireAsync(ModSource.Modrinth, info.ProjectId, CancellationToken.None); // (never even asked about)
         var allowed = await ConsentAsync(vm, new ModuleConsentViewModel(vm, new(LucideIconKind.Plus, BlockArt.For(server), What: BlockArt.FromUrl(info.IconUrl, BlockArt.For(info.Title))), $"Add {info.Title} to {server.Name}?", "A plugin from Modrinth, with the plugins it needs. Plugins run as programs on your PC whenever the server is on.",
             new[] { new ModuleConsentDetail("Plugin", info.Title), new ModuleConsentDetail("Server", server.Name), new ModuleConsentDetail("Page", info.WebUrl) }, "Add plugin", warning: "Only allow plugins you trust."));
         if (!allowed) return new { added = Array.Empty<string>() };

@@ -95,17 +95,29 @@ public sealed class ModCatalog(ModrinthClient modrinth, CurseForgeClient curseFo
 {
     private IModProvider Provider(ModSource source) => source == ModSource.CurseForge ? curseForge : modrinth;
 
+    /// <summary>A file on Modgrade's malware list counts as none: the switch does without it.</summary>
+    private static async Task<ModFile?> CleanAsync(ModFile? file, CancellationToken ct)
+    {
+        if (file is null) return null;
+        await Security.MalwareGuard.ReadyAsync(ct);
+        return Security.MalwareGuard.Find(file) is null ? file : null;
+    }
+
     public async Task<IReadOnlyDictionary<string, ModSearchHit>> IdentifyAsync(IReadOnlyCollection<string> sha1s, CancellationToken ct) =>
         (await modrinth.FindByFileHashesAsync(sha1s, ct)).ToDictionary(p => p.Key, p => p.Value.Project, StringComparer.OrdinalIgnoreCase);
 
-    public Task<IReadOnlyDictionary<string, ModFile>> BestByFileAsync(IReadOnlyCollection<string> sha1s, string gameVersion, LoaderType loader, CancellationToken ct) =>
-        modrinth.GetBestFilesAsync(sha1s, gameVersion, loader, ct);
+    public async Task<IReadOnlyDictionary<string, ModFile>> BestByFileAsync(IReadOnlyCollection<string> sha1s, string gameVersion, LoaderType loader, CancellationToken ct)
+    {
+        await Security.MalwareGuard.ReadyAsync(ct);
+        return (await modrinth.GetBestFilesAsync(sha1s, gameVersion, loader, ct)).Where(f => Security.MalwareGuard.Find(f.Value) is null)
+            .ToDictionary(f => f.Key, f => f.Value, StringComparer.OrdinalIgnoreCase);
+    }
 
     public async Task<ModFile?> BestAsync(ModSource source, string projectId, string gameVersion, LoaderType loader, CancellationToken ct) =>
-        Provider(source).IsAvailable ? await Provider(source).GetBestFileAsync(projectId, gameVersion, loader, ct) : null;
+        Provider(source).IsAvailable ? await CleanAsync(await Provider(source).GetBestFileAsync(projectId, gameVersion, loader, ct), ct) : null;
 
     public async Task<ModFile?> FileAsync(ModSource source, string projectId, string versionId, CancellationToken ct) =>
-        Provider(source).IsAvailable ? await Provider(source).GetFileAsync(projectId, versionId, ct) : null;
+        Provider(source).IsAvailable ? await CleanAsync(await Provider(source).GetFileAsync(projectId, versionId, ct), ct) : null;
 
     public async Task<IReadOnlyDictionary<(ModSource, string), ModProject>> ProjectsAsync(IReadOnlyCollection<(ModSource Source, string Id)> projects, CancellationToken ct)
     {

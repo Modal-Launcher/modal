@@ -1426,3 +1426,16 @@ This video, on its own page	Este vídeo, en su propia página
 Channel	Canal
 They apply to videos you watch in Modal too	También se aplican a los vídeos que ves en Modal
 What Google does with your data	Qué hace Google con tus datos
+The mods weren't changed	Los mods no se han cambiado
+Modgrade found malware in it, so Modal didn't install it.	Modgrade ha encontrado malware en él, así que Modal no lo ha instalado.
+Modgrade found malware in the new version, so Modal didn't install it.	Modgrade ha encontrado malware en la nueva versión, así que Modal no la ha instalado.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Necesita {0}, y Modgrade ha encontrado malware ahí. Modal no ha instalado ninguno de los dos.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Necesita otros {0:n} proyectos en los que Modgrade ha encontrado malware. Modal no ha instalado ninguno.
+Modgrade found malware in one of its files, so Modal didn't install it.	Modgrade ha encontrado malware en uno de sus archivos, así que Modal no lo ha instalado.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	Modgrade ha encontrado malware en {0:n} de sus archivos, así que Modal no lo ha instalado.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	Modgrade ha encontrado malware en uno de los mods de la lista, así que Modal no ha cambiado ninguno.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	Modgrade ha encontrado malware en {0:n} de los mods de la lista, así que Modal no ha cambiado ninguno.
+Modgrade's report	Informe de Modgrade
+Open on Modgrade	Abrir en Modgrade
+Modgrade found malware in {0}, so Modal didn't download it.	Modgrade ha encontrado malware en {0}, así que Modal no lo ha descargado.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade ha encontrado malware en {0:n} proyectos, así que Modal no los ha descargado.

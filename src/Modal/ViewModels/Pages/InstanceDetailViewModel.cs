@@ -372,7 +372,8 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         var files = new FileBrowserViewModel(_services, Instance.Model.GameDirectory, Instance.Name,
             warning: () => Instance.IsRunning
                 ? "Minecraft is running. Some mods save their settings when the game closes, which can undo changes made now."
-                : null);
+                : null,
+            modalRoot: _services.Paths.Root);
         // Weakly: the instance outlives this page (see Weak)
         Weak.OnPropertyChanged(Instance, files, static (f, e) =>
         {
@@ -762,6 +763,8 @@ public sealed partial class InstanceDetailViewModel : PageViewModel
         }
         catch (Exception ex)
         {
+            if (MalwareBlockedViewModel.ShowFor(ex, _services, BlockedWork.Update, row.Name,
+                    row switch { InstalledModViewModel mod => BlockArt.For(mod), ContentItemViewModel item => BlockArt.For(item), _ => BlockArt.For(row.Name) })) return;
             _services.Toasts.Error($"Couldn't update {row.Name}", ex is ModPlatformException ? ex.Message : "Check your internet connection and try again.");
         }
         finally

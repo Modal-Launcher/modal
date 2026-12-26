@@ -17,7 +17,7 @@ public sealed record MalwareMatch(string Path, string Title, string Url);
 
 /// <summary>
 /// Modgrade's list of Minecraft projects with confirmed malware (https://modgrade.com/api), kept as a file on this PC
-/// and checked against an instance's files before every start.
+/// and checked against an instance's files before every start, and before anything is installed (<see cref="MalwareGuard"/>).
 /// </summary>
 /// <remarks>
 /// The whole list is downloaded, never a question about one file, so Modgrade doesn't learn which mods anyone has: the
@@ -69,14 +69,15 @@ public sealed class ModgradeList
     /// game's log about what happened, or null when nothing needed doing. Never throws for a network problem: the copy
     /// here (if any) stays in use.
     /// </summary>
-    public async Task<string?> RefreshIfStaleAsync(CancellationToken ct)
+    /// <param name="patience">How long to wait for Modgrade (a game's start waits 15 seconds at most).</param>
+    public async Task<string?> RefreshIfStaleAsync(CancellationToken ct, TimeSpan? patience = null)
     {
         var last = LastChecked;
         if (last is { } at && DateTimeOffset.Now - at < RefreshAfter) return null;
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            timeout.CancelAfter(patience ?? TimeSpan.FromSeconds(15));
             using var request = new HttpRequestMessage(HttpMethod.Get, FeedUrl);
             var etag = last is null ? null : ReadEtag();
             if (etag is not null && EntityTagHeaderValue(etag) is { } tag) request.Headers.IfNoneMatch.Add(tag);
@@ -103,6 +104,47 @@ public sealed class ModgradeList
         {
             return (File.Exists(ListFile) ? "Couldn't update Modgrade's malware list; using the one from before: " : "Couldn't get Modgrade's malware list: ") + ex.Message;
         }
+    }
+
+    private Task? _refreshing;
+    private DateTimeOffset _triedAt = DateTimeOffset.MinValue;
+
+    /// <summary>How long installs go by the copy here after Modgrade couldn't be reached, instead of waiting for it each time.</summary>
+    private static readonly TimeSpan TryAgainAfter = TimeSpan.FromMinutes(5);
+
+    /// <summary>How long the first download may take, when there's no copy here to go by: Modgrade can take 15 seconds to answer.</summary>
+    private static readonly TimeSpan FirstPatience = TimeSpan.FromSeconds(45);
+
+    /// <summary>
+    /// <see cref="RefreshIfStaleAsync"/> for installs, of which many can run at once: they wait for the same download.
+    /// Discover asks for it as it opens, so it's usually there by the time something is installed.
+    /// </summary>
+    public Task EnsureFreshAsync(CancellationToken ct)
+    {
+        Task refreshing;
+        lock (_gate)
+        {
+            if (_refreshing is not { IsCompleted: false })
+            {
+                if (LastChecked is { } at && DateTimeOffset.Now - at < RefreshAfter) return Task.CompletedTask;
+                if (DateTimeOffset.Now - _triedAt < TryAgainAfter) return Task.CompletedTask;
+                _triedAt = DateTimeOffset.Now;
+                var patience = File.Exists(ListFile) ? (TimeSpan?)null : FirstPatience;
+                _refreshing = Task.Run(() => RefreshIfStaleAsync(CancellationToken.None, patience), CancellationToken.None);
+            }
+            refreshing = _refreshing;
+        }
+        return refreshing.WaitAsync(ct);
+    }
+
+    /// <summary>What the list says about a project on a platform, or about a file by its SHA-1. Null when it's on neither.</summary>
+    public FlaggedProject? Find(ModSource source, string? projectId, string? sha1)
+    {
+        if (Load() is not { } list) return null;
+        if (projectId is { Length: > 0 } && list.WholeProjects.TryGetValue((source, projectId), out var project)
+            || sha1 is { Length: > 0 } && list.Files.TryGetValue(sha1, out project))
+            return new FlaggedProject(project.Title, project.Url, project.Does);
+        return null;
     }
 
     /// <summary>Whether there's a list here to check against.</summary>
@@ -220,7 +262,7 @@ public sealed class ModgradeList
 
     // ------------------------------------------------------------------ the list
 
-    private sealed record Project(string Title, string Url);
+    private sealed record Project(string Title, string Url, string? Does);
 
     private sealed record Parsed(Dictionary<string, Project> Files, Dictionary<(ModSource, string), Project> WholeProjects, int Projects);
 
@@ -253,19 +295,33 @@ public sealed class ModgradeList
             var title = Text(node["title"]) ?? Text(node["slug"]) ?? "A project";
             var url = Text(node["url"]) ?? "https://modgrade.com/";
             if (!url.StartsWith("https://modgrade.com/", StringComparison.OrdinalIgnoreCase)) url = "https://modgrade.com/"; // only ever a link to Modgrade
-            var project = new Project(title, url);
+            var project = new Project(title, url, Brief(Text(node["does"])));
 
             if (node["affected_files"] is JsonArray affected)
                 foreach (var file in affected)
                     if (Text(file?["sha1"]) is { Length: 40 } sha1) files[sha1] = project;
 
-            // A project that is malware as a whole: every file of it, on each site it has malware on
-            if (Text(node["malware_scope"]) != "project") continue;
+            // A project that is malware as a whole: every file of it, on each site it has malware on. And a modpack with
+            // malware in it, which the list has no files of (its own are in the entry of the mod it ships).
+            if (Text(node["malware_scope"]) != "project" && Text(node["type"]) != "modpack") continue;
             foreach (var (site, source) in new[] { ("modrinth", ModSource.Modrinth), ("curseforge", ModSource.CurseForge) })
                 if (node["platforms"]?[site] is JsonObject platform && platform["has_malware"]?.GetValue<bool>() == true && Text(platform["id"]) is { Length: > 0 } id)
                     whole[(source, id)] = project;
         }
         return new Parsed(files, whole, projects.Count);
+    }
+
+    /// <summary>
+    /// Modgrade's words on what it does, as one short sentence: they start in the middle of one ("downloads and runs
+    /// hidden code"). Longer accounts of how it was found out are left to its page.
+    /// </summary>
+    private static string? Brief(string? does)
+    {
+        does = does?.Trim();
+        if (does is not { Length: > 0 } || !char.IsLower(does[0])) return null;
+        var end = does.IndexOf(". ", StringComparison.Ordinal);
+        if (end > 0) does = does[..end];
+        return does.Length > 240 ? null : char.ToUpperInvariant(does[0]) + does[1..].TrimEnd('.') + ".";
     }
 
     /// <summary>A JSON value as text: a string, or a number (CurseForge's ids are numbers).</summary>

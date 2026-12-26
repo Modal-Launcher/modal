@@ -1425,3 +1425,16 @@ This video, on its own page	Este vídeo, na própria página
 Channel	Canal
 They apply to videos you watch in Modal too	Também valem para os vídeos que você vê no Modal
 What Google does with your data	O que o Google faz com seus dados
+The mods weren't changed	Os mods não foram alterados
+Modgrade found malware in it, so Modal didn't install it.	O Modgrade encontrou malware nele, então o Modal não o instalou.
+Modgrade found malware in the new version, so Modal didn't install it.	O Modgrade encontrou malware na nova versão, então o Modal não a instalou.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Ele precisa de {0}, e o Modgrade encontrou malware ali. O Modal não instalou nenhum dos dois.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Ele precisa de outros {0:n} projetos em que o Modgrade encontrou malware. O Modal não instalou nenhum deles.
+Modgrade found malware in one of its files, so Modal didn't install it.	O Modgrade encontrou malware em um dos arquivos, então o Modal não o instalou.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	O Modgrade encontrou malware em {0:n} dos arquivos, então o Modal não o instalou.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	O Modgrade encontrou malware em um dos mods da lista, então o Modal não alterou nenhum.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	O Modgrade encontrou malware em {0:n} dos mods da lista, então o Modal não alterou nenhum.
+Modgrade's report	Relatório do Modgrade
+Open on Modgrade	Abrir no Modgrade
+Modgrade found malware in {0}, so Modal didn't download it.	O Modgrade encontrou malware em {0}, então o Modal não o baixou.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	O Modgrade encontrou malware em {0:n} projetos, então o Modal não os baixou.

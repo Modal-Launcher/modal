@@ -91,6 +91,7 @@ public static class ServerPlugins
     {
         var platforms = Platforms(server.Config.Software);
         if (platforms.Count == 0) throw new ModPlatformException($"{ServerSoftwares.DisplayName(server.Config.Software)} servers don't run plugins.");
+        await MalwareGuard.RequireAsync(ModSource.Modrinth, projectId, ct);
 
         var gate = Locks.GetOrAdd(Path.GetFullPath(server.Directory), _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);
@@ -110,12 +111,19 @@ public static class ServerPlugins
             var queue = new Queue<(string ProjectId, string? VersionId, bool IsMain)>();
             var seen = new HashSet<string>(StringComparer.Ordinal) { projectId };
             queue.Enqueue((projectId, versionId, true));
+            var malware = new List<FlaggedProject>(); // in what it needs
+            var toInstall = new List<(string Id, ModProject Project, ModFile File)>();
 
             while (queue.Count > 0 && seen.Count <= MaxDependencies + 1)
             {
                 var (id, wanted, isMain) = queue.Dequeue();
                 // What it needs and is already there stays as it is; the plugin itself is installed again (an update).
                 if (!isMain && present.Contains(id)) continue;
+                if (!isMain && MalwareGuard.Find(ModSource.Modrinth, id) is { } flagged)
+                {
+                    malware.Add(flagged);
+                    continue;
+                }
 
                 status?.Report(isMain ? "Finding a compatible version" : "Finding what it needs");
                 var file = wanted is not null
@@ -136,16 +144,29 @@ public static class ServerPlugins
                     missing.Add(project.Title);
                     continue;
                 }
+                if (isMain) MalwareGuard.Require(file);
+                else if (MalwareGuard.Find(file) is { } bad)
+                {
+                    malware.Add(bad);
+                    continue;
+                }
                 if (file.DownloadUrl is null)
                 {
                     manual.Add((project.Title, file.WebUrl));
                     continue;
                 }
                 if (isMain) otherVersion = forOther;
+                toInstall.Add((id, project, file));
+                foreach (var dep in file.RequiredDependencies)
+                    if (seen.Add(dep.ProjectId)) queue.Enqueue((dep.ProjectId, dep.VersionId, false));
+            }
+            if (malware.Count > 0) throw new MalwareBlockedException(malware, isItself: false);
 
+            foreach (var (id, project, file) in toInstall)
+            {
                 status?.Report($"Downloading {project.Title}");
                 var name = FileName(index, dir, file.FileName, id);
-                await Downloader.DownloadFileAsync(new DownloadItem(file.DownloadUrl, Path.Combine(dir, name), file.Sha1), ct);
+                await Downloader.DownloadFileAsync(new DownloadItem(file.DownloadUrl!, Path.Combine(dir, name), file.Sha1), ct);
 
                 // An update replaces the project's old file (turned off or not).
                 foreach (var old in index.Where(e => e.Value.ProjectId == id && !string.Equals(e.Key, name, StringComparison.OrdinalIgnoreCase)).ToList())
@@ -166,10 +187,6 @@ public static class ServerPlugins
                 };
                 index[name] = record;
                 installed.Add(record);
-                present.Add(id);
-
-                foreach (var dep in file.RequiredDependencies)
-                    if (seen.Add(dep.ProjectId)) queue.Enqueue((dep.ProjectId, dep.VersionId, false));
             }
 
             ModalJson.WriteFile(IndexPath(server), index);

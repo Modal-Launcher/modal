@@ -174,6 +174,15 @@ if (command is "buttons")
 if (command is "popups")
     return Modal.Smoke.PopupRulesSmoke.Run();
 
+if (command is "malware")
+{
+    // `malware x`: nothing on Modgrade's list can be downloaded, whichever way it comes in (made-up platforms and files, in
+    // a temporary folder). No network needed.
+    var failures = await Modal.Smoke.MalwareSmoke.RunAsync();
+    Console.WriteLine(failures == 0 ? "malware: all checks passed" : $"malware: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
 if (command is "screenshots")
 {
     // `screenshots x`: the Screenshots page's categories. No network needed.

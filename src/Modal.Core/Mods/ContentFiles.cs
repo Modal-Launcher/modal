@@ -81,15 +81,17 @@ public static class ContentFiles
     private static AddedContent CopyInto(Instance instance, string path, ContentType type)
     {
         var dir = System.IO.Path.Combine(instance.GameDirectory, ContentTypes.Folder(type));
-        // Not into a folder the game turned into a link (it could lead anywhere).
-        Util.SafeFiles.EnsureNoLink(instance.GameDirectory, dir);
+        // Not into a folder the game turned into a link (it could lead anywhere). Sync's own links, to the resource or
+        // shader packs instances share, are fine.
+        var modalRoot = System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(instance.Directory));
+        Util.SafeFiles.EnsureNoLink(instance.GameDirectory, dir, modalRoot);
         Directory.CreateDirectory(dir);
         var target = System.IO.Path.Combine(dir, System.IO.Path.GetFileName(path));
         // Already where it belongs (dropped from its own folder): copying it onto itself could only empty it.
         if (Security.SafePaths.SameFile(path, target)) return new AddedContent(path, type, null, target);
         // Copied whole beside it first, then put in place (Util.SafeFiles): a copy that fails half way leaves the file
         // that was there as it was, and a link there (the game's) is replaced, never written through.
-        Util.SafeFiles.CopyInto(instance.GameDirectory, path, target);
+        Util.SafeFiles.CopyInto(instance.GameDirectory, path, target, modalRoot);
         // A file turned off in Modal has ".disabled" on the end: the new copy replaces it, turned on (once the copy is in)
         var disabled = target + InstalledModsService.DisabledSuffix;
         if (File.Exists(disabled) && !Security.SafePaths.SameFile(path, disabled)) File.Delete(disabled);

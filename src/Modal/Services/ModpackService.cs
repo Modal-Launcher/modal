@@ -39,6 +39,7 @@ public sealed class ModpackService
         ModpackPlan plan;
         try
         {
+            await Core.Security.MalwareGuard.RequireAsync(hit.Source, hit.ProjectId, CancellationToken.None);
             if (InstancesOf(hit.Source, hit.ProjectId).Count > 0)
             {
                 status?.Report("Finding the newest version");
@@ -57,7 +58,8 @@ public sealed class ModpackService
         }
         catch (Exception ex)
         {
-            _services.Toasts.Error($"Couldn't install {hit.Title}", Message(ex));
+            if (!MalwareBlockedViewModel.ShowFor(ex, _services, BlockedWork.InstallPack, hit.Title, hit.IconUrl))
+                _services.Toasts.Error($"Couldn't install {hit.Title}", Message(ex));
             return null;
         }
         return await InstallPlanAsync(plan, hit.IconUrl);
@@ -135,6 +137,18 @@ public sealed class ModpackService
 
     internal async Task<InstanceViewModel?> InstallPlanAsync(ModpackPlan plan, string? iconUrl)
     {
+        // Malware in it: not even the instance is made
+        try
+        {
+            await ModpackInstaller.RequireCleanAsync(plan, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            try { File.Delete(plan.Archive); } catch { /* Modal's own copy in the cache, cleared some other time */ }
+            var work = plan.ProjectId.Length > 0 ? BlockedWork.InstallPack : BlockedWork.Import;
+            if (!MalwareBlockedViewModel.ShowFor(ex, _services, work, plan.Title, iconUrl)) _services.Toasts.Error($"Couldn't install {plan.Title}", Message(ex));
+            return null;
+        }
         // A draft until it's whole: one left half installed when Modal closed isn't listed as a finished pack, but cleared away.
         using var draft = _services.Instances.Draft(new InstanceConfig
         {
@@ -208,7 +222,7 @@ public sealed class ModpackService
             _services.InstanceStore.Remove(vm);
             draft.Dispose(); // (its files go; any still in use, the next time Modal starts)
             if (ex is OperationCanceledException) _services.Toasts.Info($"Stopped installing {plan.Title}");
-            else _services.Toasts.Error($"Couldn't install {plan.Title}", Message(ex));
+            else if (!MalwareBlockedViewModel.ShowFor(ex, _services, BlockedWork.InstallPack, plan.Title, iconUrl)) _services.Toasts.Error($"Couldn't install {plan.Title}", Message(ex));
             return null;
         }
         finally
@@ -368,7 +382,7 @@ public sealed class ModpackService
             vm.State = InstanceState.Idle;
             vm.Refresh();
             if (ex is OperationCanceledException) _services.Toasts.Info($"Stopped updating {name}");
-            else _services.Toasts.Error($"Couldn't update {name}", Message(ex));
+            else if (!MalwareBlockedViewModel.ShowFor(ex, _services, BlockedWork.UpdatePack, name, Controls.Scenes.BlockArt.For(vm))) _services.Toasts.Error($"Couldn't update {name}", Message(ex));
             return false;
         }
         finally

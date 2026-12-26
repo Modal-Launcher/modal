@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Modal.Core.Security;
 using Modal.Core.Util;
 
 namespace Modal.Core.Net;
@@ -117,6 +118,7 @@ public static class Downloader
     private static async Task DownloadFileAsync(DownloadItem item, CancellationToken ct, Action<long>? onBytes)
     {
         var url = SecureUrl(item.Url);
+        MalwareGuard.RequireDownload(url, item.Sha1);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(item.Path)!);
         var temp = item.Path + "." + Guid.NewGuid().ToString("N")[..8] + ".part";
         Exception? lastError = null;
@@ -144,17 +146,15 @@ public static class Downloader
                     }
                 }
 
-                if (!string.IsNullOrEmpty(item.Sha1))
-                {
-                    var actual = Convert.ToHexString(sha1.GetHashAndReset()).ToLowerInvariant();
-                    if (!string.Equals(actual, item.Sha1, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException($"Checksum mismatch for {System.IO.Path.GetFileName(item.Path)}");
-                }
+                var actual = Convert.ToHexString(sha1.GetHashAndReset()).ToLowerInvariant();
+                if (!string.IsNullOrEmpty(item.Sha1) && !string.Equals(actual, item.Sha1, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"Checksum mismatch for {System.IO.Path.GetFileName(item.Path)}");
+                MalwareGuard.RequireDownload(url, actual); // (not every platform says a file's hash beforehand)
 
                 File.Move(temp, item.Path, overwrite: true);
                 return;
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            catch (Exception ex) when (ex is MalwareBlockedException || ex is OperationCanceledException && ct.IsCancellationRequested)
             {
                 TryDelete(temp);
                 throw;

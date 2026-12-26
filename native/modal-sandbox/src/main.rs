@@ -267,8 +267,8 @@ async fn run() -> Result<i32, Failure> {
     let mut command =
         setup_minecraft_command(command).await.stage(LAUNCH_FILES_FAILED, "preparing the game's files for the sandbox")?;
     // Modal's own sandbox, separate from the Modrinth App's.
-    command.app_container_name = container.into();
-    command.app_container_description = "Sandbox for Minecraft started by the Modal launcher".into();
+    command.sandbox_name = container.into();
+    command.sandbox_description = "Sandbox for Minecraft started by the Modal launcher".into();
 
     let mut child = env.spawn(command).await.map_err(|err| {
         let err: anyhow::Error = err.into();

@@ -61,6 +61,7 @@ public sealed class AppServices
         ModInstaller = new ModInstaller(new IModProvider[] { Modrinth, CurseForge });
         ModUpdates = new ModUpdates(Modrinth, CurseForge);
         Modgrade = new Core.Security.ModgradeList(Paths);
+        Core.Security.MalwareGuard.List = Modgrade;
 
         Toasts = new ToastService();
         Dialogs = new DialogService();

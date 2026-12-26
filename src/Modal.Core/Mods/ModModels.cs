@@ -310,7 +310,7 @@ public interface IModProvider
     Task<ModFile?> GetFileAsync(string projectId, string versionId, CancellationToken ct = default);
 }
 
-public sealed class ModPlatformException : Exception
+public class ModPlatformException : Exception
 {
     public ModPlatformException(string message, Exception? inner = null) : base(message, inner) { }
 }
