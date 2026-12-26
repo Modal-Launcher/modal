@@ -158,6 +158,7 @@ public sealed partial class ModpackInstaller
         try
         {
             progress?.Report(("Comparing versions", 0.02));
+            await RequireCleanAsync(target, ct);
             // An update that was stopped half way (Modal closed, the PC turned off) is put back first: its files wait in
             // the staging folder, and only its undo list says where they belong.
             if (!RecoverInterruptedUpdate(instance)) throw new ModPlatformException(FilesInUse);

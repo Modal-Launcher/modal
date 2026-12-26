@@ -20,6 +20,47 @@ public sealed record ReleaseNotes(string Version, string Name, DateTime Released
     /// <summary>Newest first.</summary>
     public static IReadOnlyList<ReleaseNotes> All { get; } = new ReleaseNotes[]
     {
+        new("2.1.0", "Modal 2.1", new DateTime(2026, 12, 26),
+            new[]
+            {
+                "Modal 2.1 checks what you install for known malware, and fixes shader packs that you drag into a game or an instance. It also brings the game sandbox up to date.",
+                "Modal 2.0 looked for malware when you started a game. Now it also looks when you click Install. If Modgrade has found malware in something, Modal doesn't install it, and a pop-up says what the malware does and links to Modgrade's report. That goes for mods, modpacks, resource packs, shaders, data packs, worlds and server plugins, and for updates, install links and mod lists from friends too.",
+                "Sometimes a mod is fine but needs another one that's on Modgrade's list. Modal then installs neither, and tells you which one it was. It also looks at the files inside a modpack before it makes the instance.",
+                "The check uses a copy of Modgrade's list on your PC, so nobody is told what you install. It can't find malware that hasn't been reported yet. Files you drag in yourself are checked when the game starts, as before.",
+                "If you use the sandbox on Windows, you may have dragged a shader pack into the shader pack folder and found that the game couldn't open it. Windows keeps a file's old permissions when you move it, and those kept the sandboxed game out until you restarted it. The sandbox now corrects them when the file arrives. This works for resource packs, mods and worlds as well.",
+                "Dropping a shader pack on an instance in Modal didn't work either if your instances share their shader packs through Sync. Modal thought a game had made the link to the shared folder, and refused the file. The Content and Files tabs now accept it.",
+                "Modal's sandbox is based on the one Modrinth makes, and we moved to its newest version. It fixes some Forge versions that didn't start. On Windows, VR mods like Vivecraft can read your VR settings, and mods can open a folder or show a file in Explorer.",
+                "While we were at it, we found that a sandboxed game on Windows could see files that another instance's game had left in a folder they share. Modal now empties that folder before each game. The sandbox is still off unless you turn it on in Settings.",
+            },
+            new ReleaseChanges[]
+            {
+                new("Malware", new[]
+                {
+                    "Modal doesn't install anything that's on Modgrade's malware list. A pop-up says what the malware does, with a link to the report.",
+                    "If a mod needs one that's on the list, neither is installed.",
+                    "A modpack with a file from the list isn't installed. Modal checks this before it makes the instance.",
+                    "Updates, install links, mod lists from friends and downloads by modules are checked too.",
+                    "Modal gets the list when you open Discover. If it has never been able to download it, installs aren't checked, and it tries again when you start a game.",
+                }),
+                new("Shader packs and other files", new[]
+                {
+                    "With the sandbox on in Windows, files you move into a running game's folders can be read right away. You had to restart the game before.",
+                    "You can drop shader packs and resource packs on an instance that shares them through Sync.",
+                }),
+                new("Sandbox", new[]
+                {
+                    "It's based on the newest version of Modrinth's sandbox.",
+                    "Some Forge versions that didn't start in the sandbox do now.",
+                    "VR mods can read your VR settings on Windows.",
+                    "Mods can open folders and show files in Explorer.",
+                    "It changes fewer Windows permissions when a game starts.",
+                    "A game can't see files that another instance's game left in the sandbox's shared folder.",
+                }),
+                new("Other changes", new[]
+                {
+                    "Escape closes a pop-up that opens right after you click Install. It did nothing before.",
+                }),
+            }),
         new("2.0.0", "Modal 2.0", new DateTime(2026, 12, 24),
             new[]
             {

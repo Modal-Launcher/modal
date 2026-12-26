@@ -1425,3 +1425,16 @@ This video, on its own page	Cette vidéo, sur sa propre page
 Channel	Chaîne
 They apply to videos you watch in Modal too	Elles s'appliquent aussi aux vidéos regardées dans Modal
 What Google does with your data	Ce que Google fait de vos données
+The mods weren't changed	Les mods n'ont pas été modifiés
+Modgrade found malware in it, so Modal didn't install it.	Modgrade y a détecté un logiciel malveillant, donc Modal ne l'a pas installé.
+Modgrade found malware in the new version, so Modal didn't install it.	Modgrade a détecté un logiciel malveillant dans la nouvelle version, donc Modal ne l'a pas installée.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Il a besoin de {0}, où Modgrade a détecté un logiciel malveillant. Modal n'a installé ni l'un ni l'autre.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Il a besoin de {0:n} autres projets où Modgrade a détecté un logiciel malveillant. Modal n'en a installé aucun.
+Modgrade found malware in one of its files, so Modal didn't install it.	Modgrade a détecté un logiciel malveillant dans l'un de ses fichiers, donc Modal ne l'a pas installé.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	Modgrade a détecté un logiciel malveillant dans {0:n} de ses fichiers, donc Modal ne l'a pas installé.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	Modgrade a détecté un logiciel malveillant dans l'un des mods de la liste, donc Modal n'en a modifié aucun.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	Modgrade a détecté un logiciel malveillant dans {0:n} des mods de la liste, donc Modal n'en a modifié aucun.
+Modgrade's report	Rapport de Modgrade
+Open on Modgrade	Ouvrir sur Modgrade
+Modgrade found malware in {0}, so Modal didn't download it.	Modgrade a détecté un logiciel malveillant dans {0}, donc Modal ne l'a pas téléchargé.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade a détecté un logiciel malveillant dans {0:n} projets, donc Modal ne les a pas téléchargés.

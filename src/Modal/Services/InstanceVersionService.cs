@@ -311,7 +311,8 @@ public sealed class InstanceVersionService(AppServices services)
             vm.State = InstanceState.Idle;
             if (!added) InstanceVersions.Discard(vm.Model, newKey); // its half-made place goes
             if (ex is OperationCanceledException) services.Toasts.Info($"Stopped: {stage}");
-            else services.Toasts.Error($"Couldn't finish: {stage}", ex is HttpRequestException ? "Check your internet connection and try again." : ex.Message);
+            else if (!ViewModels.Dialogs.MalwareBlockedViewModel.ShowFor(ex, services, ViewModels.Dialogs.BlockedWork.UpdatePack, vm.Name, Controls.Scenes.BlockArt.For(vm)))
+                services.Toasts.Error($"Couldn't finish: {stage}", ex is HttpRequestException ? "Check your internet connection and try again." : ex.Message);
             return false;
         }
         finally

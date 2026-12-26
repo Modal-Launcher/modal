@@ -801,3 +801,16 @@ This video, on its own page	Deze video, op zijn eigen pagina
 Channel	Kanaal
 They apply to videos you watch in Modal too	Ze gelden ook voor video's die je in Modal bekijkt
 What Google does with your data	Wat Google met je gegevens doet
+The mods weren't changed	De mods zijn niet gewijzigd
+Modgrade found malware in it, so Modal didn't install it.	Modgrade heeft er malware in gevonden, dus Modal heeft het niet geïnstalleerd.
+Modgrade found malware in the new version, so Modal didn't install it.	Modgrade heeft malware gevonden in de nieuwe versie, dus Modal heeft die niet geïnstalleerd.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Het heeft {0} nodig, en daarin heeft Modgrade malware gevonden. Modal heeft geen van beide geïnstalleerd.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Het heeft {0:n} andere projecten nodig waarin Modgrade malware heeft gevonden. Modal heeft er geen van geïnstalleerd.
+Modgrade found malware in one of its files, so Modal didn't install it.	Modgrade heeft malware gevonden in een van de bestanden, dus Modal heeft het niet geïnstalleerd.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	Modgrade heeft malware gevonden in {0:n} van de bestanden, dus Modal heeft het niet geïnstalleerd.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	Modgrade heeft malware gevonden in een van de mods op de lijst, dus Modal heeft er geen gewijzigd.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	Modgrade heeft malware gevonden in {0:n} van de mods op de lijst, dus Modal heeft er geen gewijzigd.
+Modgrade's report	Rapport van Modgrade
+Open on Modgrade	Openen op Modgrade
+Modgrade found malware in {0}, so Modal didn't download it.	Modgrade heeft malware gevonden in {0}, dus Modal heeft het niet gedownload.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade heeft malware gevonden in {0:n} projecten, dus Modal heeft ze niet gedownload.

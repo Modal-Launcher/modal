@@ -124,6 +124,7 @@ public sealed partial class FriendModsViewModel : DialogViewModel
         }
         catch (Exception ex) when (ex is ModPlatformException or HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException)
         {
+            if (MalwareBlockedViewModel.ShowFor(ex, services, BlockedWork.FriendsMods, instance.Name, BlockArt.For(instance))) return;
             services.Toasts.Show(ToastKind.Error, "The mods weren't changed", ex is ModPlatformException ? ex.Message : "Check your internet connection and try again. Nothing was changed.",
                 "Try again", () => _ = ShowAsync(services, instance));
         }

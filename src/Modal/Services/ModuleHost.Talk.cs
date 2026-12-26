@@ -416,6 +416,9 @@ public sealed partial class ModuleHost
                 }
                 return size;
             });
+            await Core.Security.MalwareGuard.ReadyAsync(CancellationToken.None);
+            if (Core.Security.MalwareGuard.Find(Core.Mods.ModSource.Modrinth, null, await Task.Run(() => Core.Util.Hashing.Sha1File(temp))) is { } malware)
+                throw new ModuleException($"Modgrade found malware in it ({malware.Title}), so it wasn't saved.");
             File.Move(temp, target, overwrite: true);
             vm.AddLog($"Downloaded {Path.GetFileName(target)} from {uri.IdnHost}, where you chose");
             return new { saved = true, name = Path.GetFileName(target), size = total };

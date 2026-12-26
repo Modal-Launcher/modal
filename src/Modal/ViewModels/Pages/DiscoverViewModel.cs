@@ -1405,6 +1405,9 @@ public sealed partial class DiscoverViewModel : PageViewModel
             return;
         }
 
+        // Modgrade's malware list, so that Install doesn't have to wait for it
+        if (!append) _ = Core.Security.MalwareGuard.ReadyAsync(CancellationToken.None);
+
         _searchCts?.Cancel();
         var cts = _searchCts = new CancellationTokenSource();
         var ct = cts.Token;
@@ -1664,6 +1667,16 @@ public sealed partial class DiscoverViewModel : PageViewModel
     internal async Task InstallAsync(ModResultViewModel result, string? versionId = null, InstanceViewModel? targetOverride = null)
     {
         var type = result.Hit.Type;
+        if (result.IsInstalling) return;
+        result.IsInstalling = true;
+        try
+        {
+            if (await MalwareBlockedViewModel.StopsAsync(_services, result.Hit, result.Title)) return;
+        }
+        finally
+        {
+            result.IsInstalling = false;
+        }
         if (type == ContentType.Modpack)
         {
             // A modpack becomes an instance of its own; its progress shows on that instance.
@@ -1741,6 +1754,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         }
         catch (Exception ex)
         {
+            if (MalwareBlockedViewModel.ShowFor(ex, _services, BlockedWork.Install, result.Title, result.Hit.IconUrl)) return;
             _services.Toasts.Error($"Couldn't install {result.Title}",
                 ex is ModPlatformException ? ex.Message : "Check your internet connection and try again.");
         }
@@ -1797,6 +1811,7 @@ public sealed partial class DiscoverViewModel : PageViewModel
         }
         catch (Exception ex)
         {
+            if (MalwareBlockedViewModel.ShowFor(ex, _services, BlockedWork.Install, result.Title, result.Hit.IconUrl)) return;
             _services.Toasts.Error($"Couldn't install {result.Title}",
                 ex is ModPlatformException ? ex.Message : "Check your internet connection and try again.");
         }

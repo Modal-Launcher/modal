@@ -205,63 +205,14 @@ impl BubblewrapCommandBuilder {
 
     /// Bind every intermediate symlink returning the final path
     fn bind_links(&mut self, path: &Path) -> std::io::Result<PathBuf> {
-        const MAX_HOPS: u8 = 40;
-
-        fn push_components(
-            path: &Path,
-            components: &mut Vec<OsString>,
-        ) -> std::io::Result<()> {
-            for component in path.components().rev() {
-                match component {
-                    std::path::Component::Prefix(_) => {
-                        return Err(std::io::ErrorKind::InvalidFilename.into());
-                    }
-                    std::path::Component::RootDir
-                    | std::path::Component::CurDir => {}
-                    std::path::Component::ParentDir => {
-                        components.push(OsStr::new("..").to_os_string());
-                    }
-                    std::path::Component::Normal(os_str) => {
-                        components.push(os_str.to_os_string());
-                    }
-                }
+        crate::util::resolve_and_process_link(path, &mut |link, target| {
+            if !self.read.contains(link.to_path_buf())
+                && !self.write.contains(link.to_path_buf())
+            {
+                self.symlinks
+                    .insert(link.to_path_buf(), target.to_path_buf());
             }
-            Ok(())
-        }
-
-        let mut components = Vec::new();
-        push_components(path, &mut components)?;
-
-        let mut resolved = PathBuf::from("/");
-        let mut hops = 0;
-
-        while let Some(component) = components.pop() {
-            if component == ".." {
-                resolved.pop();
-                continue;
-            }
-            resolved.push(component);
-
-            if let Ok(link) = std::fs::read_link(&resolved) {
-                hops += 1;
-                if hops > MAX_HOPS {
-                    return Err(std::io::ErrorKind::TooManyLinks.into());
-                }
-                if !self.read.contains(resolved.clone())
-                    && !self.write.contains(resolved.clone())
-                {
-                    self.symlinks.insert(resolved.clone(), link.clone());
-                }
-                if link.is_absolute() {
-                    resolved = PathBuf::from("/");
-                } else {
-                    resolved.pop();
-                }
-                push_components(&link, &mut components)?;
-            }
-        }
-
-        Ok(resolved)
+        })
     }
 
     pub fn bind_if_exists(
@@ -371,7 +322,7 @@ fn spawn(
     mut command: SandboxCommand,
 ) -> Result<crate::SandboxChild> {
     let mut builder = BubblewrapCommandBuilder::default();
-    let app_name = fake_flatpak_app_name(&command.app_container_name);
+    let app_name = fake_flatpak_app_name(&command.sandbox_name);
 
     let Some(directories) = directories::BaseDirs::new() else {
         return Err(anyhow!("unable to determine base directories"));

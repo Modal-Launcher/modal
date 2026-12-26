@@ -554,6 +554,7 @@ The pictures are in `src/Modal/Controls/Scenes`, drawn with blocks seen from the
 | `CrashScene`    | A crash, and Modal fixing it                                                                      |
 | `CriticalScene` | The critical update, filling in as it downloads                                                   |
 | `MalwareScene`  | Malware found, with a block for each file                                                         |
+| `BlockedScene`  | An install stopped for malware: the block, or the pieces of it that are, shut behind red glass    |
 | `FontScene`     | The minecraft2shell notice                                                                        |
 | `OfflineScene`  | Offline, and trying again                                                                         |
 | `LoginScene`    | Signing in, in the welcome tour too                                                               |

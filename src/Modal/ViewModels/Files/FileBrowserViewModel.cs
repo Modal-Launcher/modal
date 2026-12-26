@@ -23,12 +23,14 @@ public sealed partial class FileBrowserViewModel : ObservableObject
     private readonly Func<string?> _readOnlyReason;
     private readonly Func<string?> _warning;
     private readonly Func<string, bool>? _hide;
+    private readonly string? _modalRoot;
 
     /// <param name="readOnlyReason">Why files can't be changed right now (a running server holds them), or null.</param>
     /// <param name="warning">Something to know before changing them (the game is running), or null.</param>
     /// <param name="hide">Names to leave out of the list (Modal's own bookkeeping).</param>
+    /// <param name="modalRoot">Modal's data folder, for an instance: files can then go into the folders Sync shares.</param>
     public FileBrowserViewModel(AppServices services, string root, string rootName, Func<string?>? readOnlyReason = null,
-        Func<string?>? warning = null, Func<string, bool>? hide = null)
+        Func<string?>? warning = null, Func<string, bool>? hide = null, string? modalRoot = null)
     {
         _services = services;
         Root = Path.GetFullPath(root);
@@ -36,6 +38,7 @@ public sealed partial class FileBrowserViewModel : ObservableObject
         _readOnlyReason = readOnlyReason ?? (() => null);
         _warning = warning ?? (() => null);
         _hide = hide;
+        _modalRoot = modalRoot;
         _currentFolder = Root;
     }
 
@@ -211,14 +214,14 @@ public sealed partial class FileBrowserViewModel : ObservableObject
                 try
                 {
                     var target = Path.Combine(folder, Path.GetFileName(source));
-                    // Not into a folder the game linked elsewhere; a file link the game left there is replaced, never
-                    // written through.
+                    // Not into a folder the game linked elsewhere (Sync's own links are fine); a file link the game left
+                    // there is replaced, never written through.
                     if (Directory.Exists(source))
                     {
-                        SafeFiles.EnsureNoLink(Root, target);
+                        SafeFiles.EnsureNoLink(Root, target, _modalRoot);
                         FolderCopy.Copy(source, target);
                     }
-                    else SafeFiles.CopyInto(Root, source, target);
+                    else SafeFiles.CopyInto(Root, source, target, _modalRoot);
                     added.Add(Path.GetFileName(source) ?? "");
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

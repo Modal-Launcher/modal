@@ -801,3 +801,16 @@ This video, on its own page	Това видео на собствената му
 Channel	Канал
 They apply to videos you watch in Modal too	Важат и за видеата, които гледате в Modal
 What Google does with your data	Какво прави Google с данните ви
+The mods weren't changed	Модовете не бяха променени
+Modgrade found malware in it, so Modal didn't install it.	Modgrade откри зловреден софтуер в него, затова Modal не го инсталира.
+Modgrade found malware in the new version, so Modal didn't install it.	Modgrade откри зловреден софтуер в новата версия, затова Modal не я инсталира.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Нуждае се от {0}, а там Modgrade откри зловреден софтуер. Modal не инсталира нито едно от двете.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Нуждае се от още {0:n} проекта, в които Modgrade откри зловреден софтуер. Modal не инсталира нито един от тях.
+Modgrade found malware in one of its files, so Modal didn't install it.	Modgrade откри зловреден софтуер в един от файловете му, затова Modal не го инсталира.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	Modgrade откри зловреден софтуер в {0:n} от файловете му, затова Modal не го инсталира.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	Modgrade откри зловреден софтуер в един от модовете в списъка, затова Modal не промени нито един.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	Modgrade откри зловреден софтуер в {0:n} от модовете в списъка, затова Modal не промени нито един.
+Modgrade's report	Доклад на Modgrade
+Open on Modgrade	Отвори в Modgrade
+Modgrade found malware in {0}, so Modal didn't download it.	Modgrade откри зловреден софтуер в {0}, затова Modal не го изтегли.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade откри зловреден софтуер в {0:n} проекта, затова Modal не ги изтегли.

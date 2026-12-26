@@ -247,6 +247,30 @@ internal static class SecuritySmoke
             Directory.Delete(junction);
         }
 
+        // Files dropped on an instance whose shader packs are shared: into Sync's folder, but not into one the game linked.
+        var dropped = Path.Combine(temp, "Drop me.zip");
+        using (var zip = System.IO.Compression.ZipFile.Open(dropped, System.IO.Compression.ZipArchiveMode.Create)) zip.CreateEntry("shaders/final.fsh");
+        var synced = new Modal.Core.Instances.Instance(Path.Combine(temp, "instances", "drops"),
+            new() { Name = "Drops", GameVersion = "1.21.1", Loader = Modal.Core.Loaders.LoaderType.Fabric, LoaderVersion = "0.16.0" });
+        var packs = Path.Combine(synced.GameDirectory, "shaderpacks");
+        var sharedPacks = Path.Combine(temp, "shared", "shaderpacks");
+        var elsewhere = Path.Combine(temp, "elsewhere");
+        Directory.CreateDirectory(synced.GameDirectory);
+        Directory.CreateDirectory(sharedPacks);
+        Directory.CreateDirectory(elsewhere);
+        if (TryJunction(packs, sharedPacks))
+        {
+            var result = Modal.Core.Mods.ContentFiles.Add(synced, new[] { dropped }).Single();
+            Check(result.Problem is null && File.Exists(Path.Combine(sharedPacks, "Drop me.zip")), $"a shader pack dropped on an instance goes into the shader packs it shares ({result.Problem})");
+            Directory.Delete(packs);
+        }
+        if (TryJunction(packs, elsewhere))
+        {
+            var result = Modal.Core.Mods.ContentFiles.Add(synced, new[] { dropped }).Single();
+            Check(result.Problem is not null && !Directory.EnumerateFileSystemEntries(elsewhere).Any(), "...but not into a folder the game linked elsewhere");
+            Directory.Delete(packs);
+        }
+
         // Writing in a game folder: never into a folder the game linked elsewhere, and never through a file link.
         var linkedConfig = Path.Combine(game, "defaultconfigs");
         var outside = Path.Combine(temp, "outside");

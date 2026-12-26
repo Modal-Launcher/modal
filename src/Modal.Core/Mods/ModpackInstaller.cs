@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Modal.Core.Instances;
 using Modal.Core.Loaders;
 using Modal.Core.Net;
+using Modal.Core.Security;
 using Modal.Core.Util;
 
 namespace Modal.Core.Mods;
@@ -34,7 +35,7 @@ public sealed record ModpackPlan(
     IReadOnlyList<BlockedModpackFile>? Blocked = null);
 
 /// <summary>A pack's file Modal couldn't download: its CurseForge page, and the folder it belongs in.</summary>
-public sealed record BlockedModpackFile(string Title, string WebUrl, string Folder);
+public sealed record BlockedModpackFile(string Title, string WebUrl, string Folder, string? ProjectId = null, string? Sha1 = null);
 
 /// <summary>
 /// Installs modpacks as new instances, from Modrinth (<c>.mrpack</c>) or CurseForge (a zip with a <c>manifest.json</c>):
@@ -239,7 +240,7 @@ public sealed partial class ModpackInstaller
                     var page = project?.WebUrl is { } projectUrl
                         ? $"{projectUrl}/files/{f.FileId}"
                         : $"https://www.curseforge.com/projects/{f.ProjectId}";
-                    blocked.Add(new BlockedModpackFile(project?.Title ?? f.FileName, page, folder));
+                    blocked.Add(new BlockedModpackFile(project?.Title ?? f.FileName, page, folder, f.ProjectId, f.Sha1));
                     continue;
                 }
                 if (!IsSafeRelativePath(f.FileName) || f.FileName.Contains('/') || f.FileName.Contains('\\')) continue;
@@ -358,6 +359,7 @@ public sealed partial class ModpackInstaller
         Directory.CreateDirectory(root);
         try
         {
+            await RequireCleanAsync(plan, ct);
             var items = plan.Files
                 .Select(f => (File: f, Target: Path.GetFullPath(Path.Combine(root, f.Path))))
                 .Where(x => IsInside(x.Target, root))
@@ -379,6 +381,42 @@ public sealed partial class ModpackInstaller
         {
             TryDelete(plan.Archive);
         }
+    }
+
+    /// <summary>The plans already looked through: they're asked about before the instance is made, and again as they go in.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ModpackPlan, object> Clean = new();
+
+    /// <summary>
+    /// Stops here if the pack, one of its files or a jar packed inside it is on Modgrade's malware list. Files the player
+    /// would have to download by hand count too: Modal doesn't send anyone to malware.
+    /// </summary>
+    public static async Task RequireCleanAsync(ModpackPlan plan, CancellationToken ct)
+    {
+        if (Clean.TryGetValue(plan, out _)) return;
+        if (plan.ProjectId.Length > 0) await MalwareGuard.RequireAsync(plan.Source, plan.ProjectId, ct);
+        else await MalwareGuard.ReadyAsync(ct);
+        if (MalwareGuard.List is null) return;
+        var found = plan.Files.Select(f => MalwareGuard.Find(plan.Source, f.ProjectId, f.Sha1) ?? MalwareGuard.FindUrl(f.Url))
+            .Concat((plan.Blocked ?? Array.Empty<BlockedModpackFile>()).Select(b => MalwareGuard.Find(plan.Source, b.ProjectId, b.Sha1)))
+            .Concat(await Task.Run(() => InOverrides(plan, ct), ct))
+            .OfType<FlaggedProject>().ToList();
+        if (found.Count > 0) throw new MalwareBlockedException(found, isItself: false);
+        Clean.AddOrUpdate(plan, plan);
+    }
+
+    private static List<FlaggedProject?> InOverrides(ModpackPlan plan, CancellationToken ct)
+    {
+        var found = new List<FlaggedProject?>();
+        using var zip = ZipFile.OpenRead(plan.Archive);
+        foreach (var entry in zip.Entries)
+        {
+            var name = entry.FullName.EndsWith(InstalledModsService.DisabledSuffix, StringComparison.OrdinalIgnoreCase) ? entry.FullName[..^InstalledModsService.DisabledSuffix.Length] : entry.FullName;
+            if (!name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+            ct.ThrowIfCancellationRequested();
+            using var content = entry.Open();
+            found.Add(MalwareGuard.Find(plan.Source, null, Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(content))));
+        }
+        return found;
     }
 
     /// <summary><c>overrides/</c> first, then <c>client-overrides/</c> on top (they win for a client).</summary>

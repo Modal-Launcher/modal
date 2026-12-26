@@ -30,6 +30,8 @@ pub(super) mod pathset;
 mod unix;
 #[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+pub(crate) use self::windows::appcontainer::strip_verbatim_prefix;
 
 /// See [`crate::SandboxEnv::new`].
 #[async_trait]

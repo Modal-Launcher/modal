@@ -801,3 +801,16 @@ This video, on its own page	Ez a videó a saját oldalán
 Channel	Csatorna
 They apply to videos you watch in Modal too	A Modalban nézett videókra is vonatkoznak
 What Google does with your data	Mit tesz a Google az adataiddal
+The mods weren't changed	A modok nem változtak
+Modgrade found malware in it, so Modal didn't install it.	A Modgrade kártevőt talált benne, ezért a Modal nem telepítette.
+Modgrade found malware in the new version, so Modal didn't install it.	A Modgrade kártevőt talált az új verzióban, ezért a Modal nem telepítette.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Ehhez kell a(z) {0}, amelyben a Modgrade kártevőt talált. A Modal egyiket sem telepítette.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Ehhez {0:n} másik projekt is kell, amelyekben a Modgrade kártevőt talált. A Modal egyiket sem telepítette.
+Modgrade found malware in one of its files, so Modal didn't install it.	A Modgrade kártevőt talált az egyik fájljában, ezért a Modal nem telepítette.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	A Modgrade {0:n} fájljában talált kártevőt, ezért a Modal nem telepítette.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	A Modgrade kártevőt talált a listán lévő egyik modban, ezért a Modal egyiket sem változtatta meg.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	A Modgrade a listán lévő modok közül {0:n} modban talált kártevőt, ezért a Modal egyiket sem változtatta meg.
+Modgrade's report	A Modgrade jelentése
+Open on Modgrade	Megnyitás a Modgrade oldalán
+Modgrade found malware in {0}, so Modal didn't download it.	A Modgrade kártevőt talált ebben: {0}, ezért a Modal nem töltötte le.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	A Modgrade {0:n} projektben talált kártevőt, ezért a Modal nem töltötte le őket.

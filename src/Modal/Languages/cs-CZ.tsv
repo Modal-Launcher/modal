@@ -801,3 +801,16 @@ This video, on its own page	Toto video na vlastní stránce
 Channel	Kanál
 They apply to videos you watch in Modal too	Platí i pro videa, která sledujete v Modalu
 What Google does with your data	Co Google dělá s vašimi údaji
+The mods weren't changed	Mody se nezměnily
+Modgrade found malware in it, so Modal didn't install it.	Modgrade v něm našel malware, takže ho Modal nenainstaloval.
+Modgrade found malware in the new version, so Modal didn't install it.	Modgrade v nové verzi našel malware, takže ji Modal nenainstaloval.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Vyžaduje {0} a v tom Modgrade našel malware. Modal nenainstaloval ani jedno.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Vyžaduje další projekty, ve kterých Modgrade našel malware ({0:n}). Modal nenainstaloval nic z toho.
+Modgrade found malware in one of its files, so Modal didn't install it.	Modgrade v jednom z jeho souborů našel malware, takže ho Modal nenainstaloval.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	Modgrade v jeho souborech našel malware (počet: {0:n}), takže ho Modal nenainstaloval.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	Modgrade v jednom z modů na seznamu našel malware, takže Modal žádný nezměnil.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	Modgrade v modech na seznamu našel malware (počet: {0:n}), takže Modal žádný nezměnil.
+Modgrade's report	Zpráva Modgrade
+Open on Modgrade	Otevřít na Modgrade
+Modgrade found malware in {0}, so Modal didn't download it.	Modgrade našel malware v {0}, takže to Modal nestáhl.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade našel v projektech malware (počet: {0:n}), takže je Modal nestáhl.

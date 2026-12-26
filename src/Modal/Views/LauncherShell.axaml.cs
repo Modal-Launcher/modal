@@ -69,13 +69,26 @@ public partial class LauncherShell : UserControl
         base.OnAttachedToVisualTree(e);
         _top = TopLevel.GetTopLevel(this);
         _top?.AddHandler(KeyDownEvent, OnTab, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        _top?.AddHandler(KeyDownEvent, OnEscape, Avalonia.Interactivity.RoutingStrategies.Bubble);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         _top?.RemoveHandler(KeyDownEvent, OnTab);
+        _top?.RemoveHandler(KeyDownEvent, OnEscape);
         _top = null;
+    }
+
+    /// <summary>
+    /// Escape with nothing focused (a pressed Install button turns itself off, which takes its focus): the key then goes
+    /// to the window and passes by the key bindings here, so an open pop-up is closed from here.
+    /// </summary>
+    private void OnEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || e.Handled || !ReferenceEquals(e.Source, _top) || DataContext is not MainWindowViewModel { IsDialogOpen: true } vm) return;
+        vm.DismissDialogCommand.Execute(null);
+        e.Handled = true;
     }
 
     /// <summary>

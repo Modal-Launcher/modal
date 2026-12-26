@@ -289,6 +289,8 @@ const PERSISTENT_ENVIRONMENT: &[(&str, &str)] = &[
     ("XDG_STATE_HOME", "state"),
     // Modal: on Windows too, so each game's home, AppData and temporary files are its own rather than the
     // AppContainer's, which every game in the container shares.
+    // Windows overrides TEMP and TMP with a folder inside this LOCALAPPDATA (backend/windows/appcontainer.rs); `tmp` is
+    // the one Modal gives Java (-Djava.io.tmpdir), so it has to be there.
     #[cfg(windows)]
     ("HOME", "home"),
     #[cfg(windows)]
@@ -449,6 +451,17 @@ pub async fn setup_minecraft_command(
         args.extend(child.get_jvm_arguments().into_iter().map(Into::into));
     }
 
+    // Disable shared memory hsperfdata by default. The hsperfdata file is used by external
+    // applications to access the perf data of the program. Under sandboxing, the temp
+    // directory is changed so these external applications won't be able to find the
+    // hsperfdata file anyways.
+    if !args.contains(&"-XX:-UsePerfData".into())
+        && !args.contains(&"-XX:+PerfDisableSharedMem".into())
+        && !args.contains(&"-XX:-PerfDisableSharedMem".into())
+    {
+        args.push("-XX:+PerfDisableSharedMem".into());
+    }
+
     args.push(CLASSPATH_JVM_ARGUMENT.into());
     args.push(std::env::join_paths(&classpath)?.into());
     args.push(minecraft.main_class);
@@ -521,6 +534,9 @@ pub async fn setup_minecraft_command(
     }
     // Modal: read-only. SignalRGB runs these effects outside any sandbox, and they're shared by every instance.
     read_only_paths.extend(signalrgb_effects_dir());
+    read_only_paths.extend(openvr_dir());
+    // Modal: upstream also gives the game Discord's local socket here (get_discord_rpc_paths). Anything that can open
+    // it can read which Discord account is signed in and set its status, and Modal shows the game's status itself.
 
     let mut on_start: Vec<Box<dyn FnOnce(&mut SandboxChild) + Send + Sync>> =
         Vec::new();
@@ -569,8 +585,8 @@ pub async fn setup_minecraft_command(
         stdin: minecraft.stdin,
         stdout: minecraft.stdout,
         stderr: minecraft.stderr,
-        app_container_name: "ModrinthMinecraftSandbox".into(),
-        app_container_description:
+        sandbox_name: "ModrinthMinecraftSandbox".into(),
+        sandbox_description:
             "Sandbox for Minecraft instances created by `modrinth-sandbox`"
                 .into(),
         on_start,
@@ -697,7 +713,7 @@ fn jvm_path_argument(argument: &str, separator: &str, path: &Path) -> OsString {
 /// `root` (a file, a symbolic link, a junction, or a folder a game locked with permissions of its own) is removed, or
 /// moved aside into `root` when it can't be (renaming needs only the folder above, which is the launcher's); it's never
 /// followed. `root` itself is created if it's missing.
-fn repair_dir(root: &Path, relative: &Path) -> std::io::Result<()> {
+pub(crate) fn repair_dir(root: &Path, relative: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(root)?;
     let mut path = root.to_path_buf();
     for part in relative.components() {
@@ -746,6 +762,22 @@ fn signalrgb_effects_dir() -> Option<PathBuf> {
     .into_iter()
     .map(|documents| documents.join("WhirlwindFX").join("Effects"))
     .find(|effects| effects.is_dir())
+}
+
+// Used by vivecraft
+fn openvr_dir() -> Option<PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    if let Some(local_appdata) =
+        std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+    {
+        let openvr = local_appdata.join("openvr");
+        if openvr.is_dir() {
+            return Some(openvr);
+        }
+    }
+    None
 }
 
 #[cfg(test)]

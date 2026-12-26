@@ -1426,3 +1426,16 @@ This video, on its own page	Dieses Video auf seiner eigenen Seite
 Channel	Kanal
 They apply to videos you watch in Modal too	Sie gelten auch für Videos, die du in Modal ansiehst
 What Google does with your data	Was Google mit deinen Daten macht
+The mods weren't changed	Die Mods wurden nicht geändert
+Modgrade found malware in it, so Modal didn't install it.	Modgrade hat darin Malware gefunden, deshalb hat Modal es nicht installiert.
+Modgrade found malware in the new version, so Modal didn't install it.	Modgrade hat in der neuen Version Malware gefunden, deshalb hat Modal sie nicht installiert.
+It needs {0}, and Modgrade found malware in that. Modal didn't install either of them.	Dafür wird {0} benötigt, und darin hat Modgrade Malware gefunden. Modal hat keins von beiden installiert.
+It needs {0:n} other projects that Modgrade found malware in. Modal didn't install any of them.	Dafür werden {0:n} andere Projekte benötigt, in denen Modgrade Malware gefunden hat. Modal hat nichts davon installiert.
+Modgrade found malware in one of its files, so Modal didn't install it.	Modgrade hat in einer der Dateien Malware gefunden, deshalb hat Modal es nicht installiert.
+Modgrade found malware in {0:n} of its files, so Modal didn't install it.	Modgrade hat in {0:n} der Dateien Malware gefunden, deshalb hat Modal es nicht installiert.
+Modgrade found malware in one of the mods on the list, so Modal didn't change any.	Modgrade hat in einer der Mods auf der Liste Malware gefunden, deshalb hat Modal keine geändert.
+Modgrade found malware in {0:n} of the mods on the list, so Modal didn't change any.	Modgrade hat in {0:n} der Mods auf der Liste Malware gefunden, deshalb hat Modal keine geändert.
+Modgrade's report	Bericht von Modgrade
+Open on Modgrade	Auf Modgrade öffnen
+Modgrade found malware in {0}, so Modal didn't download it.	Modgrade hat in {0} Malware gefunden, deshalb hat Modal es nicht heruntergeladen.
+Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade hat in {0:n} Projekten Malware gefunden, deshalb hat Modal sie nicht heruntergeladen.
