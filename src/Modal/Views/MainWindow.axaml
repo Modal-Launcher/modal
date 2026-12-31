@@ -41,7 +41,7 @@
       <views:LauncherShell.Overlay>
         <!-- Over everything but dialogs; it has the window's buttons and drag strip of its own, as it covers the others -->
         <Panel x:Name="OnboardingLayer" ZIndex="25" IsVisible="{Binding HasOnboarding}" Classes.open="{Binding IsOnboardingOpen}"
-               Background="{DynamicResource ModalWindowBrush}">
+               Background="{DynamicResource ModalWindowBrush}" KeyboardNavigation.TabNavigation="Cycle">
           <views:OnboardingView DataContext="{Binding Onboarding}" />
           <ui:SquircleBorder x:Name="OnboardingDragArea" Height="40" VerticalAlignment="Top" Margin="0,0,136,0" Background="Transparent"
                              WindowDecorationProperties.ElementRole="TitleBar" />

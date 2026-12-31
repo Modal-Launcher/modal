@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Modal.ViewModels.Dialogs"
+             xmlns:legal="using:Modal.Core.Legal"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:components="using:Modal.Views.Components"
+             x:Class="Modal.Views.Dialogs.TermsView"
+             x:DataType="dialogs:TermsViewModel"
+             Classes="dialog large" Focusable="True" KeyboardNavigation.IsTabStop="False">
+
+  <!--
+    The Terms of Use. Asked for after an update: what changed since last time, the main points, then the whole text, all
+    in one place to scroll, with the two answers always in view. No X, Escape or click outside then. From Settings it's
+    only the text, and closes like any other.
+  -->
+  <DockPanel Classes="dialog-frame">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Classes="dialog-head">
+        <TextBlock Text="Terms of Use" Classes="dialog-title" />
+        <TextBlock Text="{Binding Intro}" Classes="dialog-text" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost icon dialog-close" Command="{Binding DismissCommand}" ToolTip.Tip="Close" IsVisible="{Binding !Asks}">
+        <ui:LucideIcon Kind="X" />
+      </Button>
+    </Grid>
+
+    <ui:DialogButtons DockPanel.Dock="Bottom">
+      <Panel>
+        <Button Classes="quiet" Content="Close Modal" Command="{Binding CloseModalCommand}" IsVisible="{Binding Asks}" />
+        <Button Classes="quiet" Content="Close" Command="{Binding DismissCommand}" IsVisible="{Binding !Asks}" />
+      </Panel>
+      <Button Classes="accent" Content="Agree and continue" Command="{Binding AgreeCommand}" IsVisible="{Binding Asks}" />
+    </ui:DialogButtons>
+    <TextBlock DockPanel.Dock="Bottom" Margin="0,0,0,16" Classes="secondary wrap" FontSize="12.5" IsVisible="{Binding Asks}"
+               Text="If you're not an adult, a parent or guardian has to read this and agree for you." />
+
+    <ui:DialogBody>
+      <StackPanel Spacing="24">
+        <ui:SquircleBorder Classes="notice" IsVisible="{Binding IsUnchanged}">
+          <TextBlock Text="The Terms haven't changed since you last agreed to them." Classes="wrap" />
+        </ui:SquircleBorder>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasChanges}">
+          <TextBlock Text="Changed since you last agreed" Classes="overline" />
+          <ItemsControl ItemsSource="{Binding Changes}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="legal:TermsChange">
+                <Grid ColumnDefinitions="112,*">
+                  <TextBlock Text="{Binding Version, StringFormat='Version {0}'}" Classes="muted" FontSize="13" />
+                  <TextBlock Grid.Column="1" Text="{Binding Text}" Classes="wrap" FontSize="13" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding Asks}">
+          <TextBlock Text="The main points" Classes="overline" />
+          <ItemsControl ItemsSource="{Binding Points}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="dialogs:TermsPoint">
+                <Grid ColumnDefinitions="112,*">
+                  <TextBlock Text="{Binding Label}" Classes="muted" FontSize="13" />
+                  <TextBlock Grid.Column="1" Text="{Binding Text}" Classes="wrap" FontSize="13" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <StackPanel Spacing="8" IsVisible="{Binding Asks}">
+            <Border Classes="divider" Margin="0,0,0,16" />
+            <TextBlock Text="The full Terms" Classes="overline" />
+            <TextBlock Text="{x:Static dialogs:TermsViewModel.VersionText}" Classes="muted caption" />
+          </StackPanel>
+          <components:TermsText />
+        </StackPanel>
+      </StackPanel>
+    </ui:DialogBody>
+  </DockPanel>
+</UserControl>

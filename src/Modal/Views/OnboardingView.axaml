@@ -132,7 +132,7 @@
       <Setter Property="CornerRadius" Value="0" />
     </Style>
     <!-- Modal's window, on the accent's field: a window's edge and a small shadow, its corners rounded -->
-    <Style Selector="ui|SquircleBorder#DemoFrame">
+    <Style Selector="ui|SquircleBorder#DemoFrame, ui|SquircleBorder#Paper">
       <Setter Property="Margin" Value="32,56,32,32" />
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="BorderBrush" Value="{DynamicResource ModalBorderStrongBrush}" />
@@ -178,6 +178,20 @@
         </ItemsControl>
 
         <Panel Width="400" HorizontalAlignment="Left">
+          <!-- First of all, the Terms of Use: the main points here, the whole text beside them -->
+          <StackPanel ui:Reveal.IsShown="{Binding IsTermsStep}" ui:Reveal.Distance="8">
+            <TextBlock Classes="step-title" Text="{Binding TermsStep.Title}" ui:Reveal.Order="0" />
+            <StackPanel Spacing="16" ui:Reveal.Order="1">
+              <TextBlock Classes="step-text">
+                <Run Text="{Binding TermsStep.Text}" /><Run Text=" " /><Run Text="If you're not an adult, a parent or guardian has to read this and agree for you." />
+              </TextBlock>
+              <!-- Where there's no room for it beside this: above the points, so it's never the part that's scrolled away -->
+              <Button x:Name="TermsLink" Theme="{StaticResource ModalLinkButton}" FontSize="15" HorizontalAlignment="Left"
+                      Command="{Binding ReadTermsCommand}" Content="Read the full Terms" IsVisible="False" />
+            </StackPanel>
+            <ContentControl Content="{Binding TermsStep}" ContentTemplate="{StaticResource Facts}" Margin="0,32,0,0" ui:Reveal.Order="2" />
+          </StackPanel>
+
           <!-- 1 · Instances -->
           <StackPanel ui:Reveal.IsShown="{Binding IsStep1}" ui:Reveal.Distance="8">
             <TextBlock Classes="step-title" Text="{Binding Instances.Title}" ui:Reveal.Order="0" />
@@ -390,7 +404,12 @@
             <TextBlock Text="Back" />
           </StackPanel>
         </Button>
-        <!-- Every step can be skipped (Esc too): straight to signing in -->
+        <!-- The Terms: agree, or not use Modal -->
+        <Button Grid.Column="1" Classes="ghost large" Command="{Binding CloseModalCommand}" IsVisible="{Binding MustAgree}"
+                HorizontalAlignment="Right" Margin="0,0,8,0" Content="Close Modal" />
+        <Button Grid.Column="2" Classes="accent large" MinWidth="120" Command="{Binding AgreeToTermsCommand}" IsVisible="{Binding MustAgree}"
+                Content="Agree and continue" />
+        <!-- Every step after that can be skipped (Esc too): straight to signing in -->
         <Button Grid.Column="1" Classes="ghost large" Command="{Binding SkipTourCommand}" IsVisible="{Binding ShowSkipTour}"
                 HorizontalAlignment="Right" Margin="0,0,8,0" ToolTip.Tip="Straight to signing in (Esc)" Content="{Binding SkipTourText}" />
         <!-- Picking from Prism Launcher's instances: leaving them out only leaves this step. When both don't fit (a long
@@ -436,6 +455,22 @@
             <views:LauncherShell DataContext="{Binding Demo}" />
           </LayoutTransformControl>
         </ui:SquircleBorder>
+
+        <!-- On the first step, the Terms of Use lie over it: Modal is there to use once they've agreed -->
+        <Panel ui:Reveal.IsShown="{Binding IsTermsStep}" ui:Reveal.Distance="0">
+          <ui:SquircleBorder x:Name="Paper">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="32,24,32,16">
+                <TextBlock Text="Terms of Use" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding TermsVersionText}" Classes="muted caption" />
+              </StackPanel>
+              <Border DockPanel.Dock="Top" Classes="divider" />
+              <ScrollViewer x:Name="TermsScroll" HorizontalScrollBarVisibility="Disabled">
+                <components:TermsText x:Name="TermsText" Margin="32,24" MaxWidth="680" HorizontalAlignment="Left" />
+              </ScrollViewer>
+            </DockPanel>
+          </ui:SquircleBorder>
+        </Panel>
       </Panel>
     </ui:SquircleBorder>
   </Grid>

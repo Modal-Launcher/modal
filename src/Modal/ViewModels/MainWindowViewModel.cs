@@ -147,7 +147,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
         Home.OnNavigatedTo(); // the first page is shown without a navigation
 
         // Right after installing: the welcome tour, once (not in the tour's own working Modal).
+        // Its first step is the Terms of Use; after an update they're asked for again, on their own.
         if (!services.IsDemo && !services.Settings.Current.OnboardingDone) StartOnboarding();
+        else if (TermsGate.IsClosed(services)) _ = services.Dialogs.ShowAsync(new Dialogs.TermsViewModel(services, asks: true));
     }
 
     // ------------------------------------------------------------ welcome tour
@@ -455,6 +457,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
     public void OpenLink(string text)
     {
         if (_services.IsDemo) return;
+        if (TermsGate.IsClosed(_services))
+        {
+            _ = OpenAfterTermsAsync(text);
+            return;
+        }
         if (ModalLink.ModuleFile(text) is { } module)
         {
             _ = OpenModuleFileAsync(module);
@@ -473,6 +480,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, INavigator
             return;
         }
         _ = Dialogs.LinkInstallViewModel.RunAsync(_services, link);
+    }
+
+    /// <summary>The Terms of Use are still being asked for: the link opens once they've agreed.</summary>
+    private async Task OpenAfterTermsAsync(string text)
+    {
+        await TermsGate.WaitAsync(_services);
+        await Task.Delay(400); // the pop-up has closed
+        OpenLink(text);
     }
 
     /// <summary>A friend's link: their list, and which instance it's for. Never over the welcome tour or another question.</summary>

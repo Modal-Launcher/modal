@@ -20,6 +20,30 @@ public sealed record ReleaseNotes(string Version, string Name, DateTime Released
     /// <summary>Newest first.</summary>
     public static IReadOnlyList<ReleaseNotes> All { get; } = new ReleaseNotes[]
     {
+        new("2.1.1", "Modal 2.1.1", new DateTime(2027, 1, 1),
+            new[]
+            {
+                "Modal now asks you to agree to its Terms of Use before you can use it.",
+                "If Modal is new on your PC, the Terms are the first step of the welcome tour. If you updated from an older version, a pop-up asks when Modal opens. It shows the full text, with a short summary above it, and you can read all of it without a connection.",
+                "The pop-up comes back after every update, even when the Terms stay the same. From the next update on, it also says whether they changed since you last agreed, and lists what's different.",
+                "The Terms are the ones on modallauncher.com/terms. This update doesn't change them. If you're not an adult, a parent or guardian has to read them and agree for you. If you don't want to agree, you can close Modal, and your instances and worlds stay on your PC.",
+                "Modal remembers which version of the Terms you agreed to, and when. It keeps that on your PC and doesn't send it to us.",
+            },
+            new ReleaseChanges[]
+            {
+                new("Terms of Use", new[]
+                {
+                    "The welcome tour starts with the Terms. You can go on to the other steps once you've agreed.",
+                    "After each update, Modal asks again before you can use it.",
+                    "Games don't start until you've agreed. If you opened Modal with an install link, it waits and opens afterwards.",
+                    "Settings has the Terms under About, with their version and the day you agreed.",
+                    "The step and the pop-up are translated into all 17 languages. The Terms themselves are in English.",
+                }),
+                new("Other changes", new[]
+                {
+                    "In descriptions of mods and modpacks, a new line no longer starts with an extra space.",
+                }),
+            }),
         new("2.1.0", "Modal 2.1", new DateTime(2026, 12, 26),
             new[]
             {

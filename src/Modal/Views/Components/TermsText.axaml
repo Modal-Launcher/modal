@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:Modal.UI.Controls"
+             xmlns:controls="using:Modal.Controls"
+             x:Class="Modal.Views.Components.TermsText">
+
+  <!-- The whole Terms of Use, as they came with this copy of Modal, and where the same text is on the website -->
+  <StackPanel Spacing="16">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="muted caption wrap" Text="This is the text from our website. Where it says “this website” or “this page”, it means that one." />
+      <Button HorizontalAlignment="Left" Theme="{StaticResource ModalLinkButton}" FontSize="12" Click="OnOpenWebsite">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="modallauncher.com/terms" />
+          <ui:LucideIcon Kind="ArrowUpRight" Size="12" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+    <!-- Tab goes on to the buttons, not through every paragraph; the arrows, Page Up and Page Down scroll it (ScrollWith) -->
+    <Panel KeyboardNavigation.TabNavigation="None">
+      <controls:HtmlView x:Name="Document" />
+    </Panel>
+  </StackPanel>
+</UserControl>

@@ -177,6 +177,7 @@ public sealed partial class HtmlView : Decorator
                     return;
                 case "br":
                     if (_text is { Length: > 0 }) _text.AddRun(new Run("\n"));
+                    _afterBreak = true;
                     return;
                 case "img":
                     Image(node, style.Link);
@@ -298,10 +299,15 @@ public sealed partial class HtmlView : Decorator
 
         // ------------------------------------------------------------ text
 
+        /// <summary>A line was just broken: the space the next text starts with isn't shown, as in a browser.</summary>
+        private bool _afterBreak;
+
         private void Text(string text, Style style)
         {
             text = Whitespace().Replace(text, " ");
+            if (_afterBreak) text = text.TrimStart();
             if (text.Length == 0) return;
+            _afterBreak = false;
             if (_text is null)
             {
                 text = text.TrimStart();

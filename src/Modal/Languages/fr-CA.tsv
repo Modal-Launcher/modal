@@ -1438,3 +1438,26 @@ Modgrade's report	Rapport de Modgrade
 Open on Modgrade	Ouvrir sur Modgrade
 Modgrade found malware in {0}, so Modal didn't download it.	Modgrade a détecté un logiciel malveillant dans {0}, donc Modal ne l'a pas téléchargé.
 Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade a détecté un logiciel malveillant dans {0:n} projets, donc Modal ne les a pas téléchargés.
+Terms	Conditions
+Before you start	Avant de commencer
+These are the main points of Modal's Terms of Use. The full text is what counts, so please read it before you agree.	Voici les points principaux des Conditions d'utilisation de Modal. C'est le texte complet qui fait foi, alors lisez-le avant d'accepter.
+Your data	Vos données
+Your worlds	Vos mondes
+You need a Microsoft account that owns Java Edition	Il vous faut un compte Microsoft qui possède Java Edition
+Other people make them, so check what you install	D'autres personnes les créent, alors vérifiez ce que vous installez
+Modal sends us no analytics or crash reports	Modal ne nous envoie ni statistiques d'utilisation ni rapports de plantage
+Keep backups, because Modal comes without a guarantee	Faites des sauvegardes, car Modal est fourni sans garantie
+Agree and continue	Accepter et continuer
+Read the full Terms	Lire les Conditions complètes
+If you're not an adult, a parent or guardian has to read this and agree for you.	Si vous n'êtes pas majeur, un parent ou un tuteur doit lire ce texte et accepter pour vous.
+Terms of Use	Conditions d'utilisation
+Modal was updated to {0}. Please agree to the Terms of Use to keep using it.	Modal est passé à la version {0}. Acceptez les Conditions d'utilisation pour continuer à l'utiliser.
+Version {0}, in effect since {1}	Version {0}, en vigueur depuis le {1}
+Version {0}. You agreed on {1}.	Version {0}. Vous avez accepté le {1}.
+The Terms haven't changed since you last agreed to them.	Les Conditions n'ont pas changé depuis que vous les avez acceptées.
+Changed since you last agreed	Ce qui a changé depuis votre dernier accord
+The main points	Les points principaux
+The full Terms	Les Conditions complètes
+This is the text from our website. Where it says “this website” or “this page”, it means that one.	C'est le texte en anglais de notre site web. « this website » et « this page » y désignent ce site.
+Read	Lire
+Version {0}	Version {0}
