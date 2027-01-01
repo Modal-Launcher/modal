@@ -319,7 +319,7 @@ jobs:
             runner: macos-15-intel
     env:
       ARCH: ${{ matrix.arch }}
-      # All optional: without them the app is signed ad hoc, and macOS asks before its first opening (README.md)
+      # All optional: without them the app is signed ad hoc, and macOS asks before its first opening (docs/DEVELOPMENT.md)
       CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}                   # a Developer ID Application .p12, in base64
       CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
       SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}               # "Developer ID Application: Name (TEAM)"
