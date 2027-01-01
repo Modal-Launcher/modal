@@ -75,8 +75,6 @@ credited in `src/Modal/THIRD-PARTY-NOTICES.txt` with its name, copyright notice 
 
 Security problems must not be reported in public issues or PRs. See [SECURITY.md](SECURITY.md).
 
-## Respectful conduct
+## Code of Conduct
 
-Be kind, patient and constructive. Critique code, not people, and assume good intent. Harassment, discrimination,
-personal attacks and trolling are not tolerated in issues, pull requests or any other project space. Maintainers may
-edit or remove content and restrict participation from anyone who does not follow these expectations.
+Everyone who takes part in Modal follows the [Code of Conduct](CODE_OF_CONDUCT.md). It also says how to report a problem.

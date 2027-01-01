@@ -361,6 +361,7 @@ By itself, with Velopack. See *Updates* under [Installation](#installation).
 ## Contributing and security
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to build, test and send changes.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): how we treat each other, and how to report a problem.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
 - Third-party licences: [src/Modal/THIRD-PARTY-NOTICES.txt](src/Modal/THIRD-PARTY-NOTICES.txt).
 
