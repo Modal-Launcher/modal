@@ -814,3 +814,26 @@ Modgrade's report	Poročilo Modgrade
 Open on Modgrade	Odpri na Modgrade
 Modgrade found malware in {0}, so Modal didn't download it.	Modgrade je v {0} našel zlonamerno programsko opremo, zato tega Modal ni prenesel.
 Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade je v projektih našel zlonamerno programsko opremo (število: {0:n}), zato jih Modal ni prenesel.
+Terms	Pogoji
+Before you start	Preden začneš
+These are the main points of Modal's Terms of Use. The full text is what counts, so please read it before you agree.	To so glavne točke Pogojev uporabe aplikacije Modal. Velja celotno besedilo, zato ga preberi, preden se strinjaš.
+Your data	Tvoji podatki
+Your worlds	Tvoji svetovi
+You need a Microsoft account that owns Java Edition	Potrebuješ Microsoftov račun, ki ima Java Edition
+Other people make them, so check what you install	Izdelujejo jih drugi ljudje, zato preveri, kaj nameščaš
+Modal sends us no analytics or crash reports	Modal nam ne pošilja podatkov o uporabi ali poročil o sesutjih
+Keep backups, because Modal comes without a guarantee	Delaj varnostne kopije, ker je Modal brez jamstva
+Agree and continue	Strinjam se in naprej
+Read the full Terms	Preberi celotne Pogoje
+If you're not an adult, a parent or guardian has to read this and agree for you.	Če še nimaš 18 let, mora to prebrati in se strinjati v tvojem imenu starš ali skrbnik.
+Terms of Use	Pogoji uporabe
+Modal was updated to {0}. Please agree to the Terms of Use to keep using it.	Modal je posodobljen na različico {0}. Za nadaljnjo uporabo se strinjaj s Pogoji uporabe.
+Version {0}, in effect since {1}	Različica {0}, velja od: {1}
+Version {0}. You agreed on {1}.	Različica {0}. Tvoje soglasje: {1}
+The Terms haven't changed since you last agreed to them.	Pogoji se od tvojega zadnjega soglasja niso spremenili.
+Changed since you last agreed	Spremembe od tvojega zadnjega soglasja
+The main points	Glavne točke
+The full Terms	Celotni Pogoji
+This is the text from our website. Where it says “this website” or “this page”, it means that one.	To je angleško besedilo z našega spletnega mesta. Kjer piše »this website« ali »this page«, je mišljeno to mesto.
+Read	Preberi
+Version {0}	Različica {0}

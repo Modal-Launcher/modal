@@ -27,7 +27,8 @@ public sealed partial class OnboardingMark : ObservableObject
 }
 
 /// <summary>
-/// The welcome tour, shown once after Modal is installed: what an instance is, Discover, picking how Modal looks (Cards
+/// The welcome tour, shown once after Modal is installed: agreeing to the Terms of Use (OnboardingViewModel.Terms, the one
+/// step that can't be skipped), what an instance is, Discover, picking how Modal looks (Cards
 /// or Lines, and the theme), then signing in with Microsoft (which can be skipped). Signing in happens right here, in
 /// the tour's own column. Someone who has instances in Prism Launcher can bring them along (OnboardingViewModel.Prism).
 /// Beside it all, a working Modal to try (<see cref="Demo"/>).
@@ -45,6 +46,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     {
         _services = services;
         var prism = services.Prism.FindAsync(); // there by the time the demo is, as a rule
+        if (TermsGate.IsClosed(services)) _steps.Insert(0, Step.Terms);
         StartDemo();
         Marks = new(_steps.Select(step => new OnboardingMark(NameOf(step))));
         _loading = true;
@@ -83,6 +85,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     private enum Step
     {
+        Terms,
         Instances,
         Discover,
         Appearance,
@@ -98,6 +101,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     private static string NameOf(Step step) => step switch
     {
+        Step.Terms => "Terms",
         Step.Instances => "Instances",
         Step.Discover => "Discover",
         Step.Appearance => "Appearance",
@@ -111,7 +115,8 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsPrismStep), nameof(IsFirstInstanceStep), nameof(IsSignInStep),
-        nameof(CanGoBack), nameof(IsTourStep), nameof(ShowSkip), nameof(IsPickingFromPrism), nameof(ShowSkipTour), nameof(IsMakingFirstStep), nameof(ShowNext), nameof(SkipTourText))]
+        nameof(CanGoBack), nameof(IsTourStep), nameof(ShowSkip), nameof(IsPickingFromPrism), nameof(ShowSkipTour), nameof(IsMakingFirstStep), nameof(ShowNext), nameof(SkipTourText),
+        nameof(IsTermsStep), nameof(MustAgree))]
     private int _index;
 
     /// <summary>"Skip for now", on the sign-in step when no one's signed in (not while signing in: that has its own Back).</summary>
@@ -178,7 +183,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
         demo.Dialog?.Dismiss();
         switch (Current)
         {
-            case Step.Instances or Step.Prism:
+            case Step.Terms or Step.Instances or Step.Prism:
                 demo.OpenLibrary();
                 break;
             case Step.Discover:
@@ -242,7 +247,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     [RelayCommand]
     private void Next()
     {
-        if (Index < _steps.Count - 1) Index++;
+        if (Index < _steps.Count - 1 && !MustAgree) Index++;
     }
 
     /// <summary>
@@ -252,7 +257,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     [RelayCommand]
     private void SkipTour()
     {
-        if (IsTourStep && !IsSigningIn) Index = _steps.Count - 1;
+        if (IsTourStep && !IsSigningIn && !MustAgree) Index = _steps.Count - 1;
     }
 
     [RelayCommand]
@@ -416,7 +421,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     /// <summary>On the step, still choosing: Create takes Next's place, and leaving it out reads "Not now".</summary>
     public bool IsMakingFirstStep => IsFirstInstanceStep && First is null;
 
-    public bool ShowNext => IsTourStep && !IsMakingFirstStep && !IsPickingFromPrism;
+    public bool ShowNext => IsTourStep && !IsMakingFirstStep && !IsPickingFromPrism && !MustAgree;
 
     public string SkipTourText => IsMakingFirstStep ? "Not now" : "Skip tour";
     public bool IsMakingFirst => First is null;

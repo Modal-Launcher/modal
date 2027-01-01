@@ -12,6 +12,8 @@
   <ItemGroup>
     <!-- The browser page after a Microsoft sign-in: Modal's logo and Inter (the website's files), inlined into it -->
     <EmbeddedResource Include="Auth\SignInPage\*" LogicalName="SignInPage.%(Filename)%(Extension)" />
+    <!-- The Terms of Use, from the website's page (tools/terms/update.py) -->
+    <EmbeddedResource Include="Legal\Terms.md" LogicalName="Modal.Terms.md" />
   </ItemGroup>
 
 </Project>

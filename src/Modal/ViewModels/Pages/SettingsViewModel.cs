@@ -638,6 +638,19 @@ public sealed partial class SettingsViewModel : DialogViewModel
         (_services.Navigator as MainWindowViewModel)?.StartOnboarding();
     }
 
+    /// <summary>Which Terms of Use these are, and when they were agreed to.</summary>
+    public string TermsText => S.TermsAgreedAt is { } agreed && S.TermsVersion is { } version
+        ? $"Version {version}. You agreed on {Dialogs.TermsViewModel.Day(agreed.LocalDateTime)}."
+        : Dialogs.TermsViewModel.VersionText;
+
+    /// <summary>The whole text, then back to Settings.</summary>
+    [RelayCommand]
+    private async Task ReadTermsAsync()
+    {
+        await _services.Dialogs.ShowAsync(new Dialogs.TermsViewModel(_services, asks: false));
+        if (_services.Dialogs.Current is null) _ = _services.Dialogs.ShowAsync(this);
+    }
+
     [RelayCommand]
     private void OpenLucide() => Platform.OpenUrl("https://lucide.dev");
 

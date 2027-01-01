@@ -22,6 +22,7 @@ public sealed partial class SecurityNoticeViewModel : DialogViewModel
     {
         var settings = services.Settings.Current;
         if (settings.SeenNotices.Contains(Key)) return;
+        if (settings.OnboardingDone) await TermsGate.WaitAsync(services); // asked for first, right after the update
         settings.SeenNotices.Add(Key);
         services.Settings.Save();
         if (!settings.OnboardingDone || services.IsDemo) return;

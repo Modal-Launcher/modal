@@ -814,3 +814,26 @@ Modgrade's report	A Modgrade jelentése
 Open on Modgrade	Megnyitás a Modgrade oldalán
 Modgrade found malware in {0}, so Modal didn't download it.	A Modgrade kártevőt talált ebben: {0}, ezért a Modal nem töltötte le.
 Modgrade found malware in {0:n} projects, so Modal didn't download them.	A Modgrade {0:n} projektben talált kártevőt, ezért a Modal nem töltötte le őket.
+Terms	Feltételek
+Before you start	Mielőtt elkezded
+These are the main points of Modal's Terms of Use. The full text is what counts, so please read it before you agree.	Ezek a Modal Felhasználási feltételeinek fő pontjai. A teljes szöveg számít, ezért olvasd el, mielőtt elfogadod.
+Your data	Az adataid
+Your worlds	A világaid
+You need a Microsoft account that owns Java Edition	Olyan Microsoft-fiók kell, amelyhez a Java Edition tartozik
+Other people make them, so check what you install	Mások készítik őket, ezért nézd meg, mit telepítesz
+Modal sends us no analytics or crash reports	A Modal nem küld nekünk használati adatokat vagy összeomlási jelentéseket
+Keep backups, because Modal comes without a guarantee	Készíts biztonsági mentést, mert a Modalra nincs garancia
+Agree and continue	Elfogadom és tovább
+Read the full Terms	A teljes Feltételek elolvasása
+If you're not an adult, a parent or guardian has to read this and agree for you.	Ha nem vagy nagykorú, egy szülődnek vagy gyámodnak kell ezt elolvasnia és elfogadnia helyetted.
+Terms of Use	Felhasználási feltételek
+Modal was updated to {0}. Please agree to the Terms of Use to keep using it.	A Modal új verziója: {0}. A további használathoz fogadd el a Felhasználási feltételeket.
+Version {0}, in effect since {1}	{0}. verzió, hatályos: {1}
+Version {0}. You agreed on {1}.	{0}. verzió. Ekkor fogadtad el: {1}
+The Terms haven't changed since you last agreed to them.	A Feltételek nem változtak, mióta legutóbb elfogadtad őket.
+Changed since you last agreed	Ami változott, mióta legutóbb elfogadtad
+The main points	A fő pontok
+The full Terms	A teljes Feltételek
+This is the text from our website. Where it says “this website” or “this page”, it means that one.	Ez a honlapunkon lévő angol szöveg. Ahol az áll, hogy „this website” vagy „this page”, ott a honlapról van szó.
+Read	Elolvasás
+Version {0}	{0}. verzió

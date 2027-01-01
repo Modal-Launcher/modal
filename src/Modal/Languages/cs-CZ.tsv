@@ -814,3 +814,26 @@ Modgrade's report	Zpráva Modgrade
 Open on Modgrade	Otevřít na Modgrade
 Modgrade found malware in {0}, so Modal didn't download it.	Modgrade našel malware v {0}, takže to Modal nestáhl.
 Modgrade found malware in {0:n} projects, so Modal didn't download them.	Modgrade našel v projektech malware (počet: {0:n}), takže je Modal nestáhl.
+Terms	Podmínky
+Before you start	Než začneš
+These are the main points of Modal's Terms of Use. The full text is what counts, so please read it before you agree.	Toto jsou hlavní body Podmínek použití aplikace Modal. Platí celý text, proto si ho prosím přečti, než budeš souhlasit.
+Your data	Tvoje data
+Your worlds	Tvoje světy
+You need a Microsoft account that owns Java Edition	Potřebuješ účet Microsoft, ke kterému patří Java Edition
+Other people make them, so check what you install	Dělají je jiní lidé, proto si ověř, co instaluješ
+Modal sends us no analytics or crash reports	Modal nám neposílá statistiky používání ani hlášení o pádech
+Keep backups, because Modal comes without a guarantee	Zálohuj, protože Modal je bez záruky
+Agree and continue	Souhlasím a pokračovat
+Read the full Terms	Přečíst celé Podmínky
+If you're not an adult, a parent or guardian has to read this and agree for you.	Pokud ti ještě není 18 let, musí si to přečíst a souhlasit za tebe rodič nebo opatrovník.
+Terms of Use	Podmínky použití
+Modal was updated to {0}. Please agree to the Terms of Use to keep using it.	Modal se aktualizoval na verzi {0}. Pokud ho chceš dál používat, odsouhlas Podmínky použití.
+Version {0}, in effect since {1}	Verze {0}, platí od {1}
+Version {0}. You agreed on {1}.	Verze {0}. Tvůj souhlas: {1}
+The Terms haven't changed since you last agreed to them.	Podmínky se od tvého posledního souhlasu nezměnily.
+Changed since you last agreed	Změny od tvého posledního souhlasu
+The main points	Hlavní body
+The full Terms	Celé Podmínky
+This is the text from our website. Where it says “this website” or “this page”, it means that one.	Toto je anglický text z našeho webu. Kde se píše „this website“ nebo „this page“, myslí se ten web.
+Read	Přečíst
+Version {0}	Verze {0}

@@ -147,6 +147,14 @@ if (command is "leftovers")
     return 0;
 }
 
+if (command is "terms")
+{
+    // `terms x`: the Terms of Use that ship with Modal, and when it asks for them. No network needed.
+    var failures = TermsSmoke.Run();
+    Console.WriteLine(failures == 0 ? "terms: all checks passed" : $"terms: {failures} FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
 if (command is "season")
 {
     // `season x`: when Modal dresses up for Halloween and Christmas. No network needed.

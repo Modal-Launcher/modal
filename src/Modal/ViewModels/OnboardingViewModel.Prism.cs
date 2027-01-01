@@ -27,7 +27,7 @@ public sealed partial class OnboardingViewModel
     /// <summary>On the step, still picking: Import takes Next's place, and leaving them out reads "Not now".</summary>
     public bool IsPickingFromPrism => IsPrismStep && Import is null;
 
-    public bool ShowSkipTour => IsTourStep && !IsPickingFromPrism;
+    public bool ShowSkipTour => IsTourStep && !IsPickingFromPrism && !MustAgree;
 
     private async Task AddPrismStepAsync(Task<PrismLibrary?> finding)
     {

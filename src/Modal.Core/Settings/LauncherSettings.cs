@@ -88,6 +88,13 @@ public sealed class LauncherSettings
     /// <summary>The welcome tour (how Modal works, then signing in) has been seen; it shows once, on the first start.</summary>
     public bool OnboardingDone { get; set; }
 
+    /// <summary>The version of Modal the Terms of Use were last agreed to in: another one asks again (<see cref="Legal.Terms"/>).</summary>
+    public string? TermsAgreedIn { get; set; }
+
+    /// <summary>Which version of the Terms that was, to say what changed since; and when.</summary>
+    public string? TermsVersion { get; set; }
+    public DateTimeOffset? TermsAgreedAt { get; set; }
+
     public bool ShowSnapshots { get; set; }
 
     /// <summary>

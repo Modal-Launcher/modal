@@ -498,8 +498,9 @@ The rules for buttons apply here too. On top of those:
 
 ### Closing
 
-- Escape and a click outside close a pop-up, unless it's in the middle of something that can't be stopped or is the
-  critical update's lock.
+- Escape and a click outside close a pop-up, unless it's in the middle of something that can't be stopped, is the
+  critical update's lock, or asks for the Terms of Use after an update. Those two have no X either: the lock ends with the
+  update, and the Terms with "Agree and continue" or "Close Modal". Opened from Settings, the Terms close like any other.
 - Large and wide pop-ups have an X, as the way out at the bottom is far from the title. So do ones with nothing at the
   bottom, Sign in, the sandbox, and a module's own (the X is Modal's, and the module can't take it away). Other small
   and medium ones have Cancel or Close, and no X, with a picture or without.

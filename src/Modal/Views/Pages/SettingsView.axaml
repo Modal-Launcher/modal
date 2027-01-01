@@ -1762,6 +1762,18 @@
                 </StackPanel>
               </Button>
             </Grid>
+            <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="Terms of Use" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding TermsText}" Classes="secondary caption wrap" />
+              </StackPanel>
+              <Button Grid.Column="1" Command="{Binding ReadTermsCommand}">
+                <StackPanel Classes="label">
+                  <ui:LucideIcon Kind="FileText" />
+                  <TextBlock Text="Read" />
+                </StackPanel>
+              </Button>
+            </Grid>
             <Grid Classes="setting" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
               <StackPanel Spacing="4" VerticalAlignment="Center">
                 <TextBlock Text="Usage log" FontWeight="SemiBold" />

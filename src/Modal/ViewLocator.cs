@@ -47,6 +47,7 @@ public sealed class ViewLocator : IDataTemplate
         MalwareFoundViewModel => new MalwareFoundView(),
         MalwareBlockedViewModel => new MalwareBlockedView(),
         CriticalUpdateViewModel => new CriticalUpdateView(),
+        TermsViewModel => new TermsView(),
         CrashViewModel => new CrashView(),
         WearIfViewModel => new WearIfView(),
         ModpackVersionsViewModel => new ModpackVersionsView(),
